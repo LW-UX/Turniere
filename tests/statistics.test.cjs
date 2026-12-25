@@ -5,8 +5,8 @@ const { runInNewContext } = require('node:vm');
 
 const source = ['seasons', 'ranking', 'statistics'].map(file =>
   readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
-const { archive, upcoming, tournamentStats, leaders, topThree, allTimeRows, sortedRows } = runInNewContext(
-  source + '\n({ archive, upcoming, tournamentStats, leaders, topThree, allTimeRows, sortedRows })'
+const { archive, upcoming, tournamentStats, leaders, topThree, allTimeStats, sortedRows } = runInNewContext(
+  source + '\n({ archive, upcoming, tournamentStats, leaders, topThree, allTimeStats, sortedRows })'
 );
 
 test('WM 2026 zählt Partien und Legs jeweils einmal, unabhängig vom Anwurf oder der Spielerseite', () => {
@@ -15,7 +15,7 @@ test('WM 2026 zählt Partien und Legs jeweils einmal, unabhängig vom Anwurf ode
   assert.deepEqual(Object.fromEntries(scores), { '2:0': 11, '2:1': 11, '3:1': 2, '3:2': 1 });
   assert.equal(players.reduce((sum, row) => sum + row.won, 0), legs);
   assert.equal(players.reduce((sum, row) => sum + row.closeWins, 0), deciders);
-  assert.deepEqual(Array.from(allTimeRows([archive, upcoming]), row => row.semifinals), [1,1,1,1,0,0,0]);
+  assert.deepEqual(Array.from(allTimeStats([archive, upcoming]).players, row => row.semifinals), [1,1,1,1,0,0,0]);
 });
 
 test('Plätze stammen vom Spielzettel, Form und Siegesserien folgen der Spielnummer', () => {
@@ -45,7 +45,7 @@ test('Offene Partien, fehlende Quoten und Platzhalter erzeugen keine Rekorde', (
   assert.equal(partial.players[0].closeRate, null);
   assert.equal(leaders(partial.players, 'closeRate').length, 0);
   assert.equal(leaders(partial.players, 'wins').length, 2);
-  assert.equal(allTimeRows([event]).length, 0);
+  assert.equal(allTimeStats([event]).players.length, 0);
 });
 
 test('Ewige Tabelle fasst nur abgeschlossene Ausgaben zusammen und vergibt geteilte Ränge', () => {
@@ -53,7 +53,7 @@ test('Ewige Tabelle fasst nur abgeschlossene Ausgaben zusammen und vergibt getei
     finalOrder: [a, b],
     rounds: [{ phase: 'final', winsNeeded: 2, matches: [[a, b, 2, 1]] }]
   });
-  const rows = allTimeRows([upcoming, event('A', 'B'), event('B', 'A'), event('C', 'D')]);
+  const rows = allTimeStats([upcoming, event('A', 'B'), event('B', 'A'), event('C', 'D')]).players;
   assert.equal(rows[0].semifinals, 0);
   assert.deepEqual(Array.from(rows, r => [r.name, r.rank, r.titles, r.finals, r.podiums, r.history.length]),
     [['A',1,1,2,2,2], ['B',1,1,2,2,2], ['C',3,1,1,1,1], ['D',4,0,1,1,1]]);
@@ -70,7 +70,7 @@ test('Top 3 enthalten alle geteilten dritten Plätze, aber keine weiteren Ränge
 });
 
 test('Sortieren der ewigen Tabelle erhält die regulären Plätze und verwendet Zahlenwerte', () => {
-  const rows = allTimeRows([upcoming, archive]);
+  const rows = allTimeStats([upcoming, archive]).players;
   const order = key => Array.from(sortedRows(rows, key, 'rank'), row => row.name);
   assert.deepEqual(order('name'), ['Ele', 'Felix', 'Jona', 'Jonas', 'Nick', 'Niggl', 'Sarhani']);
   assert.deepEqual(order('legs'), ['Niggl', 'Ele', 'Jona', 'Nick', 'Jonas', 'Sarhani', 'Felix']);
@@ -78,4 +78,18 @@ test('Sortieren der ewigen Tabelle erhält die regulären Plätze und verwendet 
   assert.equal(sortedRows(rows, 'diff', 'rank')[1].regularRank, 3);
   assert.deepEqual(order('rank'), [...archive.finalOrder]);
   assert.deepEqual(Array.from(rows, row => row.name), [...archive.finalOrder]);
+});
+
+test('All-Time zählt Partien einmal, gewichtet Quoten und trennt Siegesserien nach Saison', () => {
+  const season = matches => ({
+    finalOrder: ['A', 'B', 'C'], rounds: [{ phase: 'group', winsNeeded: 2, matches }]
+  });
+  const first = season([['A', 'B', 2, 1], ['C', 'A', 0, 2]]);
+  const second = season([['A', 'B', 2, 1], ['C', 'A', 2, 1], ['A', 'B', 0, 2]]);
+  const stats = allTimeStats([first, second, { ...upcoming, results: { 1: [2, 0] } }]);
+  assert.deepEqual([stats.played, stats.legs, stats.deciders], [5, 13, 3]);
+  assert.deepEqual(Object.fromEntries(stats.scores), { '2:1': 3, '2:0': 2 });
+  const a = stats.players.find(row => row.name === 'A');
+  assert.deepEqual([a.winRate, a.legRate, a.closeRate], [3/5, 7/13, 2/3]);
+  assert.deepEqual([a.shutouts, a.longest], [1, 2]);
 });

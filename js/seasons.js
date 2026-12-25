@@ -85,7 +85,50 @@ function scheduleFor(event) {
     const result = event.results?.[match.number];
     if (result) match.pairing = [...match.pairing.slice(0, 2), ...result];
   }
+  resolvePlayoffs(rounds);
   return rounds;
+}
+
+function resultOrder(match) {
+  const [a, b, x, y] = match.pairing;
+  return x > y ? [a, b] : [b, a];
+}
+
+// Nur eindeutige Plätze besetzen. Ein geteilter Rang ist kein Losentscheid.
+function resolvePlayoffs(rounds) {
+  const slots = new Map();
+  for (const group of rounds.filter(round => round.phase === 'group')) {
+    if (!group.matches.every(isPlayed)) continue;
+    const rows = groupStandings(group);
+    const code = group.matches[0].group;
+    const places = ['Erster', 'Zweiter', 'Dritter', 'Vierter'];
+    for (const row of rows) {
+      if (rows.filter(other => other.rank === row.rank).length === 1) {
+        slots.set(places[row.rank - 1] + ' ' + code, row.name);
+      }
+    }
+  }
+  for (const round of rounds.filter(round => round.phase !== 'group')) {
+    round.matches.forEach((match, index) => {
+      const [a, b, ...score] = match.pairing;
+      match.pairing = [slots.get(a) ?? a, slots.get(b) ?? b, ...score];
+      if (round.phase === 'semifinal' && isPlayed(match)) {
+        const [winner, loser] = resultOrder(match);
+        slots.set('Sieger HF ' + (index + 1), winner);
+        slots.set('Verlierer HF ' + (index + 1), loser);
+      }
+    });
+  }
+}
+
+function finalOrderFor(event, rounds) {
+  if (event.finalOrder) return event.finalOrder;
+  if (event.rounds || !rounds.every(round => round.matches.every(isPlayed))) return;
+  const names = rounds.flatMap(round => round.names ?? []);
+  // Spielnummern laufen von Platz 7 über 5 und 3 bis zum Finale.
+  const order = matchesInOrder(rounds.filter(round => ['final', 'placement'].includes(round.phase)))
+    .reverse().flatMap(resultOrder);
+  if (order.length === names.length && names.every(name => order.includes(name))) return order;
 }
 
 function isPlayed({ winsNeeded, pairing: [, , a, b] }) {
@@ -111,7 +154,7 @@ function matchesInOrder(rounds) {
   return rounds.flatMap(round => round.matches).sort((a, b) => a.number - b.number);
 }
 
-// Die Partienseite hebt die aktive Phase hervor. Am Board zählt die Spielnummer.
+// Im Banner zählt immer die Spielnummer, unabhängig von der Anordnung der Runden.
 function matchWindow(rounds) {
   const games = matchesInOrder(rounds);
   const last = games.filter(isPlayed).at(-1);

@@ -1,5 +1,5 @@
 (() => {
-  const menus = '.site-nav';
+  const menus = '.site-nav, .toggle';
   const groups = menus;
   const options = 'button, a[data-section]';
   const hover = matchMedia('(hover: hover)');

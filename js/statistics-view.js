@@ -1,4 +1,4 @@
-function statisticsView({ element, section, widget, playerButton, showProfile, table }) {
+function statisticsView({ element, section, widget, playerButton, participant, showProfile, table }) {
   const percent = value => value == null ? '—' : value.toLocaleString('de-DE', {
     style: 'percent', maximumFractionDigits: 1
   });
@@ -47,7 +47,7 @@ function statisticsView({ element, section, widget, playerButton, showProfile, t
         const played = isPlayed(match);
         const entry = element('article', undefined, 'player-profile-match');
         entry.append(played ? formChip(won > lost ? 'S' : 'N') : element('span', 'vs.', 'hint'),
-          playerButton(event, opponent), element('span', matchLabel(match), 'player-profile-match-date'),
+          participant(event, opponent), element('span', matchLabel(match), 'player-profile-match-date'),
           element('span', played ? won + ':' + lost : '—', 'player-profile-match-score'));
         list.append(entry);
       }
@@ -74,10 +74,10 @@ function statisticsView({ element, section, widget, playerButton, showProfile, t
     return grid;
   }
 
-  function overview(stats) {
+  function overview(stats, allTime) {
     const { played, legs, deciders, scores } = stats;
     if (!played) {
-      return element('p', 'Für diese Saison liegen noch keine Ergebnisse vor.', 'hint');
+      return element('p', allTime ? 'Noch keine abgeschlossene Saison.' : 'Für diese Saison liegen noch keine Ergebnisse vor.', 'hint');
     }
     const matches = played + (played === 1 ? ' Partie' : ' Partien');
     const bars = element('div', undefined, 'stat-bars');
@@ -111,7 +111,13 @@ function statisticsView({ element, section, widget, playerButton, showProfile, t
         const names = element('div', undefined, 'mini-rank-name');
         for (const row of rows) {
           const entry = element('span');
-          entry.append(playerButton(event, row.name));
+          if (row.history) {
+            const button = element('button', row.name, 'player-profile-link');
+            button.onclick = () => careerProfile(row);
+            entry.append(button);
+          } else {
+            entry.append(playerButton(event, row.name));
+          }
           if (detail) entry.append(element('small', detail(row), 'hint'));
           names.append(entry);
         }
@@ -169,17 +175,17 @@ function statisticsView({ element, section, widget, playerButton, showProfile, t
       ]), ...balance(row), widget('Saisonprofile', history));
   }
 
-  function page(event, seasons) {
+  function page(event, seasons, mode) {
     const root = element('div', undefined, 'stats');
-    const stats = tournamentStats(event);
-    root.append(overview(stats));
+    const allTime = mode === 'all-time';
+    const stats = allTime ? allTimeStats(seasons) : tournamentStats(event);
+    root.append(overview(stats, allTime));
     if (stats.players.some(row => row.played)) {
       root.append(...highlights(event, stats.players));
     }
-    const rows = allTimeRows(seasons);
-    if (rows.length) {
+    if (allTime && stats.players.length) {
       root.append(section('Ewige Tabelle',
-        table(event, 'Ewige Tabelle', rows, { careerProfile }),
+        table(event, 'Ewige Tabelle', stats.players, { careerProfile }),
         element('p', 'Alle abgeschlossenen Ausgaben · Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz', 'sh-meta table-note')));
     }
     return root;

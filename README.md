@@ -12,23 +12,27 @@ Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.cs
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Die Kapuziner-Dart-WM hat keine persönlichen Konten, Platzbuchungen, Artikel, Tippspiele oder zusätzlichen Spiele. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
-Links oben steht die Wortmarke „KAPUZINER DART-WM“. Der große Turniertitel erscheint nur auf der Startseite. Die Navigation führt zu Start, Spielplan und Statistik. Alte Links zu Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Website öffnet direkt den Spielplan. Die Navigation enthält Spielplan und Statistik. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
 Die lokale Seite verwendet `js/seasons.js`. Die abgeschlossene Ausgabe öffnet sich zuerst. Die geplante Ausgabe zeigt den vorläufigen Modus, bis die Teilnehmer und Gruppen feststehen.
 
-Die Startseite zeigt bei einem geplanten oder laufenden Turnier links „Partien“ und rechts „Gruppen“ als Spaltenüberschriften. Die einzelnen Einsätze und Gruppentabellen tragen kleinere Widget-Labels. Mobil steht die Spielabfolge zuerst. Nach dem zuletzt abgeschlossenen Spiel folgen die erste offene Partie und die beiden nächsten Spiele in Nummernfolge. Ohne eingetragene Ergebnisse beginnt die Ansicht mit „Zum Auftakt“. „Jetzt dran“ bezeichnet den nächsten Einsatz laut Plan. Im Archiv stehen die Finalspiele links unter „Partien“ und der Endstand rechts unter „Rangliste“. Auch dort sind die Rundennamen und „Endstand“ kleine Widget-Labels.
+## Spielplan
 
-Der Spielplan zeigt jede Vorrundengruppe in einem eigenen Abschnitt. Links stehen alle Partien der Gruppe, rechts die zugehörige Tabelle. Im Archiv steht der Endstand rechts neben dem Finale und dem Spiel um Platz 3. Mobil steht der Endstand im Spielplan und auf der Startseite des Archivs vor den Spielen. Bei Turnieren ohne Endstand bleibt die rechte Spalte der Finalrunde frei. Bis einschließlich 768 Pixel Breite folgt die Tabelle direkt unter den Spielen ihrer Gruppe.
+Das Banner zeigt die erste offene Partie in Nummernfolge. „Zum Auftakt“ und „Jetzt dran“ bezeichnen den geplanten Einsatz. Darunter stehen das letzte Ergebnis und bis zu zwei folgende Partien. Mobil stehen die Gegner im Banner untereinander. Nach Turnierende zeigt das Banner den Weltmeister mit Pokal und Finalergebnis.
 
-Die Reihenfolge der Abschnitte folgt dem Turnierfortschritt. Solange eine Vorrundenpartie offen ist, steht die Vorrunde oben. Nach allen Vorrundenspielen steht das Halbfinale oben. Sobald beide Halbfinals entschieden sind, steht das Finale oben, unabhängig von offenen Platzierungsspielen. Spielerprofile filtern erst nach dieser Sortierung.
+Jede Vorrundengruppe bildet einen Abschnitt mit den Spielen links und der sortierbaren Tabelle rechts. Die Markierung der Halbfinalplätze erscheint in der Grundsortierung, sobald die Plätze an der Grenze eindeutig sind. Bis einschließlich 768 Pixel Breite folgt die Tabelle direkt unter den Spielen ihrer Gruppe.
+
+Nach der letzten Vorrundenpartie rückt die Finalrunde vor die Gruppen. Der Turnierbaum verbindet beide Halbfinals links mit dem Finale rechts. Mobil steht das Finale über den beiden Halbfinals. Unter dem Turnierbaum stehen offene Platzierungsspiele in Spielreihenfolge. Darunter folgen entschiedene Spiele nach Platzierung, mit dem Spiel um Platz 7 ganz unten. Rechts neben dem Turnierbaum steht bei abgeschlossenen Ausgaben der Endstand, mobil folgt er auf die Finalrunde einschließlich der Platzierungsspiele und steht vor der Vorrunde.
 
 Die Gruppennamen stehen in den Abschnittsüberschriften. Vorrundenkarten zeigen als Bezeichnung nur die laufende Partienummer. Offene Paarungen haben ein kleines „vs.“, gespielte Partien das groß gesetzte Ergebnis. In den weiteren Runden ersetzt die Spielbezeichnung die sichtbare Nummer, etwa „Halbfinale 1“, „Spiel um Platz 3“ oder „Finale“.
 
 ## Statistik
 
-Unter „Statistik“ stehen vor der ewigen Tabelle vier eigenständige Reihen mit je drei Widgets ohne Zwischenüberschriften. Auf die Saisonübersicht folgen die Top 3 zu Partien, Legs sowie knappen und klaren Siegen. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
+Der Umschalter rechts neben „Statistik“ startet bei „Saison“. Nach einem Saisonwechsel oder Neuladen gilt wieder die Saisonansicht. „All-Time“ fasst alle abgeschlossenen Ausgaben zusammen und zeigt am Ende die ewige Tabelle. Die Quoten ergeben sich aus den jeweiligen Gesamtzahlen. Die längste Siegesserie zählt innerhalb einer Ausgabe. Namen in den Top 3 öffnen je nach Ansicht das Saisonprofil oder die Karrierebilanz.
+
+Beide Ansichten haben vier eigenständige Reihen mit je drei Widgets ohne Zwischenüberschriften. Auf die Übersicht folgen die Top 3 zu Partien, Legs sowie knappen und klaren Siegen. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
 
 Die Übersicht zählt abgeschlossene Partien und Legs. Ergebnisse werden aus Sicht des Siegers zusammengefasst. Ein 2:1 im Best of 3 und ein 3:2 im Best of 5 zählen als Partien mit Entscheidungsleg. Wurfdaten werden nicht erfasst.
 
@@ -59,7 +63,9 @@ Acht Spieler treten in zwei Vierergruppen an. In jeder Gruppe spielt jeder einma
 | Platz 3 | Die Verlierer der Halbfinals | 301, Best of 3 (2 Gewinnlegs) |
 | Finale | Die Sieger der Halbfinals | 301, Best of 5 (3 Gewinnlegs) |
 
-Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Die Startseite zeigt die Spielreihenfolge unabhängig von der Gruppentrennung im Spielplan. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien noch gruppenweise nummeriert. Für einen späteren Abgleich müssen Gruppe und beide Startplätze berücksichtigt werden.
+Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Das Banner folgt der Spielreihenfolge über beide Gruppen hinweg. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien noch gruppenweise nummeriert. Für einen späteren Abgleich müssen Gruppe und beide Startplätze berücksichtigt werden.
+
+Nach Abschluss einer Gruppe werden eindeutig entschiedene Plätze den weiteren Partien zugeordnet. Bei geteilten Rängen bleiben die betroffenen Plätze offen. Die Halbfinals liefern die Paarungen für das Finale und das Spiel um Platz 3. Der Endstand ergibt sich aus dem Finale und den drei Platzierungsspielen.
 
 Für die Gruppentabellen gilt lokal die Wertung der PadelLiga. Ein 2:0 bringt drei Punkte, ein 2:1 zwei, ein 1:2 einen und ein 0:2 keinen Punkt. Bei Punktgleichheit zählen zuerst die Legdifferenz und dann die gewonnenen Legs. Bei vollständigem Gleichstand teilen sich die Spieler den Rang. Der Folgeplatz wird übersprungen. Die weitere Entscheidung bei Gleichstand um einen Qualifikationsplatz, die Ausspielregel und die Berechtigung zur Ergebniseingabe sind noch offen.
 

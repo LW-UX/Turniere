@@ -4,11 +4,13 @@
   const menu = picker.querySelector('#season-menu');
   const seasons = [upcoming, archive];
   let selected = archive;
+  const statsToggle = document.querySelector('#statistics-mode-toggle');
+  let statisticsMode = 'season';
   const nav = [...document.querySelectorAll('.site-nav a')];
   const content = document.querySelector('#content');
   const dialog = document.querySelector('dialog');
   const profile = document.querySelector('#profile');
-  const statistics = statisticsView({ element, section, widget, playerButton, showProfile, table });
+  const statistics = statisticsView({ element, section, widget, playerButton, participant, showProfile, table });
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -29,25 +31,41 @@
     return block;
   }
 
-  function matchList(event, matches) {
+  function participantKnown(event, name) {
     const names = event.finalOrder ?? event.groups.flatMap(group => group.placeholders);
-    function participant(name, side, result) {
-      const field = element('div', undefined, 'match-team mc-team-' + side);
-      if (result) field.classList.add(result);
-      field.append(names.includes(name) ? playerButton(event, name) : name);
-      return field;
+    return names.includes(name);
+  }
+
+  function participant(event, name) {
+    return participantKnown(event, name) ? playerButton(event, name) : element('span', name);
+  }
+
+  function duel(event, match, current, vertical = false) {
+    const played = isPlayed(match);
+    const card = element('article', undefined, 'match-card ' + (vertical ? 'tree-card' : 'mc'));
+    card.classList.toggle('is-played', played);
+    card.classList.toggle('is-current', match === current);
+    if (match === current) card.setAttribute('aria-current', 'step');
+    card.append(element('div', matchLabel(match), 'match-meta'));
+    const [a, b, x, y] = match.pairing;
+    for (const [index, name] of [a, b].entries()) {
+      const field = element('div', undefined, 'match-team mc-team-' + (index + 1));
+      field.append(participant(event, name));
+      if (played) {
+        field.classList.add((index ? y > x : x > y) ? 'is-winner' : 'is-loser');
+        if (vertical) field.append(element('strong', index ? y : x, 'score'));
+      }
+      card.append(field);
+      if (!vertical && !index) {
+        card.append(played ? element('strong', x + ':' + y, 'mc-score score') : element('small', 'vs.', 'mc-score hint'));
+      }
     }
+    return card;
+  }
+
+  function matchList(event, matches, current) {
     const list = element('div', undefined, 'matches');
-    for (const match of matches) {
-      const [a, b, x, y] = match.pairing;
-      const played = isPlayed(match);
-      const card = element('article', undefined, played ? 'mc match-card is-played' : 'mc match-card');
-      card.append(element('div', matchLabel(match), 'match-meta'),
-        participant(a, 1, played && (x > y ? 'is-winner' : 'is-loser')),
-        played ? element('strong', x + ':' + y, 'mc-score score') : element('small', 'vs.', 'mc-score hint'),
-        participant(b, 2, played && (y > x ? 'is-winner' : 'is-loser')));
-      list.append(card);
-    }
+    for (const match of matches) list.append(duel(event, match, current));
     return list;
   }
 
@@ -69,7 +87,7 @@
     return button;
   }
 
-  function table(event, title, rows, { groupScoring = false, careerProfile } = {}) {
+  function table(event, title, rows, { groupScoring = false, places, careerProfile } = {}) {
     const grid = element('table', undefined, groupScoring ? 'rt ranking-table with-points' : 'rt ranking-table');
     grid.setAttribute('aria-label', title);
     const header = grid.createTHead().insertRow();
@@ -117,6 +135,9 @@
         const tr = body.insertRow();
         tr.dataset.player = row.name;
         tr.className = 'r' + row.rank;
+        if (places && key === primary && rows[places].rank > places && row.rank <= places) {
+          tr.classList.add('qualifier');
+        }
         const rank = element('td', String(row.rank), 'col-rank rank-position');
         const player = element('td', undefined, 'col-name');
         if (careerProfile) {
@@ -157,76 +178,145 @@
     return wrap;
   }
 
-  function roundTitle(round) {
-    return round.names ? 'Vorrunde · ' + round.title : round.title;
+  function trophy() {
+    return picker.querySelector('.season-picker-trophy svg').cloneNode(true);
   }
 
-  function groupTable(event, round) {
+  function playbill(event, rounds, slot) {
+    const banner = element('section', undefined, 'arena');
+    const ribbon = element('h2', undefined, 'ribbon');
+    const caption = element('div', undefined, 'arena-caption');
+    const center = element('div', undefined, 'duel');
+    banner.append(ribbon, center, caption);
+    if (!slot) {
+      const final = rounds.find(round => round.phase === 'final').matches[0];
+      const [winner, loser] = resultOrder(final);
+      const [, , x, y] = final.pairing;
+      if (!participantKnown(event, winner)) {
+        ribbon.textContent = 'Finale';
+        center.textContent = x + ':' + y;
+        center.className = 'bill-name';
+        caption.textContent = 'Platzierung noch offen';
+        return banner;
+      }
+      const name = element('div', undefined, 'bill-name');
+      name.append(participant(event, winner));
+      center.className = 'champion';
+      center.append(trophy(), name);
+      ribbon.textContent = 'Weltmeister  /  ' + event.title.replace('Saison ', '');
+      caption.append('Finale  ·  ' + Math.max(x, y) + ':' + Math.min(x, y) + ' gegen ', participant(event, loser));
+      return banner;
+    }
+
+    const semis = rounds.find(round => round.phase === 'semifinal').matches;
+    const { match, title } = slot;
+    const round = rounds.find(round => round.matches.includes(match));
+    ribbon.textContent = title + '  /  ' + matchLabel(match);
+    for (const name of match.pairing.slice(0, 2)) {
+      if (center.childElementCount) center.append(element('span', 'vs.', 'versus'));
+      const side = element('div', undefined, 'contender');
+      const group = rounds.find(r => r.names?.includes(name));
+      const semi = semis.find(m => isPlayed(m) && m.pairing.slice(0, 2).includes(name));
+      const player = element('div', undefined, 'bill-name');
+      player.append(participant(event, name));
+      if (semi) {
+        const [a, b, x, y] = semi.pairing;
+        const score = name === a ? x + ':' + y : y + ':' + x;
+        side.append(player, element('div', score + ' gegen ' + (name === a ? b : a), 'bill-stat'));
+      } else if (group) {
+        const rows = groupStandings(group);
+        const row = rows.find(row => row.name === name);
+        const place = rows.some(row => row.played) ? '  ·  Platz ' + row.rank : '';
+        side.append(element('div', group.title + place, 'bill-group'), player,
+          element('div', row.points + (row.points === 1 ? ' Punkt' : ' Punkte'), 'bill-stat'));
+      } else {
+        side.append(player);
+      }
+      center.append(side);
+    }
+    const captions = {
+      group: 'Platz 1 und 2 führen ins Halbfinale.',
+      semifinal: 'Der Sieger kommt ins Finale, der Verlierer spielt um Platz 3.',
+      final: 'Wer drei Legs gewinnt, ist Weltmeister.'
+    };
+    caption.textContent = round.phase === 'placement'
+      ? 'Wer zwei Legs gewinnt, holt ' + match.label.replace('Spiel um ', '') + '.'
+      : captions[round.phase];
+    return banner;
+  }
+
+  function stage(event, rounds, slots, active) {
+    const block = element('div', undefined, 'stage');
+    block.append(playbill(event, rounds, active));
+    if (!active) return block;
+    const strip = element('div', undefined, 'queue');
+    for (const { title, match, current } of slots) {
+      if (current) continue;
+      const item = duel(event, match);
+      item.querySelector('.match-meta').replaceChildren(element('span', title), element('span', matchLabel(match)));
+      strip.append(item);
+    }
+    if (strip.childElementCount) block.append(strip);
+    return block;
+  }
+
+  function groupSection(event, round, current) {
     const rows = round.names ? groupStandings(round) : archivedRows(event.preliminaryOrder, [event.rounds[0]]);
-    return table(event, roundTitle(round), rows, { groupScoring: Boolean(round.names) });
+    const places = round.names ? 2 : 4;
+    const played = round.matches.filter(isPlayed).length;
+    const games = section(round.title, matchList(event, round.matches, current));
+    games.querySelector('h2').append(element('span', played + ' von ' + round.matches.length + ' Partien', 'hint'));
+    const ranking = section('Tabelle', table(event, round.title, rows, { groupScoring: !!round.names, places }));
+    ranking.querySelector('h2').append(element('span', places + ' Halbfinalplätze', 'hint qualifier-key'));
+    const block = element('div', undefined, 'round-grid group-round');
+    block.append(games, ranking);
+    return block;
   }
 
-  function finalTable(event) {
-    const end = widget('Endstand', table(event, 'Endstand', archivedRows(event.finalOrder, event.rounds)));
-    end.classList.add('final-standings');
-    return end;
+  function finalSection(event, rounds, current) {
+    const tree = element('div', undefined, 'bracket');
+    const final = rounds.find(round => round.phase === 'final').matches[0];
+    const decider = duel(event, final, current, true);
+    decider.classList.add('decider');
+    if (isPlayed(final)) decider.querySelector('.is-winner').append(trophy());
+    tree.append(decider);
+    for (const semi of rounds.find(round => round.phase === 'semifinal').matches) {
+      tree.append(duel(event, semi, current, true));
+    }
+    const placements = rounds.find(round => round.phase === 'placement').matches;
+    const open = placements.filter(match => !isPlayed(match));
+    const results = placements.filter(isPlayed).reverse();
+    const games = section('Finalrunde', tree, matchList(event, [...open, ...results], current));
+    games.classList.add('final-games');
+    return games;
   }
 
   function renderSchedule(event, rounds) {
-    const list = element('div', undefined, 'groups');
-    const finals = event.finalOrder && rounds.filter(round => ['final', 'placement'].includes(round.phase));
-    for (const round of rounds) {
-      if (finals && finals.includes(round)) {
-        if (round !== finals[0]) continue;
-        const block = element('div', undefined, 'round-grid');
-        const games = element('div', undefined, 'groups');
-        for (const game of finals) games.append(widget(game.title, matchList(event, game.matches)));
-        block.append(games, finalTable(event));
-        list.append(block);
-        continue;
-      }
-      const columns = element('div', undefined, 'round-grid');
-      columns.append(matchList(event, round.matches));
-      if (round.phase === 'group') columns.append(groupTable(event, round));
-      list.append(widget(roundTitle(round), columns));
+    const slots = matchWindow(rounds);
+    const active = slots.find(slot => slot.current);
+    const groups = rounds.filter(round => round.phase === 'group')
+      .map(round => groupSection(event, round, active?.match));
+    const finals = finalSection(event, rounds, active?.match);
+    const block = element('div', undefined, 'round-grid final-round');
+    block.append(finals);
+    if (finalOrderFor(event, rounds)) {
+      const end = section('Endstand', table(event, 'Endstand', tournamentStats(event).players));
+      end.classList.add('final-standings');
+      block.append(end);
     }
-    content.append(list);
-  }
-
-  function homeSchedule(event, rounds) {
-    const list = element('div', undefined, 'groups home-schedule');
-    if (event.finalOrder) {
-      for (const round of rounds) {
-        if (round.phase !== 'group') list.append(widget(round.title, matchList(event, round.matches)));
-      }
-      return list;
-    }
-    for (const { title, match, current } of matchWindow(rounds)) {
-      const block = widget(title, matchList(event, [match]));
-      if (current) block.classList.add('is-current');
-      list.append(block);
-    }
-    return list;
-  }
-
-  function renderRounds(event, page, rounds) {
-    if (page === '#statistik') {
-      content.append(statistics.page(event, seasons));
-      return;
-    }
-    if (page === '#partien') return renderSchedule(event, rounds);
-
-    const standings = element('div', undefined, 'groups');
-    if (event.finalOrder) {
-      standings.append(finalTable(event));
+    content.append(stage(event, rounds, slots, active));
+    if (rounds[0].phase === 'group') {
+      content.append(...groups, block);
     } else {
-      for (const group of rounds.filter(round => round.phase === 'group')) {
-        standings.append(widget(roundTitle(group), groupTable(event, group)));
-      }
+      const jump = element('button', 'Zur Vorrunde', 'hint jump');
+      groups[0].tabIndex = -1;
+      jump.onclick = () => {
+        groups[0].focus({ preventScroll: true });
+        groups[0].scrollIntoView();
+      };
+      finals.querySelector('h2').append(jump);
+      content.append(block, ...groups);
     }
-    const ranking = section(event.finalOrder ? 'Rangliste' : 'Gruppen', standings);
-    if (event.finalOrder) ranking.classList.add('final-standings');
-    content.append(section('Partien', homeSchedule(event, rounds)), ranking);
   }
 
   function setMenuOpen(open) {
@@ -243,6 +333,7 @@
       toggle.focus({ preventScroll: true });
       if (season === selected) return;
       selected = season;
+      statisticsMode = 'season';
       render();
     });
     menu.append(option);
@@ -276,6 +367,22 @@
     options[next].focus();
   });
 
+  function renderStatistics() {
+    for (const button of statsToggle.querySelectorAll('button')) {
+      const active = button.dataset.statisticsMode === statisticsMode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+    content.replaceChildren(statistics.page(selected, seasons, statisticsMode));
+  }
+
+  statsToggle.addEventListener('click', event => {
+    const mode = event.target.closest('button')?.dataset.statisticsMode;
+    if (!mode || mode === statisticsMode) return;
+    statisticsMode = mode;
+    renderStatistics();
+  });
+
   function renderHeader(event, current, rounds) {
     setMenuOpen(false);
     document.querySelector('#season-picker-label').textContent = event.title;
@@ -285,21 +392,25 @@
       option.setAttribute('aria-selected', String(active));
     });
 
-    const home = current.hash === '#start';
     const title = current.textContent.trim();
-    document.querySelector('.home-hero').hidden = !home;
-    document.querySelector('.sh').hidden = home;
-    document.querySelector('.hero-eyebrow').textContent = event.title + (event.finalOrder ? ' · Endergebnis' : ' · Beispielgruppen');
     document.querySelector('.page-title').textContent = title;
-    const matches = rounds.flatMap(round => round.matches);
-    const progress = matches.filter(isPlayed).length + '/' + matches.length;
-    document.querySelector('.sh-meta').textContent = progress + (event.finalOrder ? '' : ' · Beispielgruppen');
-    document.title = (home ? '' : title + ' · ') + 'Kapuziner-Dart-WM · ' + event.title;
+    const matches = matchesInOrder(rounds);
+    const played = matches.filter(isPlayed).length;
+    const next = matches.find(match => !isPlayed(match));
+    const phase = rounds.find(round => round.matches.includes(next))?.phase;
+    const phases = { group: 'Vorrunde', semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
+    const schedule = current.hash === '#partien';
+    document.querySelector('.phase').textContent = schedule ? phases[phase] ?? 'Endstand' : '';
+    const progress = document.querySelector('.sh .sh-meta');
+    progress.textContent = played + ' von ' + matches.length + ' Partien';
+    progress.hidden = !schedule;
+    statsToggle.hidden = schedule;
+    document.title = title + ' · Kapuziner-Dart-WM · ' + event.title;
   }
 
   function render() {
     const event = selected;
-    const page = ['#rangliste', '#spieler'].includes(location.hash) ? '#partien' : location.hash.split('/')[0];
+    const page = location.hash.split('/')[0];
     const current = nav.find(a => a.hash === page) || nav[0];
     for (const a of nav) {
       a.classList.toggle('active', a === current);
@@ -312,7 +423,8 @@
     content.replaceChildren();
     const rounds = displayRounds(event);
     renderHeader(event, current, rounds);
-    renderRounds(event, current.hash, rounds);
+    if (current.hash === '#statistik') renderStatistics();
+    else renderSchedule(event, rounds);
     window.scrollTo(0, 0);
   }
 

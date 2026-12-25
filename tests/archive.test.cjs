@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const source = readFileSync(require.resolve('../js/seasons.js'), 'utf8');
+const source = ['seasons', 'ranking'].map(file =>
+  readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
 const { preliminaryOrder, finalOrder, rounds } = runInNewContext(source + '\narchive');
 
 test('Jede Vorrundenpaarung kommt einmal vor und jede Partie endet beim Gewinnziel', () => {
@@ -91,8 +92,7 @@ test('Spielplan wechselt zwischen A und B und setzt jeden Spieler einmal pro Dur
 });
 
 test('Gruppenwertung mit geteilten Plätzen, Legdifferenz, gewonnenen Legs und unvollständigen Partien', () => {
-  const ranking = readFileSync(require.resolve('../js/ranking.js'), 'utf8');
-  const { groupStandings, sortedRows } = runInNewContext(source + ranking + '\n({groupStandings, sortedRows})');
+  const { groupStandings, sortedRows } = runInNewContext(source + '\n({groupStandings, sortedRows})');
   const names = ['A','B','C','D'];
   const group = (...games) => Array.from(groupStandings({names,
     matches:games.map(pairing => ({pairing, winsNeeded:2}))}));
@@ -105,7 +105,7 @@ test('Gruppenwertung mit geteilten Plätzen, Legdifferenz, gewonnenen Legs und u
   assert.deepEqual(Array.from(sortedRows(tied,'points','points'),r=>r.won),[3,5,4]);
 });
 
-test('Startseite folgt der Spielnummer auch beim Wechsel der Turnierphase', () => {
+test('Banner folgt der Spielnummer auch beim Wechsel der Turnierphase', () => {
   const { matchWindow, displayRounds, upcoming } = runInNewContext(source + '\n({matchWindow, displayRounds, upcoming})');
   const results = {};
   const view = () => matchWindow(displayRounds({ ...upcoming, results }));
@@ -117,4 +117,35 @@ test('Startseite folgt der Spielnummer auch beim Wechsel der Turnierphase', () =
     assert.deepEqual(numbers(), [n, n + 1, n + 2, n + 3].filter(number => number <= 18));
     assert.deepEqual(Array.from(view().filter(slot => slot.current), slot => slot.match.number), n < 18 ? [n + 1] : []);
   }
+});
+
+test('2027 folgen auf die Überkreuz-Halbfinals die Plätze 7, 5, 3 und das Finale', () => {
+  const { upcoming, displayRounds, matchesInOrder, finalOrderFor } = runInNewContext(
+    source + '\n({upcoming, displayRounds, matchesInOrder, finalOrderFor})');
+  const results = Object.fromEntries([
+    [2,0], [1,2], [2,1], [2,0], [2,0], [2,0], [2,0], [2,1], [2,1], [2,1], [2,1], [2,0],
+    [3,1], [3,2], [2,0], [2,1], [2,0]
+  ].map((score, i) => [i + 1, score]));
+  const event = { ...upcoming, results };
+  const games = () => matchesInOrder(displayRounds(event));
+  assert.deepEqual(Array.from(games().slice(12), m => Array.from(m.pairing.slice(0, 2))), [
+    ['Spieler 1', 'Spieler 5'], ['Spieler 6', 'Spieler 2'],
+    ['Spieler 4', 'Spieler 8'], ['Spieler 3', 'Spieler 7'],
+    ['Spieler 5', 'Spieler 2'], ['Spieler 1', 'Spieler 6']
+  ]);
+  assert.equal(finalOrderFor(event, displayRounds(event)), undefined);
+  results[18] = [1, 3];
+  assert.deepEqual(Array.from(finalOrderFor(event, displayRounds(event))),
+    [6, 1, 5, 2, 3, 7, 4, 8].map(n => 'Spieler ' + n));
+  assert.equal(matchesInOrder(displayRounds(upcoming))[12].pairing[0], 'Erster A');
+});
+
+test('Geteilte Gruppenplätze werden nicht willkürlich für die Finalrunde aufgelöst', () => {
+  const games = runInNewContext(source + `
+    const results = { 1:[2,0], 3:[2,0], 5:[0,2], 7:[2,0], 9:[2,0], 11:[2,0] };
+    matchesInOrder(scheduleFor({ ...upcoming, results }))`);
+  assert.equal(games[12].pairing[0], 'Erster A');
+  assert.equal(games[13].pairing[1], 'Zweiter A');
+  assert.equal(games[14].pairing[0], 'Spieler 4');
+  assert.equal(games[15].pairing[0], 'Dritter A');
 });
