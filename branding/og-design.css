@@ -1,0 +1,55 @@
+@font-face { font-family: 'Bebas Neue'; src: url('../fonts/BebasNeue-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('../fonts/DMSans-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('../fonts/DMSans-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('../fonts/DMSans-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; font-display: swap; }
+:root {
+  /* Schriften */
+  --font-body: 'DM Sans', sans-serif;
+  --font-heading: 'Bebas Neue', sans-serif;
+
+  /* Grundgröße der Überschriftenschrift; alle Überschriften, Wortmarken und großen Zahlen skalieren mit. */
+  --text-heading: 2rem;
+  --heading-letter-spacing: 0.04em;
+  --heading-font-weight: 400;
+
+  /* Look der Inhaltsbereiche */
+  --section-gap: 4rem;
+  /* Rahmen der Inhaltsbereiche (.widget); transparent und 0 lassen die Bereiche frei auf --bg stehen. */
+  --widget-bg: transparent;
+  --widget-border: transparent;
+  --widget-padding: 0;
+
+  /* Eckenradien nach Rolle */
+  --button-radius: var(--radius-full);
+  --dropdown-radius: var(--radius-full);
+  --menu-radius: 8px;
+  --input-radius: 8px;
+  --control-radius: var(--radius-full);
+
+  /* Inhaltscontainer: base für Dialoge, sm für Karten, xs für Hinweise, lg nur für Ausnahmen. Die Stufen rechnen sich aus base und lassen sich einzeln überschreiben. */
+  --container-radius-base: 16px;
+  --container-radius-lg: calc(var(--container-radius-base) * 2);
+  --container-radius-sm: calc(var(--container-radius-base) / 2);
+  --container-radius-xs: calc(var(--container-radius-base) / 4);
+
+  --bg:         #07080C;
+  --surface:    #131620;
+  --surface2:   #1A1F2C;
+  --border:     #343C4E;
+  --text:       #F3F4F1;
+  --muted:      #7E828B;
+  --dim:        #B9BBC2;
+
+  /* Leichte Tönung auf einer Fläche, etwa für Zähler und Hover: hell auf dunklen, dunkel auf hellen Designs. */
+  --surface-tint: rgba(255, 255, 255, 0.05);
+  /* Farbe von Schatten unter schwebenden Elementen */
+  --shadow-color: transparent;
+  /* Abdunklung hinter Dialogen */
+  --backdrop: rgba(3, 4, 8, 0.7);
+
+  /* Akzente und Zustände */
+  --accent:     #d4f53a;
+  --accent2:    #5B8DEF;
+  --positiv:    #3af5b4;
+  --negativ:    #FF3F5E;
+}

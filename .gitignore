@@ -1,0 +1,5 @@
+.DS_Store
+.codex-secrets/
+.env
+.env.*
+node_modules/
