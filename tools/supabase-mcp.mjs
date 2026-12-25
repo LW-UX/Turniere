@@ -4,10 +4,12 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const projectRef = 'xorbetoycdlxmilyqqvj';
-const resource = `https://mcp.supabase.com/mcp?project_ref=${projectRef}&read_only=true&features=database,development`;
-const tokenFile = join(homedir(), '.config', 'turniere', 'supabase-access-token');
 const command = process.argv[2] || 'check';
-if (!['status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Lesebefehl.');
+const write = command === 'apply-migration';
+const resource = `https://mcp.supabase.com/mcp?project_ref=${projectRef}&read_only=${!write}&features=database,development`;
+const tokenFile = join(homedir(), '.config', 'turniere', 'supabase-access-token');
+
+if (!['apply-migration', 'verify-import', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Lesebefehl.');
 
 let accessToken;
 try {
@@ -76,7 +78,22 @@ await rpc('initialize', {
 });
 await rpc('notifications/initialized', undefined, true);
 
-if (command === 'list-tools') {
+if (write) {
+  const filename = process.argv[3] || '';
+  if (!/^\d{14}_[a-z][a-z0-9_]*\.sql$/.test(filename) || process.argv[4] !== '--approved') {
+    fail('Nach Nutzerfreigabe den Migrationsdateinamen und --approved angeben.');
+  }
+  const query = await readFile(new URL('../supabase/migrations/' + filename, import.meta.url), 'utf8');
+  const name = filename.slice(15, -4);
+  const result = await rpc('tools/call', { name: 'apply_migration', arguments: { name, query } });
+  if (result.isError) fail(result.content[0].text);
+  console.log(projectRef, result.content[0].text);
+} else if (command === 'verify-import') {
+  const query = await readFile(new URL('../tests/check-kapuziner.sql', import.meta.url), 'utf8');
+  const result = await rpc('tools/call', { name: 'execute_sql', arguments: { query } });
+  if (result.isError) fail(result.content[0].text);
+  console.log(result.content[0].text);
+} else if (command === 'list-tools') {
   console.log(JSON.stringify(await rpc('tools/list', {}), null, 2));
 } else {
   const name = {

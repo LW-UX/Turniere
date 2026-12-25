@@ -4,7 +4,7 @@ const archive = {
   preliminaryOrder: ['Ele', 'Jona', 'Nick', 'Niggl', 'Jonas', 'Sarhani', 'Felix'],
   finalOrder: ['Niggl', 'Nick', 'Ele', 'Jona', 'Jonas', 'Sarhani', 'Felix'],
   rounds: [
-    { title: 'Vorrunde', winsNeeded: 2, matches: [
+    { phase: 'group', title: 'Vorrunde', winsNeeded: 2, matches: [
       ['Sarhani', 'Jona', 0, 2],
       ['Niggl', 'Jonas', 2, 1],
       ['Nick', 'Ele', 0, 2],
@@ -27,28 +27,101 @@ const archive = {
       ['Ele', 'Niggl', 2, 1],
       ['Felix', 'Jonas', 0, 2]
     ] },
-    { title: 'Halbfinale', winsNeeded: 3, matches: [
+    { phase: 'semifinal', title: 'Halbfinale', winsNeeded: 3, matches: [
       ['Nick', 'Jona', 3, 2],
       ['Ele', 'Niggl', 1, 3]
     ] },
-    { title: 'Spiel um Platz 3', winsNeeded: 2, matches: [['Jona', 'Ele', 1, 2]] },
-    { title: 'Finale', winsNeeded: 3, matches: [['Nick', 'Niggl', 1, 3]] }
+    { phase: 'placement', title: 'Spiel um Platz 3', winsNeeded: 2, matches: [['Jona', 'Ele', 1, 2]] },
+    { phase: 'final', title: 'Finale', winsNeeded: 3, matches: [['Nick', 'Niggl', 1, 3]] }
   ]
 };
 
 const upcoming = {
   title: 'Saison 2027',
   startPoints: 301,
-  groups: ['A', 'B'],
-  groupSize: 4,
+  groups: [
+    { code: 'A', placeholders: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4'] },
+    { code: 'B', placeholders: ['Spieler 5', 'Spieler 6', 'Spieler 7', 'Spieler 8'] }
+  ],
   groupWinsNeeded: 2,
-  playoffWinsNeeded: 3,
+  // Je zwei Paarungen ergeben einen Durchgang ohne doppelte Einsätze.
+  groupPairings: [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]],
   playoffs: [
-    ['Halbfinale 1', 'Erster A', 'Zweiter B'],
-    ['Halbfinale 2', 'Erster B', 'Zweiter A'],
-    ['Spiel um Platz 7', 'Vierter A', 'Vierter B'],
-    ['Spiel um Platz 5', 'Dritter A', 'Dritter B'],
-    ['Spiel um Platz 3', 'Verlierer HF 1', 'Verlierer HF 2'],
-    ['Finale', 'Sieger HF 1', 'Sieger HF 2']
+    { phase: 'semifinal', title: 'Halbfinale 1', winsNeeded: 3, pairing: ['Erster A', 'Zweiter B'] },
+    { phase: 'semifinal', title: 'Halbfinale 2', winsNeeded: 3, pairing: ['Erster B', 'Zweiter A'] },
+    { phase: 'placement', title: 'Spiel um Platz 7', winsNeeded: 2, pairing: ['Vierter A', 'Vierter B'] },
+    { phase: 'placement', title: 'Spiel um Platz 5', winsNeeded: 2, pairing: ['Dritter A', 'Dritter B'] },
+    { phase: 'placement', title: 'Spiel um Platz 3', winsNeeded: 2, pairing: ['Verlierer HF 1', 'Verlierer HF 2'] },
+    { phase: 'final', title: 'Finale', winsNeeded: 3, pairing: ['Sieger HF 1', 'Sieger HF 2'] }
   ]
 };
+
+// Lokaler Plan für 2027. Die Supabase-Nummern der Gruppenphase sind noch gruppenweise vergeben.
+function scheduleFor(event) {
+  let number = 0;
+  if (event.rounds) {
+    return event.rounds.map(({ phase, title, matches, winsNeeded }) => ({
+      phase, title: phase === 'placement' ? 'Platzierungsspiel' : title, winsNeeded,
+      matches: matches.map((pairing, index) => ({
+        number: ++number, winsNeeded, pairing,
+        label: phase === 'group' ? null : phase === 'semifinal' ? title + ' ' + (index + 1) : title
+      }))
+    }));
+  }
+  const rounds = event.groups.map(({ code, placeholders }, groupIndex) => {
+    const matches = event.groupPairings.map(([a, b], index) => ({
+      number: index * event.groups.length + groupIndex + 1,
+      winsNeeded: event.groupWinsNeeded, pairing: [placeholders[a], placeholders[b]], group: code
+    }));
+    return { phase: 'group', title: 'Gruppe ' + code, names: placeholders, matches };
+  });
+  number = event.groupPairings.length * event.groups.length;
+  const titles = { semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
+  for (const { phase, title, winsNeeded, pairing } of event.playoffs) {
+    if (rounds.at(-1).phase !== phase) rounds.push({ phase, title: titles[phase], winsNeeded, matches: [] });
+    rounds.at(-1).matches.push({ number: ++number, winsNeeded, label: title, pairing });
+  }
+  for (const match of rounds.flatMap(round => round.matches)) {
+    const result = event.results?.[match.number];
+    if (result) match.pairing = [...match.pairing.slice(0, 2), ...result];
+  }
+  return rounds;
+}
+
+function isPlayed({ winsNeeded, pairing: [, , a, b] }) {
+  return Number.isInteger(a) && Number.isInteger(b) && Math.min(a, b) >= 0
+    && Math.max(a, b) === winsNeeded && a !== b;
+}
+
+// Erst den Fortschritt über alle Gruppen bestimmen, danach für einzelne Ansichten filtern.
+function displayRounds(event) {
+  const rounds = scheduleFor(event);
+  const complete = phase => {
+    const matches = rounds.filter(round => round.phase === phase).flatMap(round => round.matches);
+    return matches.length > 0 && matches.every(isPlayed);
+  };
+  if (!complete('group')) return rounds;
+  const order = complete('semifinal')
+    ? ['final', 'placement', 'semifinal', 'group']
+    : ['semifinal', 'placement', 'final', 'group'];
+  return rounds.sort((a, b) => order.indexOf(a.phase) - order.indexOf(b.phase));
+}
+
+function matchesInOrder(rounds) {
+  return rounds.flatMap(round => round.matches).sort((a, b) => a.number - b.number);
+}
+
+// Die Partienseite hebt die aktive Phase hervor. Am Board zählt die Spielnummer.
+function matchWindow(rounds) {
+  const games = matchesInOrder(rounds);
+  const last = games.filter(isPlayed).at(-1);
+  const open = games.filter(match => !isPlayed(match)).slice(0, 3);
+  const titles = [last ? 'Jetzt dran' : 'Zum Auftakt', 'Als Nächstes', 'Danach'];
+  const slots = open.map((match, index) => ({ title: titles[index], match, current: index === 0 }));
+  if (last) slots.unshift({ title: 'Zuletzt', match: last, current: false });
+  return slots;
+}
+
+function matchLabel(match) {
+  return match.label || 'Partie ' + match.number;
+}

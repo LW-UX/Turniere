@@ -1,0 +1,188 @@
+function statisticsView({ element, section, widget, playerButton, showProfile, table }) {
+  const percent = value => value == null ? '—' : value.toLocaleString('de-DE', {
+    style: 'percent', maximumFractionDigits: 1
+  });
+  const decimal = value => value.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const signed = value => value > 0 ? '+' + value : String(value);
+
+  function facts(title, items) {
+    const list = element('dl', undefined, 'player-profile-stats');
+    for (const [label, value] of items) {
+      const pair = element('div', undefined, 'player-profile-stat stat-split-row');
+      pair.append(element('dt', label, 'hint'), element('dd', value, 'player-profile-stat-value'));
+      list.append(pair);
+    }
+    return widget(title, list);
+  }
+
+  function balance(row) {
+    const matches = [
+      ['Partien', row.played], ['Siege', row.wins], ['Niederlagen', row.played - row.wins],
+      ['Siegquote', percent(row.winRate)]
+    ];
+    const legs = [
+      ['Legs', row.won + ':' + row.lost], ['Legdifferenz', signed(row.diff)],
+      ['Leggewinnquote', percent(row.won + row.lost ? row.won / (row.won + row.lost) : null)]
+    ];
+    if (row.form) {
+      matches.push(['Siege zu null', row.shutouts], ['Längste Siegesserie', row.longest]);
+      legs.push(['Entscheidungslegs', row.close ? row.closeWins + '/' + row.close + ' · ' + percent(row.closeRate) : '—']);
+    }
+    return [facts('Spielbilanz', matches), facts('Legbilanz', legs)];
+  }
+
+  function formChip(result) {
+    const chip = element('span', result, result === 'S' ? 'form-chip form-win' : 'form-chip form-loss');
+    chip.title = result === 'S' ? 'Sieg' : 'Niederlage';
+    return chip;
+  }
+
+  function matchHistory(event, name) {
+    const list = element('div', undefined, 'player-profile-match-list');
+    for (const round of displayRounds(event)) {
+      for (const match of round.matches) {
+        const [a, b, x, y] = match.pairing;
+        if (name !== a && name !== b) continue;
+        const [opponent, won, lost] = name === a ? [b, x, y] : [a, y, x];
+        const played = isPlayed(match);
+        const entry = element('article', undefined, 'player-profile-match');
+        entry.append(played ? formChip(won > lost ? 'S' : 'N') : element('span', 'vs.', 'hint'),
+          playerButton(event, opponent), element('span', matchLabel(match), 'player-profile-match-date'),
+          element('span', played ? won + ':' + lost : '—', 'player-profile-match-score'));
+        list.append(entry);
+      }
+    }
+    return widget('Spielverlauf', list);
+  }
+
+  function profile(event, row) {
+    const detail = row.rank ? ' · Platz ' + row.rank : row.played ? '' : ' · Platzhalter';
+    const parts = [];
+    if (row.played) {
+      const form = element('div', undefined, 'stat-split-row');
+      const chips = element('div', undefined, 'stat-form');
+      chips.append(...row.form.map(formChip));
+      form.append(element('h3', 'Letzte Partien'), chips);
+      parts.push(form, ...balance(row));
+    }
+    showProfile(row.name, event.title + detail, ...parts, matchHistory(event, row.name));
+  }
+
+  function statsRow(...widgets) {
+    const grid = element('div', undefined, 'stats-grid');
+    grid.append(...widgets.filter(Boolean));
+    return grid;
+  }
+
+  function overview(stats) {
+    const { played, legs, deciders, scores } = stats;
+    if (!played) {
+      return element('p', 'Für diese Saison liegen noch keine Ergebnisse vor.', 'hint');
+    }
+    const matches = played + (played === 1 ? ' Partie' : ' Partien');
+    const bars = element('div', undefined, 'stat-bars');
+    for (const [score, count] of [...scores].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+      const line = element('div');
+      line.append(element('strong', score), bar(count / played), element('span', count), element('span', percent(count / played)));
+      bars.append(line);
+    }
+    return statsRow(
+      widget('Legs pro Partie', element('div', decimal(legs / played), 'stat-main'),
+        element('div', legs + ' Legs in ' + matches, 'stat-meta-line')),
+      widget('Entscheidungslegs', element('div', percent(deciders / played), 'stat-main'),
+        element('div', deciders + ' von ' + matches, 'stat-meta-line')),
+      widget('Ergebnisse', bars));
+  }
+
+  function bar(fraction) {
+    const track = element('div', undefined, 'stat-track');
+    track.style.setProperty('--share', fraction * 100 + '%');
+    return track;
+  }
+
+  function highlights(event, players) {
+    function list(title, key, detail) {
+      const places = topThree(players, key);
+      if (!places.size) return;
+      const ranking = element('ol', undefined, 'mini-rank-list');
+      for (const [position, rows] of places) {
+        const value = rows[0][key];
+        const item = element('li', undefined, 'mini-rank-row r' + position);
+        const names = element('div', undefined, 'mini-rank-name');
+        for (const row of rows) {
+          const entry = element('span');
+          entry.append(playerButton(event, row.name));
+          if (detail) entry.append(element('small', detail(row), 'hint'));
+          names.append(entry);
+        }
+        item.append(element('span', position, 'rank-position'), names);
+        const score = element('span', value, 'rank-score');
+        item.append(score);
+        if (key.endsWith('Rate')) {
+          score.textContent = percent(value);
+          item.append(bar(value));
+        } else if (key === 'longest') {
+          const streak = element('span', undefined, 'win-streak');
+          streak.setAttribute('aria-hidden', 'true');
+          for (let i = 0; i < value; i++) streak.append(formChip('S'));
+          score.prepend(streak);
+        } else if (key === 'diff') {
+          score.textContent = signed(value);
+          score.classList.add(value > 0 ? 'pos' : value < 0 ? 'neg' : 'neu');
+        }
+        ranking.append(item);
+      }
+      return widget(title, ranking);
+    }
+
+    return [
+      statsRow(
+        list('Siege', 'wins'),
+        list('Siegquote', 'winRate', row => row.wins + '/' + row.played),
+        list('Längste Siegesserie', 'longest')),
+      statsRow(
+        list('Gewonnene Legs', 'won'),
+        list('Leggewinnquote', 'legRate', row => row.won + '/' + (row.won + row.lost)),
+        list('Legdifferenz', 'diff')),
+      statsRow(
+        list('Gewonnene Entscheidungslegs', 'closeWins'),
+        list('Quote im Entscheidungsleg', 'closeRate', row => row.closeWins + '/' + row.close),
+        list('Siege zu null', 'shutouts'))
+    ];
+  }
+
+  function careerProfile(row) {
+    const places = row.history.map(entry => entry.rank);
+    const history = element('div', undefined, 'stat-history');
+    for (const { event, rank } of row.history) {
+      const button = playerButton(event, row.name);
+      button.className = 'secondary-button';
+      button.textContent = event.title + ' · Platz ' + rank;
+      history.append(button);
+    }
+    showProfile(row.name, 'Ewige Tabelle · Platz ' + row.rank,
+      facts('Turnierbilanz', [
+        ['Teilnahmen', places.length], ['Titel', row.titles],
+        ['Halbfinalteilnahmen', row.semifinals], ['Finalteilnahmen', row.finals],
+        ['Podestplätze', row.podiums], ['Bester Platz', Math.min(...places)],
+        ['Ø Platz', decimal(places.reduce((sum, n) => sum + n, 0) / places.length)]
+      ]), ...balance(row), widget('Saisonprofile', history));
+  }
+
+  function page(event, seasons) {
+    const root = element('div', undefined, 'stats');
+    const stats = tournamentStats(event);
+    root.append(overview(stats));
+    if (stats.players.some(row => row.played)) {
+      root.append(...highlights(event, stats.players));
+    }
+    const rows = allTimeRows(seasons);
+    if (rows.length) {
+      root.append(section('Ewige Tabelle',
+        table(event, 'Ewige Tabelle', rows, { careerProfile }),
+        element('p', 'Alle abgeschlossenen Ausgaben · Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz', 'sh-meta table-note')));
+    }
+    return root;
+  }
+  return { page, profile };
+}

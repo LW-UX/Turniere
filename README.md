@@ -1,12 +1,44 @@
 # Kapuziner-Dart-WM
 
-Die lokale Vorschau startet direkt über `index.html`. Sie nutzt das OG-Design mit Bebas Neue und DM Sans, die animierte Navigation, eine Rangliste, Partien und Spielerprofile. Alle Elemente funktionieren lokal ohne Netzwerkzugriff.
+Die lokale Vorschau startet direkt über `index.html`. Sie nutzt das OG-Design mit Bebas Neue, DM Sans und DM Mono, die animierte Navigation, eine Rangliste, Partien und Spielerprofile. Alle Elemente funktionieren lokal ohne Netzwerkzugriff.
+
+## OG-Design
+
+Vor neuen Oberflächenelementen zuerst im Projekt und im OG-Design der PadelLiga nach passenden Komponenten suchen. Die Referenz für Farben, Schriften, Radien und Abstände ist `../Padel-Liga/branding/og-design.css`. Komponenten und ihre Verwendung finden sich in `../Padel-Liga/style.css`, `../Padel-Liga/index.html` und `../Padel-Liga/js/app.js`. Passende Klassen und Strukturen lokal übernehmen. Wenn viele Sonderregeln nötig würden, ist eine kleine eigene Komponente sinnvoller. Die Referenz wird nur beim Entwickeln benötigt.
+
+Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.css` liegen die gemeinsamen Bausteine für Navigation, Überschriften, Widgets, Partiekarten, Tabellen und Dialoge. Die Partiekarten nutzen das kompakte Raster für Einzelduelle. `statistics.css` ergänzt die Statistikansichten mit Mini-Ranglisten, Formanzeigen und Profilwerten.
 
 ## Umfang
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Die Kapuziner-Dart-WM hat keine persönlichen Konten, Platzbuchungen, Artikel, Tippspiele oder zusätzlichen Spiele. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Der große Turniertitel erscheint nur auf der Startseite. Die Navigation führt zu Start, Spielplan und Statistik. Alte Links zu Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
+
+Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
+
 Die lokale Seite verwendet `js/seasons.js`. Die abgeschlossene Ausgabe öffnet sich zuerst. Die geplante Ausgabe zeigt den vorläufigen Modus, bis die Teilnehmer und Gruppen feststehen.
+
+Die Startseite zeigt bei einem geplanten oder laufenden Turnier links „Partien“ und rechts „Gruppen“ als Spaltenüberschriften. Die einzelnen Einsätze und Gruppentabellen tragen kleinere Widget-Labels. Mobil steht die Spielabfolge zuerst. Nach dem zuletzt abgeschlossenen Spiel folgen die erste offene Partie und die beiden nächsten Spiele in Nummernfolge. Ohne eingetragene Ergebnisse beginnt die Ansicht mit „Zum Auftakt“. „Jetzt dran“ bezeichnet den nächsten Einsatz laut Plan. Im Archiv stehen die Finalspiele links unter „Partien“ und der Endstand rechts unter „Rangliste“. Auch dort sind die Rundennamen und „Endstand“ kleine Widget-Labels.
+
+Der Spielplan zeigt jede Vorrundengruppe in einem eigenen Abschnitt. Links stehen alle Partien der Gruppe, rechts die zugehörige Tabelle. Im Archiv steht der Endstand rechts neben dem Finale und dem Spiel um Platz 3. Mobil steht der Endstand im Spielplan und auf der Startseite des Archivs vor den Spielen. Bei Turnieren ohne Endstand bleibt die rechte Spalte der Finalrunde frei. Bis einschließlich 768 Pixel Breite folgt die Tabelle direkt unter den Spielen ihrer Gruppe.
+
+Die Reihenfolge der Abschnitte folgt dem Turnierfortschritt. Solange eine Vorrundenpartie offen ist, steht die Vorrunde oben. Nach allen Vorrundenspielen steht das Halbfinale oben. Sobald beide Halbfinals entschieden sind, steht das Finale oben, unabhängig von offenen Platzierungsspielen. Spielerprofile filtern erst nach dieser Sortierung.
+
+Die Gruppennamen stehen in den Abschnittsüberschriften. Vorrundenkarten zeigen als Bezeichnung nur die laufende Partienummer. Offene Paarungen haben ein kleines „vs.“, gespielte Partien das groß gesetzte Ergebnis. In den weiteren Runden ersetzt die Spielbezeichnung die sichtbare Nummer, etwa „Halbfinale 1“, „Spiel um Platz 3“ oder „Finale“.
+
+## Statistik
+
+Unter „Statistik“ stehen vor der ewigen Tabelle vier eigenständige Reihen mit je drei Widgets ohne Zwischenüberschriften. Auf die Saisonübersicht folgen die Top 3 zu Partien, Legs sowie knappen und klaren Siegen. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
+
+Die Übersicht zählt abgeschlossene Partien und Legs. Ergebnisse werden aus Sicht des Siegers zusammengefasst. Ein 2:1 im Best of 3 und ein 3:2 im Best of 5 zählen als Partien mit Entscheidungsleg. Wurfdaten werden nicht erfasst.
+
+Saison- und Karriereprofile öffnen sich als einspaltiger OG-Dialog mit maximal 440 Pixeln Breite und ohne äußeren Rahmen. Der Kopf mit Name, Saison oder Karriere und Platz bleibt beim Scrollen sichtbar. Im Spielverlauf steht das Ergebnis aus Sicht des geöffneten Spielers. Ein Klick auf den Gegner wechselt das Profil.
+
+Die Spielerprofile zeigen die Bilanz der Saison, Quoten, Siege zu null, die längste Siegesserie und die letzten fünf Partien in aufsteigender Spielnummer. Quoten ohne gespielte Partien oder Entscheidungslegs bleiben offen. Bei Gleichstand teilen sich alle Betroffenen den Rang oder Rekord.
+
+Die ewige Tabelle zählt unabhängig von der Saisonwahl alle Ausgaben mit Endstand. In den lokalen Daten werden Spieler über ihren identischen Namen zusammengeführt. Für die Reihenfolge zählen Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz, jeweils absteigend. Vollständig gleiche Bilanzen teilen sich den Platz. Ein Klick auf eine Zeile öffnet die Karrierebilanz mit Links zu den einzelnen Saisonprofilen. Die Beispielgruppen von 2027 bleiben außen vor.
+
+Die Berechnungen in `js/statistics.js` nutzen nur die lokalen Spielpläne und Ergebnisse. Die Tests laufen mit `node --test tests/*.test.cjs`.
 
 ## Saison 2026
 
@@ -20,17 +52,27 @@ Acht Spieler treten in zwei Vierergruppen an. In jeder Gruppe spielt jeder einma
 
 | Runde | Begegnungen | Spielmodus |
 | --- | --- | --- |
-| Gruppenphase | Je sechs Partien in Gruppe A und B | 301, zuerst 2 Gewinnlegs |
-| Halbfinale | A1 gegen B2 und B1 gegen A2 | 301, zuerst 3 Gewinnlegs |
-| Platz 7 | Die beiden Gruppenvierten | 301, zuerst 3 Gewinnlegs |
-| Platz 5 | Die beiden Gruppendritten | 301, zuerst 3 Gewinnlegs |
-| Platz 3 | Die Verlierer der Halbfinals | 301, zuerst 3 Gewinnlegs |
-| Finale | Die Sieger der Halbfinals | 301, zuerst 3 Gewinnlegs |
+| Gruppenphase | Je sechs Partien in Gruppe A und B | 301, Best of 3 (2 Gewinnlegs) |
+| Halbfinale | A1 gegen B2 und B1 gegen A2 | 301, Best of 5 (3 Gewinnlegs) |
+| Platz 7 | Die beiden Gruppenvierten | 301, Best of 3 (2 Gewinnlegs) |
+| Platz 5 | Die beiden Gruppendritten | 301, Best of 3 (2 Gewinnlegs) |
+| Platz 3 | Die Verlierer der Halbfinals | 301, Best of 3 (2 Gewinnlegs) |
+| Finale | Die Sieger der Halbfinals | 301, Best of 5 (3 Gewinnlegs) |
 
-Die Paarungen für Platz 7 und 5 sind als naheliegende Zuordnung vorgemerkt. Gruppenwertung, Gleichstand, Ausspielregel und Berechtigung zur Ergebniseingabe sind noch offen.
+Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Die Startseite zeigt die Spielreihenfolge unabhängig von der Gruppentrennung im Spielplan. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien noch gruppenweise nummeriert. Für einen späteren Abgleich müssen Gruppe und beide Startplätze berücksichtigt werden.
+
+Für die Gruppentabellen gilt lokal die Wertung der PadelLiga. Ein 2:0 bringt drei Punkte, ein 2:1 zwei, ein 1:2 einen und ein 0:2 keinen Punkt. Bei Punktgleichheit zählen zuerst die Legdifferenz und dann die gewonnenen Legs. Bei vollständigem Gleichstand teilen sich die Spieler den Rang. Der Folgeplatz wird übersprungen. Die weitere Entscheidung bei Gleichstand um einen Qualifikationsplatz, die Ausspielregel und die Berechtigung zur Ergebniseingabe sind noch offen.
 
 ## Datenzugriff
 
-Der lokale Helfer `tools/supabase-mcp.mjs` ist auf das Supabase-Projekt `xorbetoycdlxmilyqqvj` und lesende Abfragen beschränkt. Der persönliche Zugang liegt außerhalb des Repositorys unter `~/.config/turniere/supabase-access-token`. Die Website erhält keinen Zugriff auf diesen Schlüssel. Die Vorschau liest und schreibt keine Daten in Supabase.
+Im Supabase-Projekt `xorbetoycdlxmilyqqvj` ist die Migration `kapuziner_dart_wm` unter Version `20261225005118` eingerichtet. Der Erstimport ist mit `tests/check-kapuziner.sql` gegen die lokalen Daten geprüft. Für 2026 bleibt die nicht dokumentierte Startpunktzahl leer.
+
+- `tournaments` trennt Ausgaben und Startpunktzahlen. `players` enthält die Spieler.
+- `tournament_slots` verknüpft Gruppenplätze mit Teilnehmern, Vorrundenrang und Endplatz. Die Migration `dart_2027_slot_labels` (Version `20261225005512`) ergänzt `placeholder_name`. Für die Beispielgruppen sind die Plätze A1 bis A4 mit „Spieler 1“ bis „Spieler 4“ und B1 bis B4 mit „Spieler 5“ bis „Spieler 8“ beschriftet. Beim Zuweisen eines echten Spielers wird der Platzhalter im selben Schritt entfernt.
+- `matches` enthält Paarungen, Gewinnziele und Legergebnisse. In der Finalrunde bezeichnet `rank:A:1` den Ersten der Gruppe A. `winner:13` und `loser:13` stehen für den Sieger und den Verlierer der Partie 13 derselben Ausgabe. Die Nummern sind keine Zeitplanung.
+
+Alle vier Tabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Die lokale Website verwendet weiterhin den geprüften Datenstand in `js/seasons.js`. Eine Live-Anbindung und Ergebniseingabe sind noch offen.
+
+Der lokale Helfer `tools/supabase-mcp.mjs` ist auf dieses Projekt beschränkt. Nur `apply-migration` mit freigegebener Datei aus `supabase/migrations` und `--approved` verwendet den Schreibmodus. Alle anderen Befehle lesen ausschließlich. Der persönliche Zugang bleibt außerhalb des Repositorys unter `~/.config/turniere/supabase-access-token`.
 
 Die Schriften stehen unter der SIL Open Font License 1.1, siehe [Lizenz](fonts/OFL.txt).

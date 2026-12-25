@@ -1,9 +1,14 @@
 (() => {
-  const selector = document.querySelector('select');
-  const nav = [...document.querySelectorAll('nav a')];
+  const picker = document.querySelector('#season-picker');
+  const toggle = picker.querySelector('[data-season-toggle]');
+  const menu = picker.querySelector('#season-menu');
+  const seasons = [upcoming, archive];
+  let selected = archive;
+  const nav = [...document.querySelectorAll('.site-nav a')];
   const content = document.querySelector('#content');
   const dialog = document.querySelector('dialog');
   const profile = document.querySelector('#profile');
+  const statistics = statisticsView({ element, section, widget, playerButton, showProfile, table });
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -13,138 +18,289 @@
   }
 
   function section(title, ...children) {
-    const section = element('section');
+    const section = element('section', undefined, 'widget-group');
     section.append(element('h2', title), ...children);
     return section;
   }
 
-  // Der Spielzettel gibt die Platzierung vor. Die Bilanz bezieht sich nur auf die gewählten Runden.
-  function standings(order, rounds) {
-    const rows = order.map((name, i) => ({ name, rank: i + 1, played: 0, wins: 0, won: 0, lost: 0 }));
-    const byName = new Map(rows.map(row => [row.name, row]));
-    for (const { matches } of rounds) {
-      for (const [a, b, x, y] of matches) {
-        for (const [name, won, lost] of [[a, x, y], [b, y, x]]) {
-          const row = byName.get(name);
-          row.played++;
-          row.wins += Number(won > lost);
-          row.won += won;
-          row.lost += lost;
-        }
-      }
-    }
-    return rows;
+  function widget(title, ...children) {
+    const block = element('section', undefined, 'widget');
+    block.append(element('h3', title), ...children);
+    return block;
   }
 
-  function matchList(matches) {
+  function matchList(event, matches) {
+    const names = event.finalOrder ?? event.groups.flatMap(group => group.placeholders);
+    function participant(name, side, result) {
+      const field = element('div', undefined, 'match-team mc-team-' + side);
+      if (result) field.classList.add(result);
+      field.append(names.includes(name) ? playerButton(event, name) : name);
+      return field;
+    }
     const list = element('div', undefined, 'matches');
-    for (const [a, b, x, y] of matches) {
-      const played = x != null && y != null;
-      const card = element('div', undefined, played ? 'match-card is-played' : 'match-card');
-      card.append(element('span', a, x > y ? 'winner' : ''),
-        element('strong', played ? x + ' : ' + y : 'vs.', 'score'),
-        element('span', b, x < y ? 'winner' : ''));
+    for (const match of matches) {
+      const [a, b, x, y] = match.pairing;
+      const played = isPlayed(match);
+      const card = element('article', undefined, played ? 'mc match-card is-played' : 'mc match-card');
+      card.append(element('div', matchLabel(match), 'match-meta'),
+        participant(a, 1, played && (x > y ? 'is-winner' : 'is-loser')),
+        played ? element('strong', x + ':' + y, 'mc-score score') : element('small', 'vs.', 'mc-score hint'),
+        participant(b, 2, played && (y > x ? 'is-winner' : 'is-loser')));
       list.append(card);
     }
     return list;
   }
 
-  function roundList(rounds, name) {
-    const list = element('div', undefined, 'groups');
-    for (const round of rounds) {
-      const matches = round.matches.filter(([a, b]) => !name || a === name || b === name);
-      if (matches.length) list.append(section(round.title, matchList(matches)));
-    }
-    return list;
+  function showProfile(name, meta, ...parts) {
+    document.querySelector('#name').textContent = name;
+    document.querySelector('#profile-meta').textContent = meta;
+    profile.replaceChildren(...parts);
+    if (!dialog.open) dialog.showModal();
+    else dialog.querySelector('.modal-close-button').focus({ preventScroll: true });
+    dialog.scrollTop = 0;
   }
 
   function playerButton(event, name) {
-    const button = element('button', name);
+    const button = element('button', name, 'player-profile-link');
     button.onclick = () => {
-      const row = standings(event.finalOrder, event.rounds).find(player => player.name === name);
-      document.querySelector('#name').textContent = name;
-      profile.replaceChildren(element('p', event.title + ' · Platz ' + row.rank + ' · Legs ' + row.won + ':' + row.lost),
-        roundList(event.rounds, name));
-      dialog.showModal();
-      dialog.scrollTop = 0;
+      const row = tournamentStats(event).players.find(player => player.name === name);
+      statistics.profile(event, row);
     };
     return button;
   }
 
-  function table(event, title, rows) {
-    const table = element('table');
-    table.setAttribute('aria-label', title);
-    const header = table.createTHead().insertRow();
-    for (const label of ['#', 'Spieler', 'Sp.', 'S', 'N', 'Legs', '+/−']) {
-      header.append(element('th', label));
+  function table(event, title, rows, { groupScoring = false, careerProfile } = {}) {
+    const grid = element('table', undefined, groupScoring ? 'rt ranking-table with-points' : 'rt ranking-table');
+    grid.setAttribute('aria-label', title);
+    const header = grid.createTHead().insertRow();
+    const body = grid.createTBody();
+    const primary = groupScoring ? 'points' : 'rank';
+    let sortKey;
+    const columns = [
+      ['rank', '#'], ['name', 'Spieler'],
+      ...(careerProfile ? [
+        ['entries', 'WM', 'Teilnahmen'], ['titles', 'Titel'], ['finals', 'Finals'], ['podiums', 'Top 3', 'Podestplätze']
+      ] : []),
+      ['played', 'Ptn', 'Partien'], ['wins', 'S', 'Siege'],
+      ...(careerProfile ? [['winRate', 'Sieg-%', 'Siegquote']] : [['losses', 'N', 'Niederlagen']]),
+      ...(groupScoring ? [['points', 'Pkt', 'Punkte']] : []),
+      ['legs', 'Legs'], ['diff', 'Diff', 'Legdifferenz']
+    ];
+    for (const [key, label, full = label] of columns) {
+      const th = element('th', undefined, 'col-' + key);
+      th.scope = 'col';
+      header.append(th);
+      if (key === 'rank') {
+        th.textContent = label;
+        continue;
+      }
+      const button = element('button', undefined, 'ranking-sort-header');
+      button.type = 'button';
+      button.title = key === 'legs' ? 'Gewonnene Legs' : full;
+      button.setAttribute('aria-label', 'Nach ' + button.title + ' sortieren');
+      button.append(element('span', undefined, 'sort-chevron'), element('span', label, 'th-label-short'),
+        element('span', full, 'th-label-full'));
+      button.onclick = () => sort(key);
+      th.append(button);
     }
-    const body = table.createTBody();
-    for (const row of rows) {
-      const tr = body.insertRow();
-      tr.insertCell().textContent = row.rank;
-      tr.insertCell().append(playerButton(event, row.name));
-      const diff = row.won - row.lost;
-      for (const value of [row.played, row.wins, row.played - row.wins, row.won + ':' + row.lost, diff > 0 ? '+' + diff : diff]) {
-        tr.insertCell().textContent = value;
+
+    function sort(key) {
+      if (key === sortKey) return;
+      sortKey = key;
+      for (const th of header.cells) th.removeAttribute('aria-sort');
+      if (key !== 'rank') {
+        header.querySelector('.col-' + key).setAttribute('aria-sort', key === 'name' ? 'ascending' : 'descending');
+      }
+      const previous = new Map(Array.from(body.rows, tr => [tr.dataset.player, tr.getBoundingClientRect().top]));
+      body.replaceChildren();
+      for (const row of sortedRows(rows, key, primary)) {
+        const tr = body.insertRow();
+        tr.dataset.player = row.name;
+        tr.className = 'r' + row.rank;
+        const rank = element('td', String(row.rank), 'col-rank rank-position');
+        const player = element('td', undefined, 'col-name');
+        if (careerProfile) {
+          const button = element('button', row.name, 'player-profile-link');
+          button.onclick = () => careerProfile({ ...row, rank: row.regularRank });
+          tr.onclick = e => {
+            if (!button.contains(e.target)) button.click();
+          };
+          player.append(button);
+        } else {
+          player.append(playerButton(event, row.name));
+        }
+        tr.append(rank, player);
+        for (const [field] of columns.slice(2)) {
+          let value = row[field];
+          const cell = element('td', undefined, 'col-' + field);
+          if (field === 'points' || field === 'titles') cell.classList.add('rank-score');
+          if (field === 'legs') value = row.played ? row.won + ':' + row.lost : '—';
+          if (field === 'winRate') value = value == null ? '—' : value.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 1 });
+          if (field === 'diff') {
+            cell.classList.add(value > 0 ? 'pos' : value < 0 ? 'neg' : 'neu');
+            value = !row.played ? '—' : value > 0 ? '+' + value : value;
+          }
+          cell.textContent = value;
+          tr.append(cell);
+        }
+      }
+      if (!previous.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      for (const tr of body.rows) {
+        const dy = previous.get(tr.dataset.player) - tr.getBoundingClientRect().top;
+        if (dy) tr.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }],
+          { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
-    return section(title, table);
+    sort(primary);
+    const wrap = element('div', undefined, careerProfile ? 'ranking-wrap stat-careers' : 'ranking-wrap');
+    wrap.append(grid);
+    return wrap;
   }
 
-  function renderArchive(event, page) {
-    const [preliminary, ...playoffs] = event.rounds;
-    if (page === '#start' || page === '#rangliste') {
-      content.append(table(event, 'Endstand', standings(event.finalOrder, event.rounds)));
-      if (page === '#start') content.append(roundList(playoffs.reverse()));
-      else content.append(table(event, 'Vorrunde', standings(event.preliminaryOrder, [preliminary])));
-    } else if (page === '#partien') {
-      content.append(roundList(event.rounds));
-    } else {
-      const players = element('div', undefined, 'players');
-      for (const name of [...event.finalOrder].sort((a, b) => a.localeCompare(b, 'de'))) {
-        players.append(playerButton(event, name));
+  function roundTitle(round) {
+    return round.names ? 'Vorrunde · ' + round.title : round.title;
+  }
+
+  function groupTable(event, round) {
+    const rows = round.names ? groupStandings(round) : archivedRows(event.preliminaryOrder, [event.rounds[0]]);
+    return table(event, roundTitle(round), rows, { groupScoring: Boolean(round.names) });
+  }
+
+  function finalTable(event) {
+    const end = widget('Endstand', table(event, 'Endstand', archivedRows(event.finalOrder, event.rounds)));
+    end.classList.add('final-standings');
+    return end;
+  }
+
+  function renderSchedule(event, rounds) {
+    const list = element('div', undefined, 'groups');
+    const finals = event.finalOrder && rounds.filter(round => ['final', 'placement'].includes(round.phase));
+    for (const round of rounds) {
+      if (finals && finals.includes(round)) {
+        if (round !== finals[0]) continue;
+        const block = element('div', undefined, 'round-grid');
+        const games = element('div', undefined, 'groups');
+        for (const game of finals) games.append(widget(game.title, matchList(event, game.matches)));
+        block.append(games, finalTable(event));
+        list.append(block);
+        continue;
       }
-      content.append(section('Spieler', players));
+      const columns = element('div', undefined, 'round-grid');
+      columns.append(matchList(event, round.matches));
+      if (round.phase === 'group') columns.append(groupTable(event, round));
+      list.append(widget(roundTitle(round), columns));
     }
+    content.append(list);
   }
 
-  function renderPlan(event, page) {
-    const { groups, groupSize, startPoints, groupWinsNeeded, playoffWinsNeeded, playoffs } = event;
-    const count = groups.length * groupSize;
-    const groupMatches = count * (groupSize - 1) / 2;
-    const overview = element('div', undefined, 'groups');
-    const format = wins => startPoints + ' · ' + wins + ' Gewinnlegs';
-    if (page === '#spieler') {
-      content.append(section('Spieler', element('p', 'Die ' + count + ' Teilnehmer stehen noch nicht fest.')));
+  function homeSchedule(event, rounds) {
+    const list = element('div', undefined, 'groups home-schedule');
+    if (event.finalOrder) {
+      for (const round of rounds) {
+        if (round.phase !== 'group') list.append(widget(round.title, matchList(event, round.matches)));
+      }
+      return list;
+    }
+    for (const { title, match, current } of matchWindow(rounds)) {
+      const block = widget(title, matchList(event, [match]));
+      if (current) block.classList.add('is-current');
+      list.append(block);
+    }
+    return list;
+  }
+
+  function renderRounds(event, page, rounds) {
+    if (page === '#statistik') {
+      content.append(statistics.page(event, seasons));
       return;
     }
-    if (page !== '#partien') {
-      overview.append(section('Gruppenphase',
-        element('p', format(groupWinsNeeded), 'format'),
-        element('p', 'In jeder Gruppe spielt jeder einmal gegen jeden. Die beiden Besten jeder Gruppe erreichen das Halbfinale.')));
-      for (const group of groups) {
-        overview.append(section('Gruppe ' + group, element('p', groupSize + ' Startplätze · Einteilung offen')));
+    if (page === '#partien') return renderSchedule(event, rounds);
+
+    const standings = element('div', undefined, 'groups');
+    if (event.finalOrder) {
+      standings.append(finalTable(event));
+    } else {
+      for (const group of rounds.filter(round => round.phase === 'group')) {
+        standings.append(widget(roundTitle(group), groupTable(event, group)));
       }
-      content.append(overview);
     }
-    if (page === '#rangliste') return;
-    const schedule = element('div', undefined, 'groups');
-    if (page === '#partien') {
-      schedule.append(section('Gruppenphase', element('p', format(groupWinsNeeded), 'format'),
-        element('p', groupMatches + ' Partien · Die Paarungen folgen nach der Gruppeneinteilung.')));
-    }
-    const bracket = section('Finalrunde', element('p', format(playoffWinsNeeded), 'format'));
-    for (const [title, a, b] of playoffs) {
-      bracket.append(element('h3', title), matchList([[a, b]]));
-    }
-    schedule.append(bracket);
-    content.append(schedule);
+    const ranking = section(event.finalOrder ? 'Rangliste' : 'Gruppen', standings);
+    if (event.finalOrder) ranking.classList.add('final-standings');
+    content.append(section('Partien', homeSchedule(event, rounds)), ranking);
   }
 
-  const events = [archive, upcoming];
+  function setMenuOpen(open) {
+    picker.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('.active').focus({ preventScroll: true });
+  }
+
+  const options = seasons.map(season => {
+    const option = document.querySelector('#season-option').content.firstElementChild.cloneNode(true);
+    option.querySelector('.season-option-label').textContent = season.title;
+    option.addEventListener('click', () => {
+      setMenuOpen(false);
+      toggle.focus({ preventScroll: true });
+      if (season === selected) return;
+      selected = season;
+      render();
+    });
+    menu.append(option);
+    return option;
+  });
+
+  toggle.addEventListener('click', () => setMenuOpen(!picker.classList.contains('open')));
+  document.addEventListener('pointerdown', e => {
+    if (!picker.contains(e.target)) setMenuOpen(false);
+  });
+  picker.addEventListener('focusout', e => {
+    if (e.relatedTarget && !picker.contains(e.relatedTarget)) setMenuOpen(false);
+  });
+  picker.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && picker.classList.contains('open')) {
+      e.preventDefault();
+      setMenuOpen(false);
+      toggle.focus();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    if (!picker.classList.contains('open')) {
+      setMenuOpen(true);
+      return;
+    }
+    const index = options.indexOf(document.activeElement);
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1
+      : (index + step + options.length) % options.length;
+    options[next].focus();
+  });
+
+  function renderHeader(event, current, rounds) {
+    setMenuOpen(false);
+    document.querySelector('#season-picker-label').textContent = event.title;
+    options.forEach((option, i) => {
+      const active = seasons[i] === event;
+      option.classList.toggle('active', active);
+      option.setAttribute('aria-selected', String(active));
+    });
+
+    const home = current.hash === '#start';
+    const title = current.textContent.trim();
+    document.querySelector('.home-hero').hidden = !home;
+    document.querySelector('.sh').hidden = home;
+    document.querySelector('.hero-eyebrow').textContent = event.title + (event.finalOrder ? ' · Endergebnis' : ' · Beispielgruppen');
+    document.querySelector('.page-title').textContent = title;
+    const matches = rounds.flatMap(round => round.matches);
+    const progress = matches.filter(isPlayed).length + '/' + matches.length;
+    document.querySelector('.sh-meta').textContent = progress + (event.finalOrder ? '' : ' · Beispielgruppen');
+    document.title = (home ? '' : title + ' · ') + 'Kapuziner-Dart-WM · ' + event.title;
+  }
+
   function render() {
-    const event = events[selector.selectedIndex];
-    const current = nav.find(a => a.hash === location.hash) || nav[0];
+    const event = selected;
+    const page = ['#rangliste', '#spieler'].includes(location.hash) ? '#partien' : location.hash.split('/')[0];
+    const current = nav.find(a => a.hash === page) || nav[0];
     for (const a of nav) {
       a.classList.toggle('active', a === current);
       if (a === current) a.setAttribute('aria-current', 'page');
@@ -154,16 +310,12 @@
     profile.replaceChildren();
     document.querySelector('#name').textContent = '';
     content.replaceChildren();
-    const finished = Boolean(event.finalOrder);
-    document.querySelector('.eyebrow').textContent = event.title + (finished ? ' · Endergebnis' : ' · Vorläufiger Modus');
-    document.title = 'Kapuziner-Dart-WM · ' + event.title;
-    if (finished) renderArchive(event, current.hash);
-    else renderPlan(event, current.hash);
+    const rounds = displayRounds(event);
+    renderHeader(event, current, rounds);
+    renderRounds(event, current.hash, rounds);
     window.scrollTo(0, 0);
   }
 
-  events.forEach(event => selector.add(new Option(event.title)));
-  selector.onchange = render;
   window.addEventListener('hashchange', render);
   render();
 })();
