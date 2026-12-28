@@ -105,6 +105,11 @@
   letter-spacing: var(--heading-letter-spacing);
   white-space: nowrap;
 }
+.dart-stats-coverage { margin: 0 0 1rem; }
+.dart-stats-distribution { margin-top: .65rem; border-top: 1px solid var(--border); padding-top: .65rem; }
+.dart-stats-distribution summary { cursor: var(--cursor-pointer); font-weight: 500; }
+.dart-stats-distribution[open] summary { margin-bottom: .35rem; }
+.player-profile-content .dart-statistics-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .player-profile-match {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;

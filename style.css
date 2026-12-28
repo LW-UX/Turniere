@@ -543,14 +543,13 @@ tbody button:focus-visible { color: var(--accent); }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2rem clamp(1.5rem, 4vw, 3rem);
   align-items: start;
-  scroll-margin-top: 5rem;
 }
-.round-grid h2 { display: flex; align-items: center; justify-content: space-between; }
-.round-grid h2 .hint {
-  font: 500 var(--text-sm)/1.4 var(--font-body);
-  text-transform: none;
-  letter-spacing: normal;
-}
+.group-round { scroll-margin-top: 5rem; }
+.group-column-heading { margin-bottom: .75rem; }
+.group-column-heading h3 { margin: 0; }
+.group-column-heading .hint { white-space: nowrap; }
+.final-round-heading { margin-bottom: 1rem; }
+.final-round-heading h2 { margin: 0; }
 .qualifier-key::before {
   content: '';
   display: inline-block;
@@ -677,7 +676,7 @@ table.rt tbody tr.qualifier { --ranking-row-bg: var(--menu-selection-bg); box-sh
   .sh { margin-bottom: 1rem; }
   .phase { display: none; }
   .round-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .final-round { display: contents; }
+  .final-round-grid { row-gap: 2rem; }
   #content:has(.stage) { gap: 2rem; }
   .bracket { gap: 2.5rem .7rem; }
   .tree-card { padding: .6rem clamp(.5rem, 3vw, 1rem) .25rem; }

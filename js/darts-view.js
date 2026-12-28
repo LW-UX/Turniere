@@ -176,7 +176,7 @@ function dartsView({ element, onChange, saveShared }) {
     const result = await saveShared(match.fixture, runId, revision, status, next ?? session);
     if (result.saved) return { current: next && { ...next, runId, revision }, state: nextState };
     return { error: ({
-      forbidden: 'Bitte mit dem Zugang der Turnierleitung anmelden.',
+      forbidden: 'Bitte mit deinem Spielerzugang im Tippspiel anmelden.',
       another_live: 'Es läuft bereits eine andere Partie.',
       fixture_changed: 'Die Paarung hat sich geändert. Öffne den Dartzähler erneut.',
       conflict: 'Der Stand wurde auf einem anderen Gerät geändert. Öffne den Dartzähler erneut.',
@@ -297,16 +297,20 @@ function dartsView({ element, onChange, saveShared }) {
       box.append(element('span', 'Kein Finish', 'hint'));
       return box;
     }
+    const route = options[0].map(dartLabel).join(' · ');
+    if (options[0].length === 1) {
+      box.append(element('strong', route));
+      return box;
+    }
     const unique = new Set([options[0].slice().sort().join(' ')]);
     const alternatives = [];
-    for (const route of options.slice(1)) {
-      const key = route.slice().sort().join(' ');
-      if (unique.has(key) || route.length > options[0].length) continue;
+    for (const option of options.slice(1)) {
+      const key = option.slice().sort().join(' ');
+      if (unique.has(key)) continue;
       unique.add(key);
-      alternatives.push(route.map(dartLabel).join(' · '));
+      alternatives.push(option.map(dartLabel).join(' · '));
       if (alternatives.length === 2) break;
     }
-    const route = options[0].map(dartLabel).join(' · ');
     if (alternatives.length) {
       const details = element('details');
       const summary = element('summary', route);

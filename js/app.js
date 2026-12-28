@@ -309,17 +309,27 @@
     return block;
   }
 
+  function groupColumn(title, hint, content) {
+    const column = element('section', undefined, 'widget');
+    const heading = element('header', undefined, 'heading-row heading-row--between group-column-heading');
+    heading.append(element('h3', title), hint);
+    column.append(heading, content);
+    return column;
+  }
+
   function groupSection(event, round, current) {
     const rows = round.names ? groupStandings(round) : archivedRows(event.preliminaryOrder, [event.rounds[0]]);
     const places = round.names ? 2 : 4;
     const played = round.matches.filter(isPlayed).length;
-    const games = section(round.title, matchList(event, round.matches, current));
-    games.querySelector('h2').append(element('span', played + ' von ' + round.matches.length + ' Partien', 'hint'));
-    const ranking = section('Tabelle', table(event, round.title, rows, { groupScoring: !!round.names, places }));
-    ranking.querySelector('h2').append(element('span', places + ' Halbfinalplätze', 'hint qualifier-key'));
-    const block = element('div', undefined, 'round-grid group-round');
+    const games = groupColumn('Spielplan', element('span', played + ' von ' + round.matches.length + ' Partien', 'hint'),
+      matchList(event, round.matches, current));
+    const ranking = groupColumn('Tabelle', element('span', places + ' Halbfinalplätze', 'hint qualifier-key'),
+      table(event, round.title, rows, { groupScoring: !!round.names, places }));
+    const block = element('div', undefined, 'round-grid');
     block.append(games, ranking);
-    return block;
+    const group = section(round.title, block);
+    group.classList.add('group-round');
+    return group;
   }
 
   function finalSection(event, rounds, current) {
@@ -335,9 +345,19 @@
     const placements = rounds.find(round => round.phase === 'placement').matches;
     const open = placements.filter(match => !isPlayed(match));
     const results = placements.filter(isPlayed).reverse();
-    const games = section('Finalrunde', tree, matchList(event, [...open, ...results], current));
-    games.classList.add('final-games');
-    return games;
+    const games = element('div', undefined, 'final-games');
+    games.append(tree, matchList(event, [...open, ...results], current));
+    const block = element('div', undefined, 'round-grid final-round-grid');
+    block.append(games);
+    if (finalOrderFor(event, rounds)) {
+      block.append(widget('Endstand', table(event, 'Endstand', tournamentStats(event).players)));
+    }
+
+    const finals = element('section', undefined, 'widget-group');
+    const heading = element('header', undefined, 'heading-row heading-row--center heading-row--between final-round-heading');
+    heading.append(element('h2', 'Finalrunde'));
+    finals.append(heading, block);
+    return finals;
   }
 
   function renderSchedule(event, rounds) {
@@ -347,22 +367,15 @@
     const groups = rounds.filter(round => round.phase === 'group')
       .map(round => groupSection(event, round, active?.match));
     const finals = finalSection(event, rounds, active?.match);
-    const block = element('div', undefined, 'round-grid final-round');
-    block.append(finals);
-    if (finalOrderFor(event, rounds)) {
-      const end = section('Endstand', table(event, 'Endstand', tournamentStats(event).players));
-      end.classList.add('final-standings');
-      block.append(end);
-    }
     content.append(stage(event, rounds, slots, active));
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
     if (event.dartOnline && !event.dartOnline.canWrite) {
-      const login = element('a', 'Anmeldung für die Turnierleitung', 'hint');
+      const login = element('a', 'Zum Zählen anmelden', 'hint');
       login.href = '#tippen';
       content.append(login);
     }
     if (rounds[0].phase === 'group') {
-      content.append(...groups, block);
+      content.append(...groups, finals);
     } else {
       const jump = element('button', 'Zur Vorrunde', 'hint jump');
       groups[0].tabIndex = -1;
@@ -370,8 +383,8 @@
         groups[0].focus({ preventScroll: true });
         groups[0].scrollIntoView();
       };
-      finals.querySelector('h2').append(jump);
-      content.append(block, ...groups);
+      finals.querySelector('.final-round-heading').append(jump);
+      content.append(finals, ...groups);
     }
   }
 

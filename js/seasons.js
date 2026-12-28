@@ -40,7 +40,7 @@ const archive = {
 
 const upcoming = {
   id: 'dart-2027',
-  title: 'Saison 2027',
+  title: 'WM27',
   startPoints: 301,
   dartOut: 'double',
   predictionScoring: { exact: 4, winner: 2 },

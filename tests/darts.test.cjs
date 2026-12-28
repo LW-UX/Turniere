@@ -8,11 +8,11 @@ const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(
 const {
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, dartEvent,
   publishedDartScore, scheduleDartLiveScore,
-  scheduleFor, matchesInOrder, matchWindow, tournamentStats, upcoming, predictionClosed, predictionPoints
+  scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, dartEvent,
   publishedDartScore, scheduleDartLiveScore,
-  scheduleFor, matchesInOrder, matchWindow, tournamentStats, upcoming, predictionClosed, predictionPoints
+  scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 })`);
 const snapshot = value => JSON.parse(JSON.stringify(value));
 const visit = total => ({ total });
@@ -50,10 +50,30 @@ test('Checkout-Wege sind vollständig und enden auf Doppel oder Bull', () => {
   assert.deepEqual(bogeys, [159, 162, 163, 165, 166, 168, 169]);
   assert.equal(checkoutOptions(171).length, 0);
   assert.deepEqual(snapshot(checkoutOptions(170)[0]), ['T20', 'T20', 'D25']);
-  assert.deepEqual(snapshot(checkoutOptions(110, 2)[0]), ['T20', 'D25']);
-  assert.deepEqual(snapshot(checkoutOptions(79, 2)[0]), ['T13', 'D20']);
   assert.deepEqual(snapshot(checkoutLengths(50)), [1, 2, 3]);
   assert.deepEqual(snapshot(checkoutLengths(126)), [3]);
+});
+
+test('Checkout-Empfehlungen bevorzugen reguläre Doppel und berücksichtigen Single-Fehltreffer', () => {
+  const first = (score, dartsLeft) => snapshot(checkoutOptions(score, dartsLeft)[0]);
+  assert.deepEqual(first(68, 3), ['T20', 'D4']);
+  assert.deepEqual(first(82, 3), ['T14', 'D20']);
+  assert.deepEqual(first(64, 3), ['T16', 'D8']);
+  assert.deepEqual(first(48, 2), ['S16', 'D16']); // 64 nach S16
+  assert.deepEqual(first(107, 3), ['S18', 'T19', 'D16']);
+  assert.deepEqual(first(107, 2), ['T19', 'D25']);
+  assert.deepEqual(snapshot(checkoutLengths(107)), [2, 3]);
+});
+
+test('Fest bevorzugte Checkout-Wege stehen bei genügend Darts zuerst', () => {
+  assert.deepEqual(snapshot(checkoutOptions(50, 1)[0]), ['D25']);
+  for (const dartsLeft of [2, 3]) {
+    assert.deepEqual(snapshot(checkoutOptions(50, dartsLeft)[0]), ['D25']);
+    assert.deepEqual(snapshot(checkoutOptions(77, dartsLeft)[0]), ['T15', 'D16']);
+    assert.deepEqual(snapshot(checkoutOptions(79, dartsLeft)[0]), ['T13', 'D20']);
+    assert.deepEqual(snapshot(checkoutOptions(80, dartsLeft)[0]), ['T16', 'D16']);
+    assert.deepEqual(snapshot(checkoutOptions(110, dartsLeft)[0]), ['T20', 'D25']);
+  }
 });
 
 test('Überwerfen zählt null Punkte und drei Darts, früher Checkout nur die geworfenen Darts', () => {
@@ -129,6 +149,36 @@ test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen 
   assert.equal(row.darts.doubleAttempts, 8);
   assert.equal(row.darts.checkoutRate, 4 / 8);
   assert.equal(row.darts.highestCheckout, 40);
+});
+
+test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Ausgaben und wahrt fehlende Daten', () => {
+  const season = (year, rest, misses, completed = true) => {
+    const checkout = { ...finish(rest, 1), doubleAttempts: 1 };
+    const blank = { ...visit(0), doubleAttempts: 0 };
+    const state = replayDarts(rest, 2, { starter: 0, visits: [
+      { ...blank, doubleAttempts: misses }, blank, checkout, blank, checkout
+    ] });
+    const a = 'Nick', b = 'Spieler 2';
+    const event = { ...upcoming, id: 'dart-' + year,
+      finalOrder: completed ? [a, b] : undefined };
+    return dartEvent(event, { slots: { A1: a, A2: b }, fixtures: [{
+      id: 1, slots: ['A1', 'A2'], names: [a, b], legs: [2, 0], closed: true,
+      statistics: { match: [dartStats(state.legs, 0), dartStats(state.legs, 1)] }
+    }] });
+  };
+  const first = season(2027, 40, 3);
+  const second = season(2028, 50, 1);
+  const live = season(2029, 36, 2, false);
+  const stats = allTimeStats([live, second, first, archive]);
+  const nick = stats.players.find(row => row.name === 'Nick');
+  assert.equal(stats.dartMatches, 2);
+  assert.equal(nick.dartMatches, 2);
+  assert.equal(nick.darts.average, (80 + 100) * 3 / 10);
+  assert.equal(nick.darts.checkoutRate, 4 / 8);
+  assert.equal(nick.darts.highestCheckout, 50);
+  assert.equal(nick.darts.bestLeg, 1);
+  assert.equal(nick.darts.legsAgainstThrow, 2);
+  assert.equal(stats.players.find(row => row.name === 'Niggl').darts, undefined);
 });
 
 test('Anwurf wechselt je Leg und der Aufnahmeverlauf unterscheidet 1:1 von einem direkten 2:0', () => {
