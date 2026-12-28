@@ -33,7 +33,7 @@ function onlinePredictionMatches(localMatches, remoteMatches, players) {
     const dart = scheduled?.dart;
     const sameResult = match.legs && pairing.every((value, i) => value === scheduled?.pairing[i]);
     const resultTimestamp = (sameResult ? dart?.session.finishedAt : undefined) ?? 0;
-    return [{ ...match, number, label: scheduled?.label, pairing, dart, resultTimestamp }];
+    return [{ ...match, number, label: scheduled?.label, pairing, closed: match.closed || scheduled?.closed, dart, resultTimestamp }];
   });
 }
 
@@ -301,8 +301,8 @@ function predictionView({ element, participant, showUpcoming }) {
     toolbar.append(label, notice);
     const list = element('div', undefined, 'prediction-entries');
     const eligible = matches.filter(match => !predictionClosed(match) && match.pairing.slice(0, 2).every(name => names.includes(name)));
-    if (matches.some(match => match.dart && !isPlayed(match))) {
-      toolbar.append(element('p', 'Für laufende Partien ist die Tippabgabe geschlossen.', 'hint'));
+    if (matches.some(match => !isPlayed(match) && predictionClosed(match))) {
+      toolbar.append(element('p', 'Für bereits gestartete Partien ist die Tippabgabe geschlossen.', 'hint'));
     }
 
     function renderEntries() {
@@ -313,7 +313,8 @@ function predictionView({ element, participant, showUpcoming }) {
         const key = tipKey(event, activeName, match);
         return entryCard(event, match, current, readTip(event, activeName, match), score => withDartStorageLock(event, () => {
           const latest = { ...event, dartSessions: readDartSessions(event) };
-          if (dartMatchFor(latest, match)) return { error: 'closed' };
+          const record = dartRecordFor(latest, match);
+          if (record?.tipsClosed || dartMatchFor(latest, match, record)) return { error: 'closed' };
           return { saved: write(key, JSON.stringify(score)) };
         }));
       }));

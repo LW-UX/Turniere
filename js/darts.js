@@ -170,11 +170,16 @@ function dartStats(legs, player) {
   };
 }
 
-function dartMatchFor(event, match) {
+function dartRecordFor(event, match) {
   const session = event.dartSessions?.[match.number];
-  if (!session?.startedAt || session.startPoints !== event.startPoints || session.winsNeeded !== match.winsNeeded
+  if (!session || session.startPoints !== event.startPoints || session.winsNeeded !== match.winsNeeded
     || !Array.isArray(session.names) || session.names.length !== 2
     || !session.names.every((name, i) => name === match.pairing[i])) return null;
+  return session;
+}
+
+function dartMatchFor(event, match, session = dartRecordFor(event, match)) {
+  if (!session?.startedAt) return null;
   const state = replayDarts(event.startPoints, match.winsNeeded, session);
   return state && (!session.finishedAt || state.finished) ? { session, state } : null;
 }

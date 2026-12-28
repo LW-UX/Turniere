@@ -85,6 +85,38 @@ a { cursor: var(--cursor-pointer); }
 }
 main { padding-block: 1.75rem 7rem; }
 .hint { color: var(--dim); font-size: var(--text-sm); }
+.tournament-list {
+  display: grid;
+  gap: 2px;
+  max-width: 32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tournament-link {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  min-height: 56px;
+  padding: .75rem 1.1rem;
+  border-radius: var(--container-radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.tournament-link .hint { display: block; }
+.tournament-link:is(:hover, :focus-visible) { color: var(--accent); background: var(--surface2); }
+.tournament-link::after, .tournament-overview-link::before {
+  content: '';
+  flex: 0 0 auto;
+  width: .5rem;
+  height: .5rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+}
+.tournament-link::after { margin-inline: auto .2rem; transform: rotate(45deg); }
+.tournament-overview-link { margin-bottom: 1rem; text-decoration: none; }
+.tournament-overview-link::before { transform: rotate(-135deg); }
 /* Titelzeile aus Titel und Nebenangabe; die Ausrichtung ist eine Variante. */
 .heading-row { display: flex; align-items: baseline; gap: 12px; }
 .heading-row--center { align-items: center; }

@@ -144,9 +144,7 @@
 .dart-input-bar button { min-width: 0; border-radius: var(--container-radius-sm); padding-inline: .2rem; }
 .dart-input-display {
   display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: .15rem;
+  place-items: center;
   min-width: 0;
   padding: .2rem;
   border-radius: var(--container-radius-sm);
@@ -154,10 +152,16 @@
   text-align: center;
 }
 .dart-input-display output {
-  font: 500 clamp(.89rem, 3.2vw, 1.25rem)/1.1 var(--font-mono);
-  overflow-wrap: anywhere;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .35rem;
+  max-width: 100%;
+  font: 500 clamp(1.55rem, 6.6vw, 2.3rem)/1 var(--font-mono);
+  white-space: nowrap;
 }
-.dart-input-display .hint { font-size: .72rem; }
+.dart-input-hits { font-size: clamp(.72rem, 3.65vw, 1.05rem); }
+.dart-input-bust .dart-input-score { color: var(--negativ); }
 
 .dart-keys { display: grid; gap: var(--dart-gap); }
 .dart-keys-sum { grid-template-columns: .85fr repeat(3, minmax(0, 1fr)) .85fr; }
@@ -172,6 +176,15 @@
   padding: .1rem;
   font: 500 clamp(1.5rem, 6.6vw, 2.4rem)/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+.dart-field-number { position: relative; }
+.dart-field-prefix {
+  position: absolute;
+  inset-inline-end: calc(100% + .16em);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+  font-size: .55em;
 }
 .dart-keys :is([data-dart-key="clear"], [data-dart-key="submit"]), .dart-extra-keys button {
   font: 600 clamp(.74rem, 3vw, 1.1rem)/1 var(--font-body);

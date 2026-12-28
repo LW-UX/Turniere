@@ -51,10 +51,11 @@ function dartsView({ element, onChange }) {
   function redraw(focusKey) {
     const active = document.activeElement;
     const previous = focusKey ?? active?.dataset.dartKey;
-    if (state?.finished) settings.hidden = true;
+    const confirmed = !!session?.finishedAt;
+    if (confirmed) settings.hidden = true;
     const showSettings = !settings.hidden;
     body.hidden = showSettings;
-    settingsButton.hidden = !!state?.finished;
+    settingsButton.hidden = confirmed;
     settingsButton.disabled = !!confirmation;
     settingsButton.setAttribute('aria-expanded', String(showSettings));
     body.classList.toggle('dart-live-body', !!state?.leg);
@@ -63,6 +64,7 @@ function dartsView({ element, onChange }) {
     const panel = showSettings ? settings : body;
     if (showSettings) renderSettings();
     else if (!session) renderSetup();
+    else if (confirmation?.reset) renderConfirmation(body);
     else if (state.finished) renderSummary();
     else renderCounter();
     if (previous) {
@@ -121,7 +123,7 @@ function dartsView({ element, onChange }) {
           }, session.starter === i, 'starter-' + i])));
       settings.append(starterSection);
     }
-    if (session?.visits.length) {
+    if (session) {
       settings.append(button('Partie zurücksetzen', () => {
         settings.hidden = true;
         confirmation = { reset: true };
@@ -174,9 +176,12 @@ function dartsView({ element, onChange }) {
           return { error: 'Es läuft bereits eine andere Partie.' };
         }
         const next = change(current);
-        const nextState = replayDarts(event.startPoints, fresh.winsNeeded, next);
-        if (!nextState || (next.finishedAt && !nextState.finished)) return { error: 'Die Aufnahme ist ungültig.' };
-        sessions[fresh.number] = next;
+        const nextState = next && replayDarts(event.startPoints, fresh.winsNeeded, next);
+        if (next && (!nextState || (next.finishedAt && !nextState.finished))) return { error: 'Die Aufnahme ist ungültig.' };
+        // Beim Zurücksetzen bleibt nur der Tippschluss für diese Paarung gespeichert.
+        sessions[fresh.number] = next ?? {
+          names: current.names, startPoints: current.startPoints, winsNeeded: current.winsNeeded, tipsClosed: true
+        };
         localStorage.setItem(dartStorageKey(event), JSON.stringify(sessions));
         return { current: next, state: nextState };
       });
@@ -207,14 +212,15 @@ function dartsView({ element, onChange }) {
     selection.classList.add('dart-starter-selection');
     body.append(element('h3', 'Wer hat das Ausbullen gewonnen?'),
       selection,
-      element('p', 'Mit dem Start schließt die Tippabgabe für diese Partie.', 'hint'),
+      element('p', match.closed ? 'Die Tippabgabe für diese Partie ist bereits geschlossen.'
+        : 'Mit dem Start schließt die Tippabgabe für diese Partie.', 'hint'),
       button('Partie starten', () => save(() => ({
         names, startPoints: event.startPoints, winsNeeded: match.winsNeeded, starter,
         startedAt: Date.now(), visits: []
       }), 'undo'), { kind: 'dart-primary', key: 'start' }));
   }
 
-  function playerBoards() {
+  function playerBoards(pending) {
     const currentLeg = state.leg;
     const allLegs = [...state.legs, currentLeg];
     const grid = element('div', undefined, 'dart-boards');
@@ -223,17 +229,24 @@ function dartsView({ element, onChange }) {
       const player = element('section', undefined, 'dart-board' + (active ? ' dart-board-active' : ''));
       const label = element('h3', name, 'dart-player');
       label.append(element('small', active ? 'Am Wurf' : ' ', 'dart-turn'));
+      const visits = currentLeg.visits.filter(visit => visit.player === i);
       const leg = dartStats([currentLeg], i);
       const game = dartStats(allLegs, i);
-      const last = currentLeg.visits.findLast(visit => visit.player === i);
-      const finish = checkoutGuide(currentLeg.rest[i], active);
+      const last = visits.at(-1);
+      const left = currentLeg.rest[i];
+      const rest = active ? (pending?.rest ?? sumPreview(left)) : left;
+      const enteredDarts = active && pending ? fields.length : 0;
+      const dartsLeft = active && pending?.bust ? 0 : 3 - enteredDarts;
+      const thrown = visits.reduce((total, visit) => total + (visit.thrown ?? visit.darts), enteredDarts);
+      const round = Math.max(1, visits.length + Number(active));
+      const finish = checkoutGuide(rest, dartsLeft);
       const stats = element('div', undefined, 'dart-board-stats');
       const counts = element('div', undefined, 'dart-board-counts');
-      counts.append(element('span', 'High ' + (leg.visits ? leg.highScore : '–')),
-        element('span', 'Rd. ' + (leg.visits + 1)), element('span', 'Darts ' + leg.darts));
+      counts.append(element('span', 'High ' + (last ? leg.highScore : '–')),
+        element('span', 'Rd. ' + round), element('span', 'Darts ' + thrown));
       stats.append(element('span', 'Avg. ' + formatDartAverage(leg.average) + ' / ' + formatDartAverage(game.average)),
         counts);
-      player.append(label, element('strong', currentLeg.rest[i], 'dart-rest'),
+      player.append(label, element('strong', rest, 'dart-rest'),
         element('span', last ? last.bust ? 'Zuletzt überworfen' : 'Zuletzt ' + last.points : ' ', 'dart-last'),
         finish, stats);
       grid.append(player);
@@ -243,12 +256,9 @@ function dartsView({ element, onChange }) {
     return [grid, legScore];
   }
 
-  function checkoutGuide(left, active) {
-    const pending = active && mode === 'single' ? dartOutcome(left, fields) : null;
-    const remaining = pending?.rest ?? left;
+  function checkoutGuide(remaining, dartsLeft) {
     const box = element('div', undefined, 'dart-finish');
-    const dartsLeft = pending ? 3 - fields.length : 3;
-    if (pending?.bust || !dartsLeft || remaining === 0 || remaining > 170) return box;
+    if (!dartsLeft || remaining === 0 || remaining > 170) return box;
     const options = checkoutOptions(remaining, dartsLeft);
     if (!options.length) {
       box.append(element('span', 'Kein Finish', 'hint'));
@@ -277,23 +287,27 @@ function dartsView({ element, onChange }) {
   }
 
   function renderCounter() {
+    const left = state.leg.rest[state.active];
+    const pending = mode === 'single' ? dartOutcome(left, fields) : null;
     const turn = element('div', undefined, 'dart-input-area');
     if (confirmation) {
       renderConfirmation(turn);
     } else if (mode === 'sum') {
       renderSum(turn);
     } else {
-      renderFields(turn);
+      renderFields(turn, pending);
     }
-    body.append(...playerBoards(), turn);
+    body.append(...playerBoards(pending), turn);
   }
 
   function renderConfirmation(turn) {
     const choices = element('div', undefined, 'dart-confirmation');
     if (confirmation.reset) {
-      choices.append(element('h3', 'Alle Aufnahmen zurücksetzen?'),
-        element('p', 'Der Dartzähler startet von vorn. Die abgegebenen Tipps bleiben gespeichert und die Tippabgabe bleibt geschlossen.', 'hint'),
-        button('Aufnahmen löschen', () => save(current => ({ ...current, visits: [] }), 'submit'),
+      choices.append(element('h3', 'Partie zurücksetzen?'),
+        element('p', 'Alle Aufnahmen werden gelöscht. Die Partie kann im Spielplan neu gestartet werden. Abgegebene Tipps bleiben gespeichert und die Tippabgabe bleibt geschlossen.', 'hint'),
+        button('Partie zurücksetzen', async () => {
+          if (await save(() => null, 'start')) dialog.close();
+        },
           { kind: 'dart-danger', key: 'confirm-delete' }));
     } else {
       const { total, lengths } = confirmation;
@@ -317,10 +331,13 @@ function dartsView({ element, onChange }) {
     else redraw(digits ? 'submit' : 'checkout-open');
   }
 
-  function inputDisplay(copy, score) {
+  function inputDisplay(score, { hits = '', label = 'Aufnahme' } = {}) {
     const display = element('div', undefined, 'dart-input-display');
-    display.setAttribute('aria-live', 'polite');
-    display.append(element('span', copy, 'hint'), element('output', score));
+    const output = element('output');
+    output.setAttribute('aria-label', label);
+    if (hits) output.append(element('span', hits, 'dart-input-hits'));
+    if (score !== null) output.append(element('span', score, 'dart-input-score'));
+    display.append(output);
     return display;
   }
 
@@ -341,6 +358,18 @@ function dartsView({ element, onChange }) {
     redraw();
   }
 
+  function enteredTotal(remaining, asRest = useRest) {
+    return asRest ? remaining - Number(digits) : Number(digits);
+  }
+
+  function sumPreview(remaining) {
+    if (confirmation) return 0;
+    if (!digits) return remaining;
+    const total = enteredTotal(remaining);
+    if (total === remaining && checkoutLengths(remaining).length) return 0;
+    return evaluateVisit(remaining, { total })?.rest ?? remaining;
+  }
+
   function submitSum(asRest = useRest) {
     if (busy) return;
     const remaining = state.leg.rest[state.active];
@@ -349,7 +378,7 @@ function dartsView({ element, onChange }) {
       if (lengths.length) return confirmCheckout(remaining, lengths);
       return;
     }
-    const total = asRest ? remaining - Number(digits) : Number(digits);
+    const total = enteredTotal(remaining, asRest);
     if (!visitTotals.has(total)) {
       note(asRest ? 'Dieser Restscore ist mit einer Aufnahme nicht erreichbar.' : 'Diese Summe ist mit drei Darts nicht möglich.');
       return;
@@ -370,7 +399,7 @@ function dartsView({ element, onChange }) {
   function renderSum(turn) {
     const left = state.leg.rest[state.active];
     const canCheckout = !digits && !useRest && checkoutLengths(left).length;
-    const display = inputDisplay(useRest ? 'Neuer Rest' : 'Aufnahme', digits || '–');
+    const display = inputDisplay(digits || '–', { label: useRest ? 'Neuer Restscore' : 'Aufnahme' });
     const action = canCheckout
       ? button('Checkout', () => submitSum(), { key: 'checkout-open', kind: 'dart-primary' })
       : button(useRest ? 'Aufnahme' : 'Restscore', () => {
@@ -411,22 +440,34 @@ function dartsView({ element, onChange }) {
     redraw();
   }
 
-  function renderFields(turn) {
-    const left = state.leg.rest[state.active];
-    const outcome = dartOutcome(left, fields);
+  function renderFields(turn, outcome) {
     const locked = fields.length === 3 || outcome.bust || outcome.checkout;
-    const copy = outcome.bust ? 'Überworfen · Rest ' + left
-      : 'Aufnahme ' + outcome.points + ' · Rest ' + outcome.rest;
-    turn.append(inputBar(inputDisplay(copy,
-      fields.length ? fields.map(dartLabel).join(' · ') : '–')));
-    const rings = switcher('Ring für den nächsten Dart', ['Single', 'Double', 'Triple'].map((name, i) => [
+    const score = locked ? outcome.points : fields.length ? null : '–';
+    const display = inputDisplay(score, {
+      hits: fields.map(dartLabel).join(' · '),
+      label: outcome.bust ? 'Überworfen' : 'Aufnahme'
+    });
+    display.classList.toggle('dart-input-bust', outcome.bust);
+    turn.append(inputBar(display));
+    const ringNames = ['Single', 'Double', 'Triple'];
+    const rings = switcher('Ring für den nächsten Dart', ringNames.map((name, i) => [
       name, () => { ring = i + 1; redraw(); }, ring === i + 1, 'ring-' + (i + 1)
     ]));
     rings.classList.add('dart-ring-picker');
     turn.append(rings);
     const grid = element('div', undefined, 'dart-keys dart-keys-fields');
+    const multiplier = ring > 1 ? ringNames[ring - 1] : '';
     for (let number = 1; number <= 20; number++) {
-      grid.append(button(number, () => selectField(number), { key: 'field-' + number, disabled: locked }));
+      const key = button(undefined, () => selectField(number), { key: 'field-' + number, disabled: locked });
+      const label = element('span', number, 'dart-field-number');
+      if (multiplier) {
+        const prefix = element('span', multiplier[0], 'dart-field-prefix');
+        prefix.setAttribute('aria-hidden', 'true');
+        label.prepend(prefix);
+        key.setAttribute('aria-label', multiplier + ' ' + number);
+      }
+      key.append(label);
+      grid.append(key);
     }
     const extras = element('div', undefined, 'dart-extra-keys');
     extras.append(button('25', () => selectField(25, 1), { key: 'outer-bull', disabled: locked }),

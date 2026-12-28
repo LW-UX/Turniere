@@ -1,4 +1,8 @@
 (() => {
+  if (location.protocol === 'file:') {
+    document.querySelector('.tournament-overview-link').href = '../index.html';
+  }
+
   const picker = document.querySelector('#season-picker');
   const toggle = picker.querySelector('[data-season-toggle]');
   const menu = picker.querySelector('#season-menu');
@@ -429,7 +433,7 @@
     setMenuOpen(false);
     document.querySelector('#season-picker-label').textContent = event.title;
     options.forEach((option, i) => {
-      const active = seasons[i] === event;
+      const active = seasons[i].id === event.id;
       option.classList.toggle('active', active);
       option.setAttribute('aria-selected', String(active));
     });

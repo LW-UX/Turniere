@@ -77,7 +77,7 @@ test('Anwurf wechselt je Leg und der Aufnahmeverlauf unterscheidet 1:1 von einem
   assert.equal(stats.bestLeg, 7);
 });
 
-test('Go schließt Tipps vor der ersten Aufnahme und erst die Bestätigung erzeugt Ergebnis und Saisonstatistik', () => {
+test('Der Partiestart schließt Tipps vor der ersten Aufnahme und erst die Bestätigung erzeugt Ergebnis und Saisonstatistik', () => {
   const session = { names: ['Spieler 1', 'Spieler 2'], startPoints: 301, winsNeeded: 2, startedAt: 1, starter: 0, visits: [] };
   const event = { ...upcoming, dartSessions: { 1: session } };
   const readMatch = () => matchesInOrder(scheduleFor(event))[0];
@@ -104,4 +104,21 @@ test('Eine gestartete andere Partie steht vor offenen Spielen im Banner', () => 
   const slots = matchWindow(scheduleFor(event));
   assert.equal(slots.find(slot => slot.current).match.number, 2);
   assert.equal(slots.find(slot => slot.current).title, 'Läuft');
+});
+
+test('Eine zurückgesetzte Partie ist offen für einen Neustart und für Tipps geschlossen', () => {
+  const record = {
+    names: ['Spieler 5', 'Spieler 6'], startPoints: 301, winsNeeded: 2, tipsClosed: true
+  };
+  const event = { ...upcoming, dartSessions: { 2: record } };
+  const rounds = scheduleFor(event);
+  const match = matchesInOrder(rounds)[1];
+  assert.equal(match.dart, undefined);
+  assert.equal(match.pairing.length, 2);
+  assert.equal(tournamentStats(event).played, 0);
+  assert.equal(matchWindow(rounds).find(slot => slot.current).match.number, 1);
+  assert.equal(predictionClosed(match), true);
+  assert.equal(predictionPoints(event.predictionScoring, match, [2, 0]), null);
+  record.names = ['Alte Paarung', 'Spieler 6'];
+  assert.equal(predictionClosed(matchesInOrder(scheduleFor(event))[1]), false);
 });

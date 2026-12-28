@@ -1,6 +1,8 @@
-# Kapuziner-Dart-WM
+# Turniere
 
-Die lokale Vorschau startet direkt über `index.html`. Sie nutzt das OG-Design mit Bebas Neue, DM Sans und DM Mono, die animierte Navigation, eine Rangliste, Partien und Spielerprofile. Alle Elemente funktionieren lokal ohne Netzwerkzugriff.
+Die Turnierübersicht liegt unter `/turniere/`. Die Kapuziner-Dart-WM hat den festen Pfad `/turniere/kapuziner-dart-wm/` und enthält die Ausgaben 2026 und 2027. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht. Bisherige Direktlinks zur Dart-WM mit einer Sprungmarke wie `/turniere/#statistik` öffnen die entsprechende Ansicht unter dem neuen Pfad.
+
+Die lokale Vorschau startet über `index.html`. Für die direkte Vorschau der Dart-WM lässt sich auch `kapuziner-dart-wm/index.html` öffnen. Die Dart-WM nutzt das OG-Design mit Bebas Neue, DM Sans und DM Mono, die animierte Navigation, eine Rangliste, Partien und Spielerprofile.
 
 ## OG-Design
 
@@ -12,7 +14,7 @@ Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.cs
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
-Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Website öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik und Tippspiel. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik und Tippspiel. „Alle Turniere“ führt zurück zur Turnierübersicht. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
@@ -32,9 +34,11 @@ Die Gruppennamen stehen in den Abschnittsüberschriften. Vorrundenkarten zeigen 
 
 Für 2027 öffnet „Dartzähler“ bei einer feststehenden Paarung die Anwurfauswahl. „Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. „Weiterzählen“ öffnet den im Browser gespeicherten Stand erneut.
 
-Über das Zahnrad oben im Zähler lässt sich unter „Eingabemodus“ zwischen „Aufnahmesumme“ und „Einzeldart“ wechseln. Der Browser merkt sich die Auswahl. In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach „OK“ wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. Unter „Einstellungen“ lässt sich der Anwurf vor der ersten Aufnahme ändern. „Partie zurücksetzen“ löscht nach Bestätigung alle Aufnahmen der laufenden Partie. Die Tippabgabe bleibt dabei geschlossen.
+Über das Zahnrad oben im Zähler lässt sich unter „Eingabemodus“ zwischen „Aufnahmesumme“ und „Einzeldart“ wechseln. Der Browser merkt sich die Auswahl. In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach „OK“ wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. Unter „Einstellungen“ lässt sich der Anwurf vor der ersten Aufnahme ändern. „Partie zurücksetzen“ beendet die laufende Zählung und entfernt nach Bestätigung alle Aufnahmen und Legs. Bis zur Ergebnisübernahme lässt sich die Partie so im Spielplan erneut starten. Die lokalen Tipps bleiben gespeichert und die Tippabgabe bleibt geschlossen.
 
 Die Checkout-Anzeige berechnet gültige Double-Out-Wege ab 170 und zeigt die bevorzugte Route mit bis zu zwei Alternativen. Bei Einzeldarts berücksichtigt sie die bereits geworfenen Darts. Die Rangfolge bevorzugt kurze Wege und gängige Doppel. Die sieben Restwerte 169, 168, 166, 165, 163, 162 und 159 sind in einer Aufnahme nicht checkbar. Die Regeln und Vergleichswege sind mit [DRA-Regeln, Abschnitt 6.3](https://australiandartsassociation.com.au/wp-content/uploads/2025/01/DRA-Rules-Final-Apr-1-2024.pdf#page=14), [DartNow](https://dartnow.app/checkout-chart) und [Dartcoach](https://www.dartcoach.de/download/dartcoach-checkout-tabelle.pdf#page=1) abgeglichen.
+
+Der große Restscore aktualisiert sich schon beim Eingeben. In der Aufnahmenleiste steht die eingegebene Summe groß. Bei Einzeldarts erscheinen die Felder nacheinander. Sobald die Aufnahme komplett ist, steht die Summe groß daneben. Die Rundennummer erhöht sich erst, wenn der Spieler wieder am Wurf ist. In der Einzeldart-Eingabe erhöht jeder Pfeil den sichtbaren Dartzähler sofort. Bei Double und Triple steht ein kleines D oder T vor den Tasten 1 bis 20.
 
 Für ein Checkout in der Summeneingabe wird die Anzahl der benötigten Darts bestätigt. Ein gültiges Doppel oder Bull auf genau null gewinnt das Leg. Überwerfen, Rest eins und null ohne Doppel zählen als Aufnahme mit null Punkten und drei Darts in der Wertung. Ein Checkout zählt nur bis zum geworfenen Doppel. Der First Nine Average umfasst je Leg bis zu drei Aufnahmen pro Spieler. Die First Nine Punkte sind die zugehörige Punktesumme. Für diese Wertungsweise wurde [DartsOn](https://dartson.app/help/x01-stats-explained/) zum Vergleich herangezogen.
 
