@@ -62,5 +62,5 @@ function predictionApi() {
       }
     };
   }
-  return { login, load };
+  return { login, load, tokenFor };
 }

@@ -4,14 +4,7 @@
 .prediction-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.25rem; }
 .prediction-toolbar label { display: flex; align-items: center; gap: .6rem; font-size: var(--text-sm); }
 .prediction-toolbar .hint { margin: 0; }
-.prediction-login { display: grid; width: min(100%, 20rem); gap: 12px; }
-.prediction-login label { display: grid; gap: 6px; color: var(--dim); font-size: var(--text-sm); font-weight: 600; }
-.prediction-login :is(input, select) { width: 100%; border-radius: var(--input-radius); }
-.prediction-login input { cursor: var(--cursor-text); font-size: 16px; }
-.prediction-login button { justify-self: start; }
-.prediction-login .hint { margin: 0; }
-.prediction-login .hint:empty, .prediction-toolbar .hint:empty { display: none; }
-.prediction-login button:disabled, .prediction-toolbar button:disabled { opacity: .5; cursor: default; }
+.prediction-login-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 
 /* Tippmatrix aus dem OG-Design der PadelLiga. */
 .prediction-table-wrap {
@@ -188,8 +181,7 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
 
 @media (width <= 768px) {
   .sh:has(#prediction-view-toggle:not([hidden])) { flex-wrap: wrap; }
-  .prediction-login { width: 100%; }
-  .prediction-login button { justify-self: stretch; }
+  .prediction-login-link { width: 100%; }
   table.rt.prediction-table th,
   table.rt.prediction-table td { padding: 7px 6px; }
   .prediction-table-account-inner { gap: 6px; }

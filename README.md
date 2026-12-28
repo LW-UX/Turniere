@@ -14,7 +14,7 @@ Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.cs
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
-Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik und Tippspiel. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei. Die Ausgabe 2027 heißt in der Oberfläche „WM27“.
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik, Tippspiel und Profil. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei. Die Ausgabe 2027 heißt in der Oberfläche „WM27“.
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
@@ -84,6 +84,12 @@ Die Zähler für 100+ und 140+ sind kumulativ. Eine 180 erhöht beide Zähler. B
 
 Die Checkout-Quote teilt die erfolgreichen Checkouts durch alle Darts, die auf ein Finish-Doppel oder das innere Bull gezielt waren. Der erfolgreiche Dart zählt mit. Die Quote erscheint im Zähler je Leg und Partie, auf der Statistikseite und in den Saison- und Karriereprofilen. Ohne Versuche oder bei älteren Aufnahmen mit unbekannter Versuchszahl bleibt die jeweilige Quote offen. All-Time berechnet Averages und Quoten aus den jeweiligen Gesamtsummen über abgeschlossene Ausgaben.
 
+## Profil
+
+Unter „Profil“ wählen Teilnehmer von 2027 ihren Namen und melden sich mit ihrem festen vierstelligen Code an. Nach fünf Fehlversuchen ist die Anmeldung für den Namen 15 Minuten gesperrt. Der Browser speichert die Sitzung für bis zu 90 Tage. Nach einer Abmeldung, nach Ablauf oder auf einem anderen Gerät verwendet der Spieler denselben Code.
+
+Das persönliche Profil zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
+
 ## Tippspiel
 
 Ein Menüpunkt öffnet die Tippübersicht und die Tippabgabe. Die Matrix übernimmt das OG-Raster der PadelLiga mit festen Namen und der schmalen Gesamtspalte „Ω“. Die Partien stehen in Spielreihenfolge von links nach rechts. Beim Öffnen ist die zuletzt bestätigte Partie markiert und sichtbar. Ohne Ergebnis rückt die aktuelle Partie ins sichtbare Raster. Sobald ein Ergebnis vorliegt, erscheinen die Leg-Tipps mit Einzelwertung. Bis dahin bleibt der eigene Tipp sichtbar und abgegebene Tipps anderer Teilnehmer erscheinen als Strich. Die Summe bestimmt die Rangfolge, bei Gleichstand teilen sich die Teilnehmer den Rang.
@@ -91,8 +97,6 @@ Ein Menüpunkt öffnet die Tippübersicht und die Tippabgabe. Die Matrix überni
 Pro Seite der Paarung stellt ein Plus/Minus-Zähler die getippten Legs ein. Ein gültiger Tipp erreicht auf genau einer Seite das Gewinnziel. Offene Partien mit feststehender Paarung sind tippbar, einschließlich der eigenen Partien. In der archivierten Saison 2026 sind keine Tipps erfasst.
 
 Für 2027 bringt das exakte Leg-Ergebnis vier Punkte, der richtige Sieger bei abweichendem Ergebnis zwei und ein falscher Sieger null. Bei festem Gewinnziel ist die Leg-Differenz bei richtigem Sieger nur dann korrekt, wenn auch das Ergebnis exakt ist. Das Leg-Ziel kommt aus der jeweiligen Partie.
-
-Auf der über HTTP(S) geöffneten Website wählt ein Spieler seinen Namen und meldet sich mit seinem festen vierstelligen Code an. Nach fünf Fehlversuchen ist die Anmeldung für den Namen 15 Minuten gesperrt. Der Browser speichert die Sitzung für bis zu 90 Tage. Nach einer Abmeldung, nach Ablauf oder auf einem anderen Gerät verwendet der Spieler denselben Code. Wird die Seite direkt als Datei geöffnet, bleibt der Offline-Modus mit Namenswahl, lokalen Tipps und lokalem Dartzähler verfügbar.
 
 Das gemeinsame Tippspiel liest Teilnehmer, Paarungen und Ergebnisse aus Supabase. Tipps gehören der angemeldeten Person. Bis zum Ergebnis erhalten andere Spieler nur die Information, ob ein Tipp abgegeben wurde. Der serverseitige Tippschluss ist je Partie über `matches.prediction_closes_at` einstellbar. Ein gespeichertes Ergebnis beendet die Tippabgabe ebenfalls. Der lokale Dartzähler sperrt die Tippabgabe in seinem Browser. Für den verbindlichen Tippschluss auf allen Geräten ist die Serverzeit der Partie maßgeblich.
 
@@ -133,7 +137,7 @@ Im Supabase-Projekt `xorbetoycdlxmilyqqvj` ist die Migration `kapuziner_dart_wm`
 
 Die Turniertabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Der Spielplan von 2026 folgt dem geprüften Datenstand in `js/seasons.js`. Die Migration `dart_prediction_login` (Version `20261228011130`) legt gehashte Spieler-Codes, widerrufbare Browsersitzungen und gemeinsame Tipps im privaten Schema `dart_predictions` an. `dart_2027_roster` (Version `20261228012906`) ergänzt die Meldeliste unabhängig von der Gruppenauslosung. Das Tippspiel verwendet die vier freigegebenen Funktionen für Anmeldung, Abmeldung, Anzeige und Tippabgabe.
 
-Die Migration `dart_live_score` (Version `20261228123958`) richtete die Speicherung in `live_runs` und die Funktionen `dart_live_snapshot` und `dart_live_save` ein. Seit der Migration `dart_score_for_participants` (Version `20261228171248`) kann jeder aktive Teilnehmer der Saison 2027 mit seinem Zugang im Tippspiel eine feststehende Partie starten und zählen. Der Start setzt den gemeinsamen Tippschluss. Der Server prüft die Aufnahmefolge und schreibt beim Abschluss das daraus errechnete Legergebnis für Spielplan und Tippwertung. Ausgewertete Gruppenränge und Halbfinals besetzen die eindeutigen Paarungen der Finalrunde.
+Die Migration `dart_live_score` (Version `20261228123958`) richtete die Speicherung in `live_runs` und die Funktionen `dart_live_snapshot` und `dart_live_save` ein. Seit der Migration `dart_score_for_participants` (Version `20261228171248`) kann jeder aktive Teilnehmer der Saison 2027 nach der Anmeldung im Profil eine feststehende Partie starten und zählen. Der Start setzt den gemeinsamen Tippschluss. Der Server prüft die Aufnahmefolge und schreibt beim Abschluss das daraus errechnete Legergebnis für Spielplan und Tippwertung. Ausgewertete Gruppenränge und Halbfinals besetzen die eindeutigen Paarungen der Finalrunde.
 
 Das Publikum sieht den verzögerten laufenden Stand und das bestätigte Legergebnis. Einzelne Aufnahmen sind über die Schnittstelle für angemeldete, zählberechtigte Teilnehmer abrufbar. Der Lesetest `node tools/supabase-mcp.mjs verify-live` prüft die Datenbankrechte und zählt feststehende Paarungen. Die Auslosung für 2027 steht noch aus. Vorhandene lokale Spielstände bleiben im Browser.
 

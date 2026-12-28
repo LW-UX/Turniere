@@ -125,6 +125,24 @@
 }
 .player-profile-match-score { min-width: 3ch; text-align: right; font: 500 var(--text-base) var(--font-mono); }
 .player-profile-match .player-profile-link { justify-self: start; font-weight: 500; }
+
+.account-profile { display: grid; gap: 1.25rem; max-width: 720px; }
+.account-profile > .hint, .account-profile-content > .hint { margin: 0; }
+.account-profile-content { padding: .5rem 0 0; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.profile-action { display: inline-flex; align-items: center; text-decoration: none; }
+.profile-login { display: grid; width: min(100%, 20rem); gap: 12px; }
+.profile-login label { display: grid; gap: 6px; color: var(--dim); font-size: var(--text-sm); font-weight: 600; }
+.profile-login :is(input, select) { width: 100%; border-radius: var(--input-radius); }
+.profile-login input { cursor: var(--cursor-text); font-size: 16px; }
+.profile-login button { justify-self: start; }
+.profile-login .hint { margin: 0; }
+.profile-login .hint:empty { display: none; }
+.account-profile button:disabled { opacity: .5; cursor: default; }
+@media (width <= 768px) {
+  .profile-login { width: 100%; }
+  .profile-login button { justify-self: stretch; }
+}
 .stat-form { display: flex; gap: .25rem; }
 .form-chip {
   display: inline-flex;

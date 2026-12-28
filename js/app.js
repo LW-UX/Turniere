@@ -5,7 +5,7 @@
   const seasons = [upcoming, archive];
   const initialPage = location.hash.split('/')[0];
   const liveOnLoad = matchesInOrder(scheduleFor(dartEvent(upcoming))).some(match => match.dart && !isPlayed(match));
-  let selected = liveOnLoad || ['#tipptabelle', '#tippen'].includes(initialPage) ? upcoming : archive;
+  let selected = liveOnLoad || ['#tipptabelle', '#tippen', '#profil'].includes(initialPage) ? upcoming : archive;
   const statsToggle = document.querySelector('#statistics-mode-toggle');
   const predictionToggle = document.querySelector('#prediction-view-toggle');
   let statisticsMode = 'season';
@@ -15,7 +15,10 @@
   const counterDialog = document.querySelector('#dart-counter');
   const profile = document.querySelector('#profile');
   const statistics = statisticsView({ element, section, widget, playerButton, participant, showProfile, table });
-  const predictions = predictionView({ element, participant, showUpcoming: () => selectSeason(upcoming) });
+  const accountApi = predictionApi();
+  const predictions = predictionView({ element, participant, api: accountApi, showUpcoming: () => selectSeason(upcoming) });
+  const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
+    useUpcoming: () => setSeason(upcoming) });
   let liveData, liveWarning, liveRounds, pendingDartRender = false;
   const canConnectDarts = /^https?:$/.test(location.protocol);
   let followLiveSeason = selected === archive && ['', '#partien'].includes(initialPage);
@@ -371,7 +374,7 @@
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
     if (event.dartOnline && !event.dartOnline.canWrite) {
       const login = element('a', 'Zum Zählen anmelden', 'hint');
-      login.href = '#tippen';
+      login.href = '#profil';
       content.append(login);
     }
     if (rounds[0].phase === 'group') {
@@ -394,12 +397,16 @@
     if (open) menu.querySelector('.active').focus({ preventScroll: true });
   }
 
-  function selectSeason(season) {
+  function setSeason(season) {
     followLiveSeason = false;
-    if (season === selected) return;
+    if (season === selected) return false;
     selected = season;
     statisticsMode = 'season';
-    render();
+    return true;
+  }
+
+  function selectSeason(season) {
+    if (setSeason(season)) render();
   }
 
   const options = seasons.map(season => {
@@ -515,6 +522,7 @@
     drawLiveScore();
     renderHeader(event, current, rounds);
     if (current.hash === '#statistik') renderStatistics();
+    else if (current.hash === '#profil') account.render(content, event);
     else if (current.hash === '#tipptabelle') {
       const entry = page === '#tippen';
       for (const button of predictionToggle.querySelectorAll('button')) {
@@ -529,13 +537,15 @@
 
   window.addEventListener('hashchange', () => render());
   window.addEventListener('storage', e => {
-    const tipsVisible = !predictionToggle.hidden;
-    if (e.key === dartStorageKey(selected) || e.key === null || (tipsVisible && e.key === predictionSessionKey(selected.id))) render(false);
+    const accountVisible = nav.some(link => link.classList.contains('active') && link.hash === '#profil');
+    const sessionVisible = accountVisible || !predictionToggle.hidden;
+    if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) render(false);
   });
   function flushDartRender() {
     if (!pendingDartRender || counterDialog.open || dialog.open || selected !== upcoming) return;
     pendingDartRender = false;
-    render(false);
+    if (location.hash.split('/')[0] === '#profil') account.update(readSeason(selected));
+    else render(false);
   }
 
   counterDialog.addEventListener('close', flushDartRender);
@@ -553,6 +563,6 @@
       flushDartRender();
       drawLiveScore();
     }
-  }, { send: true });
+  }, () => accountApi?.tokenFor(upcoming.id) ?? null);
   render();
 })();

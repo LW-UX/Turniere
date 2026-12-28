@@ -1,18 +1,13 @@
-function dartLiveConnection(event, onUpdate, { send = false } = {}) {
+function dartLiveConnection(event, onUpdate, accountToken = () => null) {
   const endpoint = 'https://xorbetoycdlxmilyqqvj.supabase.co/rest/v1/rpc/dart_live_';
   const online = /^https?:$/.test(location.protocol);
   let snapshot, request = 0, loading = false;
-
-  function token() {
-    try { return localStorage.getItem(predictionSessionKey(event.id)); }
-    catch { return null; }
-  }
 
   async function call(action, args = {}) {
     const response = await fetch(endpoint + action, {
       method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(8000),
       headers: { apikey: turnierePredictionKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_tournament: event.id, p_token: send ? token() : null, ...args })
+      body: JSON.stringify({ p_tournament: event.id, p_token: accountToken(), ...args })
     });
     if (action === 'snapshot' && response.status === 404 && !snapshot) return null;
     if (!response.ok) throw new Error('Dart-Spielstand gerade nicht erreichbar.');

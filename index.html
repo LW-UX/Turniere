@@ -38,7 +38,7 @@
     if (location.protocol === 'file:') tournamentLink.href = 'kapuziner-dart-wm/index.html';
 
     function redirectLegacyDartLink() {
-      if (!/^#(?:start|rangliste|spieler|partien|statistik|tipptabelle|tippen)(?:\/|$)/.test(location.hash)) return;
+      if (!/^#(?:start|rangliste|spieler|partien|statistik|tipptabelle|tippen|profil)(?:\/|$)/.test(location.hash)) return;
       const dartUrl = new URL(tournamentLink.href);
       dartUrl.search = location.search;
       dartUrl.hash = location.hash;

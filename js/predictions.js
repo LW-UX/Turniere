@@ -37,8 +37,7 @@ function onlinePredictionMatches(localMatches, remoteMatches, players) {
   });
 }
 
-function predictionView({ element, participant, showUpcoming }) {
-  const api = predictionApi();
+function predictionView({ element, participant, showUpcoming, api }) {
   const scoreText = score => score.join(':');
   const playerKey = event => `turniere:predictions:${event.id}:player`;
   const tipKey = (event, name, match) => `turniere:predictions:${event.id}:tip:` +
@@ -333,68 +332,6 @@ function predictionView({ element, participant, showUpcoming }) {
     return page;
   }
 
-  function loginForm(event, players, refresh) {
-    const form = element('form', undefined, 'auth-form prediction-login');
-    form.method = 'post';
-    const nameLabel = element('label', 'Name');
-    const select = element('select', undefined, 'secondary-button');
-    select.autocomplete = 'username';
-    select.required = true;
-    select.append(new Option('Name auswählen', ''));
-    for (const player of players) select.append(new Option(player.name, player.id));
-    nameLabel.append(select);
-
-    const pinLabel = element('label', 'Vierstelliger Code');
-    const pin = element('input', undefined, 'secondary-button');
-    Object.assign(pin, { type: 'password', inputMode: 'numeric', autocomplete: 'current-password',
-      minLength: 4, maxLength: 4, pattern: '[0-9]{4}', required: true });
-    pinLabel.append(pin);
-    const submit = element('button', 'Anmelden', 'secondary-button');
-    submit.type = 'submit';
-    const status = element('p', undefined, 'hint');
-    status.setAttribute('role', 'status');
-    form.append(nameLabel, pinLabel, submit, status);
-
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      if (submit.disabled) return;
-      submit.disabled = true;
-      status.textContent = '';
-      try {
-        const player = select.value;
-        const code = pin.value;
-        pin.value = '';
-        const error = await api.login(event.id, player, code);
-        if (!error) return await refresh();
-        status.textContent = error === 'blocked'
-          ? 'Zu viele Versuche. Bitte warte 15 Minuten.' : 'Name oder Code stimmt nicht.';
-        pin.focus();
-      } catch {
-        status.textContent = 'Anmeldung gerade nicht verfügbar.';
-      } finally { submit.disabled = false; }
-    });
-    return form;
-  }
-
-  function sessionBar(viewer, logout, refresh) {
-    const bar = element('div', undefined, 'prediction-toolbar');
-    const signOut = element('button', 'Abmelden', 'secondary-button');
-    signOut.type = 'button';
-    const status = element('p', undefined, 'hint');
-    status.setAttribute('role', 'status');
-    bar.append(element('p', `Angemeldet als ${viewer.name}`, 'hint'), signOut, status);
-    signOut.addEventListener('click', async () => {
-      signOut.disabled = true;
-      try {
-        await logout();
-        await refresh();
-      } catch {
-        status.textContent = 'Abmelden gerade nicht möglich.';
-      } finally { signOut.disabled = false; }
-    });
-    return bar;
-  }
-
   function scoringLegend(scoring) {
     return `${scoring.exact} Punkte für das exakte Leg-Ergebnis, ${scoring.winner} für den richtigen Sieger, 0 sonst.`;
   }
@@ -418,16 +355,22 @@ function predictionView({ element, participant, showUpcoming }) {
     const tips = new Map(data.tips.map(tip => [JSON.stringify([tip.player, tip.match]), tip]));
     const readEntry = (player, match) => tips.get(JSON.stringify([player, match.id]));
     page.replaceChildren();
-    if (viewer) page.append(sessionBar(viewer, data.logout, refresh));
+    if (viewer) {
+      const session = element('a', 'Angemeldet als ' + viewer.name, 'hint');
+      session.href = '#profil';
+      const bar = element('div', undefined, 'prediction-toolbar');
+      bar.append(session);
+      page.append(bar);
+    }
     if (!entry) {
       page.append(element('p', scoringLegend(event.predictionScoring), 'hint'),
         matrix(event, matches, current, data.players, data.viewer, readEntry));
       return;
     }
     if (!viewer) {
-      const players = data.players.filter(player => player.canLogin);
-      page.append(players.length ? loginForm(event, players, refresh)
-        : element('p', 'Die Spieler-Codes für diese Saison sind noch nicht eingerichtet.', 'hint'));
+      const login = element('a', 'Anmelden', 'secondary-button prediction-login-link');
+      login.href = '#profil';
+      page.append(login);
       return;
     }
     const eligible = matches.filter(match => !predictionClosed(match) && match.players.every(Boolean));
