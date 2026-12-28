@@ -157,6 +157,7 @@
 .dart-final-score { padding-block: .7rem; border-block: 1px solid var(--border); }
 .dart-final-score strong { font-size: 3rem; color: var(--accent); }
 .dart-final-score span { overflow-wrap: anywhere; }
+.dart-final-result { display: grid; gap: .15rem; }
 
 .dart-input-area { display: grid; gap: var(--dart-gap); }
 .dart-input-bar {
@@ -225,7 +226,52 @@
 .dart-confirmation h3, .dart-confirmation p { width: 100%; }
 .dart-confirmation p { margin-block: 0 .4rem; }
 
-.dart-body .dart-summary-table { table-layout: fixed; }
+.dart-stat-comparison {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.dart-stat-comparison caption {
+  padding-block: .1rem;
+  text-align: left;
+  color: var(--dim);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.dart-stat-column-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dart-stat-side { width: 23%; }
+.dart-stat-comparison tbody th {
+  padding: .65rem .1rem .3rem;
+  text-align: center;
+  font-size: clamp(.85rem, 3.65vw, 1rem);
+  font-weight: 600;
+}
+.dart-stat-value {
+  padding: .65rem 0 .3rem;
+  font: 500 clamp(.85rem, 4vw, 1.1rem)/1.2 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dart-stat-value:last-child { text-align: right; }
+.dart-stat-value small { display: block; margin-top: .15rem; color: var(--dim); }
+.dart-stat-tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+.dart-stat-tracks .stat-track {
+  --stat-track-color: var(--text);
+  display: block;
+  height: .45rem;
+}
+.dart-stat-tracks .stat-track:first-child { transform: scaleX(-1); }
+.dart-stat-tracks .stat-track.is-leading { --stat-track-color: var(--accent); }
+.dart-stat-comparison tr[aria-hidden] td { padding: 0 0 .35rem; }
+
+.dart-body .dart-summary-table { table-layout: fixed; margin-top: .35rem; }
 .dart-summary-table th:first-child { width: 47%; }
 .dart-body .dart-summary-table th, .dart-body .dart-summary-table td {
   padding: .4rem .3rem;
@@ -240,6 +286,12 @@
 
 .dart-match-action.secondary-button { min-height: 32px; padding: .22rem .55rem; font-size: .75rem; }
 .dart-action-icon { display: none; }
+.has-dart-statistics { cursor: var(--cursor-pointer); }
+.has-dart-statistics:is(:hover, :focus-within) .dart-statistics-action {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.dart-statistics-action { border-radius: .2rem; }
 .mc:has(> .dart-match-action) {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) clamp(1.35rem, 8cqi, 2.4rem) minmax(0, 1fr) auto;
   column-gap: .35rem;

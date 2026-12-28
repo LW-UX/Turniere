@@ -1,9 +1,10 @@
 const formatDartAverage = value => value == null ? '–' : value.toLocaleString('de-DE', {
   minimumFractionDigits: 2, maximumFractionDigits: 2
 });
+const formatDartPercent = value => value == null ? '–'
+  : value.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 1 });
 const formatDartCheckoutRate = stats => stats.checkoutRate == null ? '–'
-  : stats.checkoutRate.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 1 })
-    + ' (' + stats.checkouts + '/' + stats.doubleAttempts + ')';
+  : formatDartPercent(stats.checkoutRate) + ' (' + stats.checkouts + '/' + stats.doubleAttempts + ')';
 
 function dartsView({ element, onChange, saveShared }) {
   const dialog = document.querySelector('#dart-counter');
@@ -15,7 +16,7 @@ function dartsView({ element, onChange, saveShared }) {
   const meta = dialog.querySelector('.dart-meta');
   const feedback = dialog.querySelector('.dart-feedback');
   const inputModeKey = 'turniere:dart-input-mode';
-  let event, match, session, state, mode, starter, summaryLeg, busy, pendingRunId, sharedStats;
+  let event, match, session, state, mode, starter, busy, pendingRunId, sharedStats, opener;
   let digits, fields, ring, useRest, confirmation;
 
   function clearInput() {
@@ -62,7 +63,8 @@ function dartsView({ element, onChange, saveShared }) {
     settingsButton.hidden = confirmed;
     settingsButton.disabled = !!confirmation;
     settingsButton.setAttribute('aria-expanded', String(showSettings));
-    closeButton.setAttribute('aria-label', showSettings ? 'Einstellungen schließen' : 'Dartzähler schließen');
+    closeButton.setAttribute('aria-label', showSettings ? 'Einstellungen schließen'
+      : confirmed ? 'Partiedetails schließen' : 'Dartzähler schließen');
     body.classList.toggle('dart-live-body', !!state?.leg);
     body.replaceChildren();
     settings.replaceChildren();
@@ -139,13 +141,15 @@ function dartsView({ element, onChange, saveShared }) {
     settings.append(button('Zurück zum Dartzähler', () => showSettings(false), { key: 'settings-back' }));
   }
 
-  function open(tournament, game) {
+  function open(tournament, game, trigger) {
     event = tournament;
     match = game;
+    opener = trigger;
     session = game.dart?.session ?? null;
     state = game.dart?.state ?? null;
-    sharedStats = !session && isPlayed(game) ? game.fixture?.statistics : null;
-    if (sharedStats) {
+    sharedStats = null;
+    if (!session && isPlayed(game)) {
+      sharedStats = game.fixture?.statistics?.match ?? null;
       session = { names: game.pairing.slice(0, 2), finishedAt: true };
       state = { finished: true, score: game.pairing.slice(2), legs: [] };
     }
@@ -155,12 +159,12 @@ function dartsView({ element, onChange, saveShared }) {
     try { if (localStorage.getItem(inputModeKey) === 'single') mode = 'single'; }
     catch { /* Use the default mode when browser storage is unavailable. */ }
     settings.hidden = true;
-    summaryLeg = null;
     busy = false;
     clearInput();
     note();
     title.textContent = matchLabel(game);
-    meta.textContent = tournament.title + ' · ' + tournament.startPoints + ' Double Out · Best of ' + (game.winsNeeded * 2 - 1);
+    meta.textContent = [tournament.title, tournament.dartPreview && 'Lokaler Test', tournament.startPoints && tournament.startPoints + ' Double Out',
+      'Best of ' + (game.winsNeeded * 2 - 1)].filter(Boolean).join(' · ');
     redraw();
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -176,7 +180,7 @@ function dartsView({ element, onChange, saveShared }) {
     const result = await saveShared(match.fixture, runId, revision, status, next ?? session);
     if (result.saved) return { current: next && { ...next, runId, revision }, state: nextState };
     return { error: ({
-      forbidden: 'Bitte mit deinem Spielerzugang im Tippspiel anmelden.',
+      forbidden: 'Bitte mit deinem Spielerzugang im Profil anmelden.',
       another_live: 'Es läuft bereits eine andere Partie.',
       fixture_changed: 'Die Paarung hat sich geändert. Öffne den Dartzähler erneut.',
       conflict: 'Der Stand wurde auf einem anderen Gerät geändert. Öffne den Dartzähler erneut.',
@@ -221,8 +225,7 @@ function dartsView({ element, onChange, saveShared }) {
         session = saved.current;
         state = saved.state;
         clearInput();
-        summaryLeg = null;
-        onChange();
+        onChange(event);
         redraw(focusKey);
       }
       note(saved.error);
@@ -297,20 +300,16 @@ function dartsView({ element, onChange, saveShared }) {
       box.append(element('span', 'Kein Finish', 'hint'));
       return box;
     }
-    const route = options[0].map(dartLabel).join(' · ');
-    if (options[0].length === 1) {
-      box.append(element('strong', route));
-      return box;
-    }
     const unique = new Set([options[0].slice().sort().join(' ')]);
     const alternatives = [];
-    for (const option of options.slice(1)) {
-      const key = option.slice().sort().join(' ');
-      if (unique.has(key)) continue;
+    for (const route of options.slice(1)) {
+      const key = route.slice().sort().join(' ');
+      if (unique.has(key) || route.length > options[0].length) continue;
       unique.add(key);
-      alternatives.push(option.map(dartLabel).join(' · '));
+      alternatives.push(route.map(dartLabel).join(' · '));
       if (alternatives.length === 2) break;
     }
+    const route = options[0].map(dartLabel).join(' · ');
     if (alternatives.length) {
       const details = element('details');
       const summary = element('summary', route);
@@ -564,9 +563,67 @@ function dartsView({ element, onChange, saveShared }) {
     }
   }
 
-  function summaryTable([a, b]) {
+  function comparison(stats) {
+    const table = element('table', undefined, 'dart-stat-comparison');
+    table.createCaption().textContent = 'Wurfstatistik';
+    const header = table.createTHead().insertRow();
+    for (const [label, className] of [[session.names[0], 'dart-stat-side'], ['Kennzahl', undefined], [session.names[1], 'dart-stat-side']]) {
+      const th = element('th', undefined, className);
+      th.scope = 'col';
+      th.append(element('span', label, 'dart-stat-column-label'));
+      header.append(th);
+    }
+
+    const rows = table.createTBody();
+    const metrics = [
+      ['3-Dart-Average', side => side.average, formatDartAverage],
+      ['Aufnahmen mit 180', side => side.bands[0]],
+      ['Aufnahmen 140+', side => side.scores140],
+      ['Aufnahmen 100+', side => side.scores100],
+      ['Aufnahmen bis 26', side => side.scores26OrLess],
+      ['Checkout-Quote', side => side.checkoutRate, formatDartPercent],
+      ['Checkouts 100+', side => side.checkouts100],
+      ['Höchstes Checkout', side => side.highestCheckout]
+    ];
+    for (const [label, getValue, format] of metrics) {
+      const values = stats.map(side => side == null ? null : getValue(side));
+      const isRate = format === formatDartPercent;
+      const row = rows.insertRow();
+      const cells = values.map((value, i) => {
+        const cell = element('td', format ? format(value) : value ?? '–', 'dart-stat-value');
+        if (isRate && value != null) {
+          cell.append(element('small', '(' + stats[i].checkouts + '/' + stats[i].doubleAttempts + ')'));
+        }
+        return cell;
+      });
+      const th = element('th', label);
+      th.scope = 'row';
+      row.append(cells[0], th, cells[1]);
+
+      const visual = rows.insertRow();
+      visual.setAttribute('aria-hidden', 'true');
+      const cell = visual.insertCell();
+      cell.colSpan = 3;
+      const tracks = element('div', undefined, 'dart-stat-tracks');
+      const total = (values[0] ?? 0) + (values[1] ?? 0);
+      const comparable = values.every(value => value != null);
+      for (const [i, value] of values.entries()) {
+        const track = element('span', undefined, 'stat-track');
+        const share = isRate ? value ?? 0 : comparable && total > 0 ? value / total : 0;
+        const other = values[1 - i];
+        const leading = label === 'Aufnahmen bis 26' ? value < other : value > other;
+        track.style.setProperty('--share', share * 100 + '%');
+        track.classList.toggle('is-leading', comparable && leading);
+        tracks.append(track);
+      }
+      cell.append(tracks);
+    }
+    return table;
+  }
+
+  function additionalStats([a, b]) {
     const table = element('table', undefined, 'rt dart-summary-table');
-    table.setAttribute('aria-label', 'Wurfstatistik');
+    table.setAttribute('aria-label', 'Weitere Wurfstatistiken');
     const head = table.createTHead().insertRow();
     for (const name of ['', ...session.names]) {
       const th = element('th', name);
@@ -575,35 +632,30 @@ function dartsView({ element, onChange, saveShared }) {
     }
     const rows = table.createTBody();
     for (const [label, value] of [
-      ['3-Dart-Average', stats => formatDartAverage(stats.average)],
       ['First Nine Average', stats => formatDartAverage(stats.firstNineAverage)],
       ['First Nine Punkte', stats => stats.firstNineDarts ? stats.firstNinePoints : '–'],
       ['Darts (Wertung)', stats => stats.darts],
       ['Aufnahmen', stats => stats.visits],
       ['Überworfen', stats => stats.busts],
       ['Highscore', stats => stats.visits ? stats.highScore : '–'],
-      ['Höchstes Checkout', stats => stats.highestCheckout || '–'],
-      ['Checkout-Quote', formatDartCheckoutRate],
       ['Checkout-Average', stats => formatDartAverage(stats.checkoutAverage)],
       ['Bestes Leg (Darts)', stats => stats.bestLeg ?? '–'],
       ['Legs gegen Anwurf', stats => stats.legsAgainstThrow],
-      ['Aufnahmen 140+', stats => stats.scores140],
-      ['Aufnahmen 100+', stats => stats.scores100],
-      ['Aufnahmen bis 26', stats => stats.scores26OrLess],
-      ...['180', '160–179', '140–159', '100–139', '60–99', '1–59', '0'].map((label, index) =>
-        ['Aufnahmen ' + label, stats => stats.bands[index]])
+      ...['160–179', '140–159', '100–139', '60–99', '1–59', '0'].map((label, index) =>
+        ['Aufnahmen ' + label, stats => stats.bands[index + 1]])
     ]) {
       const row = rows.insertRow();
       const th = element('th', label);
       th.scope = 'row';
-      row.append(th, element('td', value(a)), element('td', value(b)));
+      row.append(th, element('td', a ? value(a) : '–'), element('td', b ? value(b) : '–'));
     }
-    return table;
+    const details = element('details', undefined, 'dart-leg-history');
+    details.append(element('summary', 'Weitere Wurfstatistiken'), table);
+    return details;
   }
 
   function legHistory(leg, index) {
     const history = element('details', undefined, 'dart-leg-history');
-    history.open = summaryLeg !== null;
     history.append(element('summary', 'Leg ' + (index + 1) + ' · ' + leg.score.join(':') + ' · ' + session.names[leg.winner]));
     const list = element('ol');
     for (const visit of leg.visits) {
@@ -619,23 +671,29 @@ function dartsView({ element, onChange, saveShared }) {
 
   function renderSummary() {
     const score = element('div', undefined, 'dart-final-score');
-    score.append(element('span', session.names[0]), element('strong', state.score.join(':')), element('span', session.names[1]));
-    const selected = summaryLeg === null ? state.legs : [state.legs[summaryLeg]];
-    const published = sharedStats && (summaryLeg === null ? sharedStats.match : sharedStats.legs[summaryLeg]);
-    const stats = session.names.map((_, i) => published ? combineDartStats([published[i]]) : dartStats(selected, i));
-    const tabs = [['Partie', () => { summaryLeg = null; redraw(); }, summaryLeg === null, 'summary-match']];
-    (sharedStats?.legs ?? state.legs).forEach((_, i) => tabs.push(['Leg ' + (i + 1), () => { summaryLeg = i; redraw(); }, summaryLeg === i, 'summary-' + i]));
-    const actions = element('div', undefined, 'dart-toolbar');
+    const result = element('div', undefined, 'dart-final-result');
+    result.append(element('strong', state.score.join(':')), element('span', 'Legs', 'hint'));
+    score.append(element('span', session.names[0]), result, element('span', session.names[1]));
+    body.append(score);
     if (!session.finishedAt) {
+      const actions = element('div', undefined, 'dart-toolbar');
       actions.append(button('Letzte Aufnahme zurück', undo, { key: 'undo' }),
         button('Ergebnis übernehmen', () => save(current => ({ ...current, finishedAt: Date.now() }), 'done'),
           { kind: 'dart-primary', key: 'done' }));
-    } else {
+      body.append(actions);
+    } else if (!isPlayed(match)) {
+      const actions = element('div', undefined, 'dart-toolbar');
       actions.append(element('span', 'Ergebnis gespeichert', 'hint'),
         button('Zum Spielplan', () => dialog.close(), { kind: 'dart-primary', key: 'done' }));
+      body.append(actions);
     }
-    body.append(score, actions, switcher('Statistik für Partie oder Leg', tabs), summaryTable(stats));
-    if (!sharedStats) body.append(...selected.map((leg, index) => legHistory(leg, summaryLeg ?? index)));
+    const stats = session.names.map((_, i) => sharedStats?.[i] ? combineDartStats([sharedStats[i]])
+      : state.legs.length ? dartStats(state.legs, i) : null);
+    if (stats.some(Boolean)) {
+      body.append(comparison(stats), additionalStats(stats), ...state.legs.map(legHistory));
+    } else {
+      body.append(element('p', 'Für diese Partie liegen keine Wurfdaten vor.', 'hint'));
+    }
   }
 
   dialog.addEventListener('keydown', e => {
@@ -665,7 +723,12 @@ function dartsView({ element, onChange, saveShared }) {
   });
   dialog.addEventListener('close', () => {
     const number = match?.number;
-    document.querySelector('[data-dart-match="' + number + '"]')?.focus({ preventScroll: true });
+    const previous = opener;
+    requestAnimationFrame(() => {
+      if (dialog.open) return;
+      const trigger = previous?.isConnected ? previous : document.querySelector('[data-dart-match="' + number + '"]');
+      trigger?.focus({ preventScroll: true });
+    });
   });
   return { open };
 }

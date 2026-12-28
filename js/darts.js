@@ -22,13 +22,16 @@ for (let dart = 0; dart < 3; dart++) {
   }
 }
 
-const preferredCheckoutRoutes = new Map([
-  [50, 'D25'], [77, 'T15 D16'], [79, 'T13 D20'], [80, 'T16 D16'], [110, 'T20 D25']
-]);
+const preferredFinishes = new Map(Object.entries({
+  50: 'D25', 61: 'T15 D8', 70: 'T18 D8', 79: 'T13 D20', 82: 'D25 D16',
+  90: 'T18 D18', 110: 'T20 D25', 125: 'T20 T15 D10', 126: 'T19 T19 D6',
+  130: 'T20 T18 D8', 132: 'D25 T14 D20', 135: 'S25 T20 D25',
+  140: 'T20 T20 D10', 146: 'T19 T19 D16', 149: 'T20 T19 D16',
+  161: 'T20 T17 D25', 164: 'T20 T18 D25', 167: 'T20 T19 D25', 170: 'T20 T20 D25'
+}).map(([score, route]) => [Number(score), route]));
+
 const preferredDoubles = [16, 20, 8, 10, 12, 18, 4, 6, 14, 2, 9, 15, 5, 7, 11, 13, 17, 19, 3, 1, 25];
 const finishesByScore = new Map();
-const shortestFinishByScore = new Map();
-const regularTwoDartFinishes = new Set();
 for (const last of doubleFinishes) {
   function addFinish(...setup) {
     const route = [...setup, last];
@@ -36,11 +39,6 @@ for (const last of doubleFinishes) {
     const routes = finishesByScore.get(score) ?? [];
     routes.push(route);
     finishesByScore.set(score, routes);
-    shortestFinishByScore.set(score, Math.min(shortestFinishByScore.get(score) ?? 3, route.length));
-    if (setup.length === 1 && last !== 'D25') {
-      const { ring, number } = dartFields.get(setup[0]);
-      if (ring !== 2 && number !== 25) regularTwoDartFinishes.add(score);
-    }
   }
   addFinish();
   for (const first of scoringFields) {
@@ -49,47 +47,28 @@ for (const last of doubleFinishes) {
   }
 }
 
-function singleMissCost(remaining, dartsLeft) {
-  if (remaining <= 40 && doubleFinishPoints.has(remaining)) return 0;
-  if (dartsLeft === 2 && remaining >= 3 && remaining <= 60) return 4;
-  if (dartsLeft === 2 && regularTwoDartFinishes.has(remaining)) return 12;
-  return shortestFinishByScore.get(remaining) <= dartsLeft ? 18 : 22;
-}
-
 function checkoutOptions(score, dartsLeft = 3) {
-  const preferredRoute = preferredCheckoutRoutes.get(score);
-  function rank(route) {
-    const finish = route.at(-1);
-    let difficultTargets = Number(finish === 'D25');
-    let cost = preferredDoubles.indexOf(dartFields.get(finish).number);
-    let remaining = score;
-    for (const [index, field] of route.slice(0, -1).entries()) {
-      const { ring, number, points } = dartFields.get(field);
-      difficultTargets += Number(number === 25 || ring === 2);
-      if (ring === 3) {
-        const singleRest = remaining - number;
-        const missCost = singleMissCost(singleRest, dartsLeft - index - 1) + singleRest / 6;
-        // A treble miss is more important on the opening dart, before any targets have been hit.
-        cost += missCost / (index + 1);
-        if (field === 'T20' || field === 'T19') cost -= 6 / (index + 1);
-        if (remaining <= 60) cost += 10;
-      }
-      remaining -= points;
-    }
-    const preferred = preferredRoute !== undefined && route.join(' ') === preferredRoute;
-    return { route, preferred, difficultTargets, cost };
+  const preferred = preferredFinishes.get(score);
+  function priority(route) {
+    const setup = route.slice(0, -1).map(field => dartFields.get(field));
+    const last = dartFields.get(route.at(-1));
+    const preference = preferredDoubles.indexOf(last.number);
+    const setupCost = setup.reduce((cost, hit) => cost + (hit.number === 25 ? 13
+      : hit.ring === 2 ? 11 : hit.ring === 3 && score <= 60 ? 10 : 0), 0);
+    const sameBed = setup.length === 2 && setup[0] === setup[1] ? -5 : 0;
+    const opening = setup.length ? (60 - setup[0].points) / 8 : 0;
+    return preference + setupCost + opening + sameBed;
   }
 
   return (finishesByScore.get(score) ?? [])
     .filter(route => route.length <= dartsLeft)
-    .map(rank)
-    .sort((a, b) => Number(b.preferred) - Number(a.preferred)
-      || a.difficultTargets - b.difficultTargets || a.route.length - b.route.length || a.cost - b.cost)
+    .map(route => ({ route, priority: route.join(' ') === preferred ? -100 : priority(route) }))
+    .sort((a, b) => a.route.length - b.route.length || a.priority - b.priority)
     .map(({ route }) => route);
 }
 
 function checkoutLengths(remaining) {
-  const shortest = shortestFinishByScore.get(remaining);
+  const shortest = checkoutOptions(remaining)[0]?.length;
   return shortest ? [1, 2, 3].slice(shortest - 1) : [];
 }
 
@@ -202,7 +181,7 @@ const dartAverage = (points, darts) => darts ? points * 3 / darts : null;
 function emptyDartTotals() {
   return {
     points: 0, darts: 0, firstNinePoints: 0, firstNineDarts: 0, visits: 0, busts: 0,
-    highScore: 0, checkouts: 0, checkoutPoints: 0, highestCheckout: 0, bestLeg: null,
+    highScore: 0, checkouts: 0, checkouts100: 0, checkoutPoints: 0, highestCheckout: 0, bestLeg: null,
     doubleAttempts: 0, missingDoubleAttempts: 0,
     scores100: 0, scores140: 0, scores26OrLess: 0, legsAgainstThrow: 0,
     bands: [0, 0, 0, 0, 0, 0, 0]
@@ -220,9 +199,11 @@ function summarizeDartTotals(totals) {
 
 function combineDartStats(parts) {
   const totals = emptyDartTotals();
-  const additive = Object.keys(totals).filter(key => !['highScore', 'highestCheckout', 'bestLeg', 'bands'].includes(key));
+  const additive = Object.keys(totals).filter(key => !['highScore', 'highestCheckout', 'bestLeg', 'bands', 'checkouts100'].includes(key));
   for (const part of parts.filter(Boolean)) {
     for (const key of additive) totals[key] += part[key] ?? 0;
+    const checkouts100 = part.checkouts100 ?? (part.highestCheckout < 100 ? 0 : null);
+    totals.checkouts100 = totals.checkouts100 == null || checkouts100 == null ? null : totals.checkouts100 + checkouts100;
     totals.highScore = Math.max(totals.highScore, part.highScore);
     totals.highestCheckout = Math.max(totals.highestCheckout, part.highestCheckout);
     if (part.bestLeg != null) totals.bestLeg = Math.min(totals.bestLeg ?? part.bestLeg, part.bestLeg);
@@ -254,6 +235,7 @@ function dartStats(legs, player) {
       }
       if (visit.checkout) {
         totals.checkouts++;
+        totals.checkouts100 += Number(visit.points >= 100);
         totals.checkoutPoints += visit.points;
         totals.highestCheckout = Math.max(totals.highestCheckout, visit.points);
       }

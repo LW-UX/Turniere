@@ -1,4 +1,4 @@
-function statisticsView({ element, section, widget, playerButton, participant, showProfile, table }) {
+function statisticsView({ element, section, widget, playerButton, participant, showProfile, table, matchStatisticsButton }) {
   const percent = value => value == null ? '—' : value.toLocaleString('de-DE', {
     style: 'percent', maximumFractionDigits: 1
   });
@@ -56,9 +56,14 @@ function statisticsView({ element, section, widget, playerButton, participant, s
       const [opponent, won, lost] = name === a ? [b, x, y] : [a, y, x];
       const played = isPlayed(match);
       const entry = element('article', undefined, 'player-profile-match');
+      const score = played ? matchStatisticsButton(event, match, won + ':' + lost, 'player-profile-match-score')
+        : element('span', '—', 'player-profile-match-score');
       entry.append(played ? formChip(won > lost ? 'S' : 'N') : element('span', 'vs.', 'hint'),
-        participant(event, opponent), element('span', matchLabel(match), 'player-profile-match-date'),
-        element('span', played ? won + ':' + lost : '—', 'player-profile-match-score'));
+        participant(event, opponent), element('span', matchLabel(match), 'player-profile-match-date'), score);
+      if (played) {
+        entry.classList.add('has-dart-statistics');
+        entry.onclick = e => { if (!e.target.closest('button')) score.click(); };
+      }
       list.append(entry);
     }
     return widget('Spielverlauf', list);
@@ -95,8 +100,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         ['Aufnahmen 100+', count(darts?.scores100)],
         ['Aufnahmen bis 26', count(darts?.scores26OrLess)],
         ['Punkte gesamt', count(darts?.points)],
-        ['First Nine Punkte', count(darts?.firstNinePoints)],
-        ['First Nine Darts', count(darts?.firstNineDarts)]
+        ['First Nine Punkte', count(darts?.firstNinePoints)]
       ], distribution),
       facts('Finishing', [
         ['Höchstes Checkout', count(darts?.highestCheckout || null)],

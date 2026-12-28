@@ -10,6 +10,32 @@ function predictionClosed(match) {
   return isPlayed(match) || !!(match.dart || match.closed);
 }
 
+function predictionSide(match, player) {
+  return (match.players ?? match.pairing.slice(0, 2)).indexOf(player);
+}
+
+function isOwnPrediction(scoring, match, player) {
+  return !!scoring?.automaticOwnMatches && predictionSide(match, player) >= 0;
+}
+
+function automaticPrediction(tips, side) {
+  const frequencies = new Map();
+  const legShare = ([a, b]) => 60 * a / (a + b);
+  let totalShare = 0;
+  for (const score of tips) {
+    const key = score.join(':');
+    const candidate = frequencies.get(key) ?? { score, votes: 0 };
+    candidate.votes++;
+    frequencies.set(key, candidate);
+    totalShare += legShare(score);
+  }
+  const distance = ({ score }) => Math.abs(legShare(score) * tips.length - totalShare);
+  const favorsPlayer = ({ score: [a, b] }) => Number((a > b) === (side === 0));
+  const margin = ({ score: [a, b] }) => Math.abs(a - b);
+  return [...frequencies.values()].sort((a, b) => b.votes - a.votes || distance(a) - distance(b)
+    || favorsPlayer(b) - favorsPlayer(a) || margin(a) - margin(b))[0]?.score;
+}
+
 function latestPredictionResult(matches) {
   const time = match => match.resultTimestamp ?? match.dart?.session.finishedAt ?? 0;
   return matches.filter(isPlayed).sort((a, b) => {
@@ -34,6 +60,14 @@ function onlinePredictionMatches(localMatches, remoteMatches, players) {
     const sameResult = match.legs && pairing.every((value, i) => value === scheduled?.pairing[i]);
     const resultTimestamp = (sameResult ? dart?.session.finishedAt : undefined) ?? 0;
     return [{ ...match, number, label: scheduled?.label, pairing, closed: match.closed || scheduled?.closed, dart, resultTimestamp }];
+  });
+}
+
+function testPredictionMatches(remoteMatches) {
+  const fixtures = new Map(remoteMatches.map(match => [match.id, match]));
+  return [...dartTestPairings].flatMap(([number, names]) => {
+    const match = fixtures.get(number);
+    return match ? [{ ...match, number, label: dartTestLabel(number), pairing: [...names, ...(match.legs ?? [])] }] : [];
   });
 }
 
@@ -71,10 +105,16 @@ function predictionView({ element, participant, showUpcoming, api }) {
     return cell;
   }
 
-  function tipCell(entry, points, own, scoring) {
+  function tipCell(entry, points, own, scoring, ownMatch, played) {
     const cell = element('td', undefined, 'prediction-table-cell');
     if (!entry) {
-      cell.setAttribute('aria-label', 'Kein Tipp');
+      const label = ownMatch ? (played ? 'Eigene Partie · keine Fremdtipps' : 'Eigene Partie · automatischer Tipp nach der Wertung') : 'Kein Tipp';
+      cell.setAttribute('aria-label', label);
+      if (ownMatch) {
+        cell.classList.add('is-own-match');
+        cell.textContent = played ? '–' : 'Auto';
+        cell.title = label;
+      }
       return cell;
     }
     const tip = entry.score;
@@ -86,12 +126,14 @@ function predictionView({ element, participant, showUpcoming, api }) {
       return cell;
     }
     const value = element('span', scoreText(tip), 'prediction-table-value');
+    const prefix = entry.automatic ? 'Automatischer Tipp · ' : '';
+    cell.classList.toggle('is-automatic', !!entry.automatic);
     cell.classList.toggle('is-zero', points === 0);
     cell.classList.toggle('is-exact', points === scoring?.exact);
     if (points !== null) {
       value.append(element('span', points, 'prediction-table-points'));
-      cell.setAttribute('aria-label', `${scoreText(tip)}, ${points} Punkte`);
-      cell.title = `${scoreText(tip)} · ${points} Punkte`;
+      cell.setAttribute('aria-label', `${prefix}${scoreText(tip)}, ${points} Punkte`);
+      cell.title = `${prefix}${scoreText(tip)} · ${points} Punkte`;
     } else {
       cell.title = 'Dein Tipp';
     }
@@ -109,13 +151,13 @@ function predictionView({ element, participant, showUpcoming, api }) {
     }
   }
 
-  function matrix(event, matches, current, players, activeId, readEntry) {
+  function matrix(event, matches, current, players, activeId, readEntry, label = 'Tippübersicht') {
     const wrap = element('div', undefined, 'prediction-table-wrap');
     wrap.tabIndex = 0;
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', 'Tippmatrix, horizontal scrollbar');
     const table = element('table', undefined, 'rt prediction-table');
-    table.setAttribute('aria-label', 'Tippübersicht');
+    table.setAttribute('aria-label', label);
     const head = table.createTHead().insertRow();
     head.className = 'prediction-table-matches';
     const account = headerCell(head, 'Name', 'prediction-table-account');
@@ -147,10 +189,15 @@ function predictionView({ element, participant, showUpcoming, api }) {
     total.title = 'Gesamtpunkte';
     total.setAttribute('aria-sort', 'descending');
     const body = table.createTBody();
+    const scoring = event.predictionScoring;
     const rows = players.map(player => {
-      const tips = matches.map(match => readEntry(player.id, match));
-      const points = tips.map((tip, index) => predictionPoints(event.predictionScoring, matches[index], tip?.score));
-      return { ...player, tips, points, total: points.reduce((sum, score) => sum + (score ?? 0), 0) };
+      const ownMatches = matches.map(match => isOwnPrediction(scoring, match, player.id));
+      const tips = matches.map((match, i) => {
+        const entry = readEntry(player.id, match);
+        return ownMatches[i] && !entry?.automatic ? null : entry;
+      });
+      const points = tips.map((tip, index) => predictionPoints(scoring, matches[index], tip?.score));
+      return { ...player, tips, ownMatches, points, total: points.reduce((sum, score) => sum + (score ?? 0), 0) };
     }).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'de', { numeric: true }));
 
     let rank = 0;
@@ -165,7 +212,7 @@ function predictionView({ element, participant, showUpcoming, api }) {
       accountInner.append(element('span', rank, 'prediction-table-rank rank-position'), participant(event, row.name));
       th.append(accountInner);
       tr.append(th);
-      row.tips.forEach((tip, i) => tr.append(tipCell(tip, row.points[i], own, event.predictionScoring)));
+      row.tips.forEach((tip, i) => tr.append(tipCell(tip, row.points[i], own, scoring, row.ownMatches[i], isPlayed(matches[i]))));
       tr.append(element('td', row.total, 'prediction-table-total'));
     });
 
@@ -268,13 +315,14 @@ function predictionView({ element, participant, showUpcoming, api }) {
       catch { result = { error: 'unavailable' }; }
       saving = false;
       if (result.saved) saved = score;
-      closed = ['closed', 'fixture_changed', 'signed_out'].includes(result.error);
+      closed = ['closed', 'fixture_changed', 'signed_out', 'own_match'].includes(result.error);
       update();
       if (!result.saved) {
         const messages = {
           closed: 'Die Tippabgabe für diese Partie ist geschlossen.',
           fixture_changed: 'Die Paarung hat sich geändert. Bitte lade die Seite neu.',
-          signed_out: 'Bitte melde dich erneut an.'
+          signed_out: 'Bitte melde dich erneut an.',
+          own_match: 'Für deine eigene Partie erhältst du automatisch einen Tipp.'
         };
         status.textContent = messages[result.error] ?? 'Tipp konnte nicht gespeichert werden.';
       }
@@ -300,15 +348,19 @@ function predictionView({ element, participant, showUpcoming, api }) {
     toolbar.append(label, notice);
     const list = element('div', undefined, 'prediction-entries');
     const eligible = matches.filter(match => !predictionClosed(match) && match.pairing.slice(0, 2).every(name => names.includes(name)));
+    const ownNotice = element('p', 'Für deine eigenen Partien erhältst du automatisch einen Tipp aus den Fremdtipps.', 'hint');
+    toolbar.append(ownNotice);
     if (matches.some(match => !isPlayed(match) && predictionClosed(match))) {
       toolbar.append(element('p', 'Für bereits gestartete Partien ist die Tippabgabe geschlossen.', 'hint'));
     }
 
     function renderEntries() {
       list.replaceChildren();
+      const open = eligible.filter(match => !isOwnPrediction(event.predictionScoring, match, activeName));
+      ownNotice.hidden = !activeName || open.length === eligible.length;
       if (!activeName) return;
-      if (!eligible.length) list.append(element('p', 'Gerade sind keine Partien tippbar.', 'hint'));
-      else list.append(...eligible.map(match => {
+      if (!open.length) list.append(element('p', 'Gerade sind keine Partien tippbar.', 'hint'));
+      else list.append(...open.map(match => {
         const key = tipKey(event, activeName, match);
         return entryCard(event, match, current, readTip(event, activeName, match), score => withDartStorageLock(event, () => {
           const latest = { ...event, dartSessions: readDartSessions(event) };
@@ -351,9 +403,25 @@ function predictionView({ element, participant, showUpcoming, api }) {
     if (!page.isConnected) return;
     const viewer = data.players.find(player => player.id === data.viewer);
     const matches = onlinePredictionMatches(localMatches, data.matches, data.players);
+    const tests = testPredictionMatches(data.matches);
     const current = matches.find(match => match.dart && !isPlayed(match)) ?? matches.find(match => !isPlayed(match) && !match.closed);
     const tips = new Map(data.tips.map(tip => [JSON.stringify([tip.player, tip.match]), tip]));
     const readEntry = (player, match) => tips.get(JSON.stringify([player, match.id]));
+    const testSection = element('section', undefined, 'widget-group');
+    testSection.append(element('h2', 'Testpartien'));
+
+    function entryList(eligible, focus) {
+      const list = element('div', undefined, 'prediction-entries');
+      for (const match of eligible) {
+        list.append(entryCard(event, match, focus, readEntry(data.viewer, match)?.score, async score => {
+          const result = await data.save(match, score);
+          if (result.error === 'signed_out') void refresh();
+          return result;
+        }));
+      }
+      return list;
+    }
+
     page.replaceChildren();
     if (viewer) {
       const session = element('a', 'Angemeldet als ' + viewer.name, 'hint');
@@ -363,6 +431,11 @@ function predictionView({ element, participant, showUpcoming, api }) {
       page.append(bar);
     }
     if (!entry) {
+      if (tests.length) {
+        testSection.append(matrix(event, tests, tests.find(match => !predictionClosed(match)), data.players,
+          data.viewer, readEntry, 'Tippübersicht der Testpartien'));
+        page.append(testSection);
+      }
       page.append(element('p', scoringLegend(event.predictionScoring), 'hint'),
         matrix(event, matches, current, data.players, data.viewer, readEntry));
       return;
@@ -373,22 +446,24 @@ function predictionView({ element, participant, showUpcoming, api }) {
       page.append(login);
       return;
     }
-    const eligible = matches.filter(match => !predictionClosed(match) && match.players.every(Boolean));
+    if (tests.length) {
+      const openTests = tests.filter(match => !predictionClosed(match) && match.players.every(Boolean));
+      testSection.append(openTests.length ? entryList(openTests, openTests[0])
+        : element('p', 'Die Tippabgabe für die Testpartien ist geschlossen.', 'hint'));
+      page.append(testSection);
+    }
+    const open = matches.filter(match => !predictionClosed(match) && match.players.every(Boolean));
+    const eligible = open.filter(match => !isOwnPrediction(event.predictionScoring, match, viewer.id));
+    if (eligible.length < open.length) {
+      page.append(element('p', 'Für deine eigenen Partien erhältst du automatisch einen Tipp aus den Fremdtipps.', 'hint'));
+    }
     if (!eligible.length) {
       const noPairings = matches.length > 0 && matches.every(match => match.players.every(player => !player));
-      const message = noPairings ? 'Die Tippabgabe öffnet, sobald die Paarungen feststehen.' : 'Gerade sind keine Partien tippbar.';
+      const message = noPairings ? 'Die reguläre Tippabgabe öffnet, sobald die Paarungen feststehen.' : 'Gerade sind keine regulären Partien tippbar.';
       page.append(element('p', message, 'hint'));
       return;
     }
-    const list = element('div', undefined, 'prediction-entries');
-    for (const match of eligible) {
-      list.append(entryCard(event, match, current, readEntry(data.viewer, match)?.score, async score => {
-        const result = await data.save(match, score);
-        if (result.error === 'signed_out') void refresh();
-        return result;
-      }));
-    }
-    page.append(list);
+    page.append(entryList(eligible, current));
   }
 
   function render(content, event, rounds, entry) {
@@ -410,6 +485,13 @@ function predictionView({ element, participant, showUpcoming, api }) {
       const copy = scoring ? scoringLegend(scoring) : 'Für diese Saison sind keine Tipps erfasst.';
       const players = names.map(name => ({ id: name, name }));
       page.append(element('p', copy, 'hint'), matrix(event, matches, current, players, activeName, (name, match) => {
+        if (isOwnPrediction(scoring, match, name)) {
+          if (!isPlayed(match)) return null;
+          const otherTips = names.filter(player => predictionSide(match, player) < 0)
+            .map(player => readTip(event, player, match)).filter(Boolean);
+          const score = automaticPrediction(otherTips, predictionSide(match, name));
+          return score ? { score, automatic: true } : null;
+        }
         const score = readTip(event, name, match);
         return score ? { score } : null;
       }));

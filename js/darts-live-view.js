@@ -21,7 +21,7 @@ function dartLiveView(panel) {
     const stand = shared ?? publishedDartScore(match.dart, now);
     const names = shared?.names ?? match.pairing.slice(0, 2);
     const label = shared
-      ? shared.group ? 'Gruppe ' + shared.group
+      ? shared.group === 'TEST' ? dartTestLabel(shared.id) : shared.group ? 'Gruppe ' + shared.group
         : { semifinal: 'Halbfinale', placement: 'Spiel um Platz ' + shared.placement, final: 'Finale' }[shared.round]
       : matchLabel(match);
     const signature = JSON.stringify([label, names, stand]);

@@ -43,7 +43,7 @@ const upcoming = {
   title: 'WM27',
   startPoints: 301,
   dartOut: 'double',
-  predictionScoring: { exact: 4, winner: 2 },
+  predictionScoring: { exact: 4, winner: 2, automaticOwnMatches: true },
   groups: [
     { code: 'A', placeholders: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4'] },
     { code: 'B', placeholders: ['Spieler 5', 'Spieler 6', 'Spieler 7', 'Spieler 8'] }
@@ -60,6 +60,31 @@ const upcoming = {
     { phase: 'final', title: 'Finale', winsNeeded: 3, pairing: ['Sieger HF 1', 'Sieger HF 2'] }
   ]
 };
+
+const dartTestPairings = new Map([[91, ['Nora', 'Kai']], [92, ['Mina', 'Tom']], [93, ['Lea', 'Ben']]]);
+const dartTestLabel = number => 'Testpartie ' + (number - 90);
+
+function applyDartFixture(event, match) {
+  const fixture = match.fixture;
+  match.pairing = match.pairing.map((name, i) => fixture.names[i] ?? name);
+  if (fixture.legs) match.pairing = [...match.pairing.slice(0, 2), ...fixture.legs];
+  match.closed = fixture.closed;
+  match.onlineLive = fixture.id === event.dartOnline.live?.id && !isPlayed(match);
+  if (fixture.run) {
+    const { id, ...run } = fixture.run;
+    const session = { ...run, runId: id, names: fixture.names, startPoints: event.startPoints, winsNeeded: match.winsNeeded };
+    match.dart = dartMatchFor(event, match, session) ?? undefined;
+  }
+  return match;
+}
+
+function dartTestMatches(event) {
+  return (event.dartOnline?.fixtures ?? []).filter(game => dartTestPairings.has(game.id)
+    && game.slots.every(slot => slot?.startsWith('TEST-'))).map(fixture => applyDartFixture(event, {
+    number: fixture.id, label: dartTestLabel(fixture.id), winsNeeded: fixture.winsNeeded,
+    pairing: fixture.names, fixture, test: true
+  }));
+}
 
 // Lokaler Plan für 2027. Die Supabase-Nummern der Gruppenphase sind noch gruppenweise vergeben.
 function scheduleFor(event) {
@@ -94,17 +119,8 @@ function scheduleFor(event) {
     if (result) match.pairing = [...match.pairing.slice(0, 2), ...result];
   }
   function applyDarts(match) {
-    const fixture = match.fixture;
-    if (fixture) {
-      match.pairing = match.pairing.map((name, i) => fixture.names[i] ?? name);
-      if (fixture.legs) match.pairing = [...match.pairing.slice(0, 2), ...fixture.legs];
-      match.closed = fixture.closed;
-      match.onlineLive = fixture.id === event.dartOnline.live?.id && !isPlayed(match);
-      if (fixture.run) {
-        const { id, ...run } = fixture.run;
-        const session = { ...run, runId: id, names: fixture.names, startPoints: event.startPoints, winsNeeded: match.winsNeeded };
-        match.dart = dartMatchFor(event, match, session) ?? undefined;
-      }
+    if (match.fixture) {
+      applyDartFixture(event, match);
       return;
     }
     if (!event.dartSessions || isPlayed(match)) return;

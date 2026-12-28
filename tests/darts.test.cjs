@@ -6,11 +6,11 @@ const { runInNewContext } = require('node:vm');
 const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(file =>
   readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
 const {
-  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, dartEvent,
+  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, combineDartStats, dartEvent,
   publishedDartScore, scheduleDartLiveScore,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
-  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, dartEvent,
+  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, combineDartStats, dartEvent,
   publishedDartScore, scheduleDartLiveScore,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 })`);
@@ -50,30 +50,10 @@ test('Checkout-Wege sind vollständig und enden auf Doppel oder Bull', () => {
   assert.deepEqual(bogeys, [159, 162, 163, 165, 166, 168, 169]);
   assert.equal(checkoutOptions(171).length, 0);
   assert.deepEqual(snapshot(checkoutOptions(170)[0]), ['T20', 'T20', 'D25']);
+  assert.deepEqual(snapshot(checkoutOptions(110, 2)[0]), ['T20', 'D25']);
+  assert.deepEqual(snapshot(checkoutOptions(79, 2)[0]), ['T13', 'D20']);
   assert.deepEqual(snapshot(checkoutLengths(50)), [1, 2, 3]);
   assert.deepEqual(snapshot(checkoutLengths(126)), [3]);
-});
-
-test('Checkout-Empfehlungen bevorzugen reguläre Doppel und berücksichtigen Single-Fehltreffer', () => {
-  const first = (score, dartsLeft) => snapshot(checkoutOptions(score, dartsLeft)[0]);
-  assert.deepEqual(first(68, 3), ['T20', 'D4']);
-  assert.deepEqual(first(82, 3), ['T14', 'D20']);
-  assert.deepEqual(first(64, 3), ['T16', 'D8']);
-  assert.deepEqual(first(48, 2), ['S16', 'D16']); // 64 nach S16
-  assert.deepEqual(first(107, 3), ['S18', 'T19', 'D16']);
-  assert.deepEqual(first(107, 2), ['T19', 'D25']);
-  assert.deepEqual(snapshot(checkoutLengths(107)), [2, 3]);
-});
-
-test('Fest bevorzugte Checkout-Wege stehen bei genügend Darts zuerst', () => {
-  assert.deepEqual(snapshot(checkoutOptions(50, 1)[0]), ['D25']);
-  for (const dartsLeft of [2, 3]) {
-    assert.deepEqual(snapshot(checkoutOptions(50, dartsLeft)[0]), ['D25']);
-    assert.deepEqual(snapshot(checkoutOptions(77, dartsLeft)[0]), ['T15', 'D16']);
-    assert.deepEqual(snapshot(checkoutOptions(79, dartsLeft)[0]), ['T13', 'D20']);
-    assert.deepEqual(snapshot(checkoutOptions(80, dartsLeft)[0]), ['T16', 'D16']);
-    assert.deepEqual(snapshot(checkoutOptions(110, dartsLeft)[0]), ['T20', 'D25']);
-  }
 });
 
 test('Überwerfen zählt null Punkte und drei Darts, früher Checkout nur die geworfenen Darts', () => {
@@ -128,6 +108,23 @@ test('Die Checkout-Quote zählt Fehlversuche, erhält explizite Nullen und bleib
   assert.equal(dartStats([afterUndo.leg], 0).checkoutRate, 0);
   assert.equal(dartStats(replay([visit(0), visits[1], visits[2]]).legs, 0).checkoutRate, null);
   assert.equal(replay([visits[0], visits[1], { ...visits[2], doubleAttempts: 0 }]), null);
+});
+
+test('Aufnahmen bis 26 und Checkouts ab 100 zählen die jeweiligen Grenzwerte mit', () => {
+  const { legs } = replayDarts(301, 1, { starter: 0, visits: [
+    visit(180), visit(140), visit(21), visit(26), finish(100, 2)
+  ] });
+  const winner = dartStats(legs, 0);
+  const opponent = dartStats(legs, 1);
+  assert.equal(winner.checkouts100, 1);
+  assert.equal(opponent.checkouts100, 0);
+  assert.equal(opponent.scores26OrLess, 1);
+  const { leg } = replayDarts(301, 1, { starter: 0, visits: [visit(0), visit(0), visit(26), visit(0), visit(27)] });
+  assert.equal(dartStats([leg], 0).scores26OrLess, 2);
+
+  assert.equal(combineDartStats([winner, winner]).checkouts100, 2);
+  assert.equal(combineDartStats([{ ...opponent, checkouts100: undefined }]).checkouts100, 0);
+  assert.equal(combineDartStats([{ ...winner, checkouts100: undefined }, winner]).checkouts100, null);
 });
 
 test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen je Partie', () => {

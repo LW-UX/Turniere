@@ -140,8 +140,10 @@ if (command === 'provision-dart-pins') {
         select count(*) from public.matches m
         join public.tournament_slots a on a.tournament_id = m.tournament_id and a.slot = m.slot_a
         join public.tournament_slots b on b.tournament_id = m.tournament_id and b.slot = m.slot_b
-        where m.tournament_id = 'dart-2027' and a.player_id is not null and b.player_id is not null
+        where m.tournament_id = 'dart-2027' and m.group_code is distinct from 'TEST'
+          and a.player_id is not null and b.player_id is not null
       ) as resolved_fixtures,
+        (select count(*) from public.matches where tournament_id = 'dart-2027' and group_code = 'TEST') as test_fixtures,
         coalesce(has_function_privilege('anon', to_regprocedure('public.dart_live_snapshot(text,text)'), 'EXECUTE'), false) as viewer_can_read_score,
         coalesce(has_table_privilege('anon', to_regclass('dart_predictions.live_runs'), 'SELECT'), false) as viewer_can_read_visits,
         exists (select 1 from information_schema.columns where table_schema = 'dart_predictions'

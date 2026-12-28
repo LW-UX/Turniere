@@ -106,6 +106,8 @@ table.rt.prediction-table th.prediction-table-match.is-focus { box-shadow: inset
 .prediction-table-cell.is-zero .prediction-table-value,
 .prediction-table-cell.is-zero .prediction-table-points,
 .prediction-table-cell.is-hidden { color: var(--muted); }
+table.rt.prediction-table .prediction-table-cell.is-own-match { color: var(--muted); font-size: var(--text-xs); }
+.prediction-table-cell.is-automatic .prediction-table-value { color: var(--accent2); }
 table.rt.prediction-table tbody tr.authenticated-player-highlight > * {
   background-color: color-mix(in srgb, var(--accent2) 20%, var(--bg));
 }

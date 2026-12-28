@@ -47,7 +47,7 @@
 .stat-bars span:last-child { color: var(--dim); }
 .stat-track {
   height: .4rem;
-  background: linear-gradient(to right, var(--accent2) var(--share), var(--surface2) var(--share));
+  background: linear-gradient(to right, var(--stat-track-color, var(--accent2)) var(--share), var(--surface2) var(--share));
   border-radius: var(--radius-full);
 }
 .mini-rank-list { list-style: none; padding: 0; margin: 0; }
