@@ -5,8 +5,8 @@ const { runInNewContext } = require('node:vm');
 
 const source = ['seasons', 'predictions'].map(file =>
   readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
-const { isLegScore, predictionPoints, upcoming, onlinePredictionMatches, scheduleFor, matchesInOrder } =
-  runInNewContext(source + '\n({ isLegScore, predictionPoints, upcoming, onlinePredictionMatches, scheduleFor, matchesInOrder })');
+const { isLegScore, predictionPoints, upcoming, onlinePredictionMatches, scheduleFor, matchesInOrder, latestPredictionResult } =
+  runInNewContext(source + '\n({ isLegScore, predictionPoints, upcoming, onlinePredictionMatches, scheduleFor, matchesInOrder, latestPredictionResult })');
 
 test('Leg-Tipps haben genau einen Sieger am Gewinnziel der Partie', () => {
   for (const [limit, count] of [[2, 4], [3, 6]]) {
@@ -48,4 +48,17 @@ test('Gemeinsame Tipps behalten beim Wechsel zur chronologischen Anzeige die Sup
   assert.deepEqual(Array.from(matches.slice(0, 4), match => [match.number, match.id]), [[1, 1], [2, 7], [3, 6], [4, 12]]);
   assert.deepEqual(Array.from(matches[1].pairing), ['Spieler A', 'Spieler B', 2, 1]);
   assert.equal(matches.at(-1).label, 'Finale');
+});
+
+test('Die Markierung folgt der letzten Bestätigung und sonst der Spielnummer', () => {
+  const matches = [
+    { number: 1, winsNeeded: 2, pairing: ['A', 'B', 2, 1] },
+    { number: 2, winsNeeded: 2, pairing: ['C', 'D', 0, 2] },
+    { number: 3, winsNeeded: 2, pairing: ['A', 'D'] }
+  ];
+  assert.equal(latestPredictionResult(matches)?.number, 2);
+  matches[0].dart = { session: { finishedAt: 2000 } };
+  matches[1].dart = { session: { finishedAt: 1000 } };
+  assert.equal(latestPredictionResult(matches)?.number, 1);
+  assert.equal(latestPredictionResult(matches.slice(2)), undefined);
 });

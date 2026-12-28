@@ -90,9 +90,15 @@
         <h2 id="dart-counter-title"></h2>
         <div class="dart-meta hint"></div>
       </div>
-      <form method="dialog"><button class="secondary-button modal-close-button" aria-label="Dartzähler schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></form>
+      <div class="dart-header-actions">
+        <button class="secondary-button modal-close-button dart-settings-control" type="button" aria-label="Einstellungen" title="Einstellungen" aria-expanded="false" aria-controls="dart-settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1.1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+        <form method="dialog"><button class="secondary-button modal-close-button" aria-label="Dartzähler schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></form>
+      </div>
     </header>
     <div class="dart-body"></div>
+    <section class="dart-body dart-settings" id="dart-settings" aria-labelledby="dart-settings-title" hidden></section>
     <p class="dart-feedback" role="status"></p>
   </dialog>
 </body>

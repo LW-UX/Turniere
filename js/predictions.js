@@ -10,6 +10,13 @@ function predictionClosed(match) {
   return isPlayed(match) || !!(match.dart || match.closed);
 }
 
+function latestPredictionResult(matches) {
+  const time = match => match.resultTimestamp ?? match.dart?.session.finishedAt ?? 0;
+  return matches.filter(isPlayed).sort((a, b) => {
+    return time(b) - time(a) || b.number - a.number;
+  })[0];
+}
+
 function onlinePredictionMatches(localMatches, remoteMatches, players) {
   // Supabase nummeriert die Gruppenblöcke A und B getrennt. Das Raster folgt dem Spielplan.
   const order = [1, 7, 6, 12, 2, 8, 5, 11, 3, 9, 4, 10, 13, 14, 15, 16, 17, 18];
@@ -21,9 +28,12 @@ function onlinePredictionMatches(localMatches, remoteMatches, players) {
     if (!match) return [];
     const number = index + 1;
     const scheduled = local.get(number);
-    const pairing = match.players.map((player, side) => names.get(player) ?? scheduled?.pairing[side] ?? 'Offen');
+    const teams = match.players.map((player, side) => names.get(player) ?? scheduled?.pairing[side] ?? 'Offen');
+    const pairing = [...teams, ...(match.legs ?? [])];
     const dart = scheduled?.dart;
-    return [{ ...match, number, label: scheduled?.label, pairing: [...pairing, ...(match.legs ?? [])], dart }];
+    const sameResult = match.legs && pairing.every((value, i) => value === scheduled?.pairing[i]);
+    const resultTimestamp = (sameResult ? dart?.session.finishedAt : undefined) ?? 0;
+    return [{ ...match, number, label: scheduled?.label, pairing, dart, resultTimestamp }];
   });
 }
 
@@ -110,6 +120,7 @@ function predictionView({ element, participant, showUpcoming }) {
     const head = table.createTHead().insertRow();
     head.className = 'prediction-table-matches';
     const account = headerCell(head, 'Name', 'prediction-table-account');
+    const latest = latestPredictionResult(matches);
     let focus;
     for (const match of matches) {
       const [a, b, x, y] = match.pairing;
@@ -125,13 +136,16 @@ function predictionView({ element, participant, showUpcoming }) {
       link.append(element('span', played ? `${x}:${y}` : match.dart ? 'Läuft' : match.closed ? 'Geschlossen' : '–',
         'prediction-table-result' + (played ? ' has-result' : '')));
       cell.append(link);
-      if (match === current) {
+      if (match === (latest ?? current)) {
         cell.classList.add('is-focus');
-        cell.setAttribute('aria-current', 'step');
+        if (match === latest) cell.title += ' · Letztes Ergebnis';
+        else cell.setAttribute('aria-current', 'step');
         focus = cell;
       }
     }
-    const total = headerCell(head, 'Gesamt', 'prediction-table-total');
+    const total = headerCell(head, 'Ω', 'prediction-table-total');
+    total.setAttribute('aria-label', 'Gesamtpunkte');
+    total.title = 'Gesamtpunkte';
     total.setAttribute('aria-sort', 'descending');
     const body = table.createTBody();
     const rows = players.map(player => {

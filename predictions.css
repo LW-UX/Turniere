@@ -57,6 +57,7 @@ table.rt.prediction-table .prediction-table-account {
   color: var(--text);
   font-weight: 700;
 }
+table.rt.prediction-table .prediction-table-total { padding-inline: 4px; }
 table.rt.prediction-table tbody .prediction-table-account {
   font-size: var(--text-sm);
   letter-spacing: 0;
@@ -86,17 +87,17 @@ table.rt.prediction-table .prediction-table-matches th { letter-spacing: .02em; 
   font-weight: 600;
   line-height: 1.2;
 }
-.prediction-table-result { margin-top: 8px; font-size: var(--text-xs); font-weight: 500; }
+.prediction-table-result { margin-top: 5px; font-size: var(--text-xs); font-weight: 500; }
 .prediction-table-result.has-result {
   color: var(--text);
   font-family: var(--font-heading);
   font-size: var(--text-base);
 }
-table.rt.prediction-table th.prediction-table-match { min-width: 4.65rem; vertical-align: top; }
+table.rt.prediction-table th.prediction-table-match { min-width: 3.75rem; vertical-align: top; }
+table.rt.prediction-table :is(th.prediction-table-match, td.prediction-table-cell) { padding-inline: 4px; }
 table.rt.prediction-table th.prediction-table-match.is-focus { box-shadow: inset 0 -2px 0 var(--accent); }
 .prediction-table-match.is-focus .prediction-table-match-number { color: var(--accent); }
-.prediction-table-cell { position: relative; min-width: 3.4em; }
-table.rt.prediction-table td.prediction-table-cell { padding-inline: 16px; }
+.prediction-table-cell { position: relative; }
 .prediction-table-value { position: relative; display: inline-block; color: var(--text); }
 .prediction-table-points {
   position: absolute;
@@ -187,8 +188,9 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
 
 @media (width <= 768px) {
   .sh:has(#prediction-view-toggle:not([hidden])) { flex-wrap: wrap; }
+  .prediction-login { width: 100%; }
+  .prediction-login button { justify-self: stretch; }
   table.rt.prediction-table th,
   table.rt.prediction-table td { padding: 7px 6px; }
-  table.rt.prediction-table td.prediction-table-cell { padding-inline: 12px; }
   .prediction-table-account-inner { gap: 6px; }
 }

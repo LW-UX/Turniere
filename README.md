@@ -30,9 +30,9 @@ Die Gruppennamen stehen in den Abschnittsüberschriften. Vorrundenkarten zeigen 
 
 ## Dartzähler
 
-Für 2027 öffnet „Dartzähler“ bei einer feststehenden Paarung die Anwurfauswahl. „Go · Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. „Weiterzählen“ öffnet den im Browser gespeicherten Stand erneut.
+Für 2027 öffnet „Dartzähler“ bei einer feststehenden Paarung die Anwurfauswahl. „Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. „Weiterzählen“ öffnet den im Browser gespeicherten Stand erneut.
 
-In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach „OK“ wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. „Partie zurücksetzen“ löscht nach Bestätigung alle Aufnahmen der laufenden Partie. Die Tippabgabe bleibt dabei geschlossen.
+Über das Zahnrad oben im Zähler lässt sich unter „Eingabemodus“ zwischen „Aufnahmesumme“ und „Einzeldart“ wechseln. Der Browser merkt sich die Auswahl. In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach „OK“ wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. Unter „Einstellungen“ lässt sich der Anwurf vor der ersten Aufnahme ändern. „Partie zurücksetzen“ löscht nach Bestätigung alle Aufnahmen der laufenden Partie. Die Tippabgabe bleibt dabei geschlossen.
 
 Die Checkout-Anzeige berechnet gültige Double-Out-Wege ab 170 und zeigt die bevorzugte Route mit bis zu zwei Alternativen. Bei Einzeldarts berücksichtigt sie die bereits geworfenen Darts. Die Rangfolge bevorzugt kurze Wege und gängige Doppel. Die sieben Restwerte 169, 168, 166, 165, 163, 162 und 159 sind in einer Aufnahme nicht checkbar. Die Regeln und Vergleichswege sind mit [DRA-Regeln, Abschnitt 6.3](https://australiandartsassociation.com.au/wp-content/uploads/2025/01/DRA-Rules-Final-Apr-1-2024.pdf#page=14), [DartNow](https://dartnow.app/checkout-chart) und [Dartcoach](https://www.dartcoach.de/download/dartcoach-checkout-tabelle.pdf#page=1) abgeglichen.
 
@@ -58,7 +58,7 @@ Die Berechnungen in `js/statistics.js` nutzen Spielpläne, Legergebnisse und bes
 
 ## Tippspiel
 
-Ein Menüpunkt öffnet die Tippübersicht und die Tippabgabe. Die Matrix übernimmt das OG-Raster der PadelLiga mit festen Namen und Gesamtpunkten. Die Partien stehen in Spielreihenfolge von links nach rechts. Beim Öffnen rückt die erste offene Partie ins sichtbare Raster. Sobald ein Ergebnis vorliegt, erscheinen die Leg-Tipps mit Einzelwertung. Bis dahin bleibt der eigene Tipp sichtbar und abgegebene Tipps anderer Teilnehmer erscheinen als Strich. Die Summe bestimmt die Rangfolge, bei Gleichstand teilen sich die Teilnehmer den Rang.
+Ein Menüpunkt öffnet die Tippübersicht und die Tippabgabe. Die Matrix übernimmt das OG-Raster der PadelLiga mit festen Namen und der schmalen Gesamtspalte „Ω“. Die Partien stehen in Spielreihenfolge von links nach rechts. Beim Öffnen ist die zuletzt bestätigte Partie markiert und sichtbar. Ohne Ergebnis rückt die aktuelle Partie ins sichtbare Raster. Sobald ein Ergebnis vorliegt, erscheinen die Leg-Tipps mit Einzelwertung. Bis dahin bleibt der eigene Tipp sichtbar und abgegebene Tipps anderer Teilnehmer erscheinen als Strich. Die Summe bestimmt die Rangfolge, bei Gleichstand teilen sich die Teilnehmer den Rang.
 
 Pro Seite der Paarung stellt ein Plus/Minus-Zähler die getippten Legs ein. Ein gültiger Tipp erreicht auf genau einer Seite das Gewinnziel. Offene Partien mit feststehender Paarung sind tippbar, einschließlich der eigenen Partien. In der archivierten Saison 2026 sind keine Tipps erfasst.
 
