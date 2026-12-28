@@ -35,8 +35,17 @@ function tournamentStats(event) {
       }
     }
     const rank = order ? i + 1 : null;
+    const dartLegs = games.flatMap(match => {
+      const side = match.pairing.slice(0, 2).indexOf(row.name);
+      if (side < 0 || !match.dart) return [];
+      return match.dart.state.legs.map(leg => ({
+        ...leg, winner: Number(leg.winner === side),
+        visits: leg.visits.map(visit => ({ ...visit, player: Number(visit.player === side) }))
+      }));
+    });
     return {
       ...row, rank,
+      ...(dartLegs.length ? { darts: dartStats(dartLegs, 1) } : {}),
       semifinal: semifinalists.has(row.name),
       form: form.slice(-5), longest, shutouts, close, closeWins,
       ...rates(row, close, closeWins)

@@ -3,14 +3,19 @@
   const toggle = picker.querySelector('[data-season-toggle]');
   const menu = picker.querySelector('#season-menu');
   const seasons = [upcoming, archive];
-  let selected = archive;
+  const initialPage = location.hash.split('/')[0];
+  const liveOnLoad = matchesInOrder(scheduleFor(dartEvent(upcoming))).some(match => match.dart && !isPlayed(match));
+  let selected = liveOnLoad || ['#tipptabelle', '#tippen'].includes(initialPage) ? upcoming : archive;
   const statsToggle = document.querySelector('#statistics-mode-toggle');
+  const predictionToggle = document.querySelector('#prediction-view-toggle');
   let statisticsMode = 'season';
   const nav = [...document.querySelectorAll('.site-nav a')];
   const content = document.querySelector('#content');
-  const dialog = document.querySelector('dialog');
+  const dialog = document.querySelector('.player-profile-dialog');
   const profile = document.querySelector('#profile');
   const statistics = statisticsView({ element, section, widget, playerButton, participant, showProfile, table });
+  const predictions = predictionView({ element, participant, showUpcoming: () => selectSeason(upcoming) });
+  const darts = dartsView({ element, onChange: () => render(false) });
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -40,11 +45,26 @@
     return participantKnown(event, name) ? playerButton(event, name) : element('span', name);
   }
 
+  function dartAction(event, match, prominent = false) {
+    const played = isPlayed(match);
+    if (!match.dart && (played || event.dartMatchRunning || event.dartOut !== 'double' || event.dartStorageUnavailable
+      || !match.pairing.slice(0, 2).every(name => participantKnown(event, name)))) return null;
+    const label = played ? 'Wurfstatistik' : match.dart ? 'Weiterzählen' : 'Dartzähler';
+    const control = element('button', label, 'secondary-button dart-match-action' + (prominent && !played ? ' dart-primary' : ''));
+    control.type = 'button';
+    control.dataset.dartMatch = match.number;
+    control.setAttribute('aria-haspopup', 'dialog');
+    control.setAttribute('aria-label', label + ' · ' + matchLabel(match));
+    control.onclick = () => darts.open(event, match);
+    return control;
+  }
+
   function duel(event, match, current, vertical = false) {
     const played = isPlayed(match);
     const card = element('article', undefined, 'match-card ' + (vertical ? 'tree-card' : 'mc'));
     card.classList.toggle('is-played', played);
     card.classList.toggle('is-current', match === current);
+    card.classList.toggle('is-live', !!match.dart && !played);
     if (match === current) card.setAttribute('aria-current', 'step');
     card.append(element('div', matchLabel(match), 'match-meta'));
     const [a, b, x, y] = match.pairing;
@@ -60,6 +80,8 @@
         card.append(played ? element('strong', x + ':' + y, 'mc-score score') : element('small', 'vs.', 'mc-score hint'));
       }
     }
+    const action = dartAction(event, match);
+    if (action) card.append(action);
     return card;
   }
 
@@ -203,6 +225,10 @@
       name.append(participant(event, winner));
       center.className = 'champion';
       center.append(trophy(), name);
+      if (event.championPhoto) {
+        banner.classList.add('arena--champion-photo');
+        banner.style.setProperty('--champion-photo', `url("${event.championPhoto}")`);
+      }
       ribbon.textContent = 'Weltmeister  /  ' + event.title.replace('Saison ', '');
       caption.append('Finale  ·  ' + Math.max(x, y) + ':' + Math.min(x, y) + ' gegen ', participant(event, loser));
       return banner;
@@ -242,6 +268,12 @@
     caption.textContent = round.phase === 'placement'
       ? 'Wer zwei Legs gewinnt, holt ' + match.label.replace('Spiel um ', '') + '.'
       : captions[round.phase];
+    if (match.dart) {
+      caption.textContent = match.dart.state.finished ? 'Ergebnis bestätigen' : 'Legs ' + match.dart.state.score.join(':');
+    }
+    const action = dartAction(event, match, true);
+    if (action) caption.append(action);
+    if (event.dartStorageUnavailable) caption.append(element('p', 'Der Dartzähler-Speicher ist in diesem Browser nicht verfügbar.', 'hint'));
     return banner;
   }
 
@@ -294,6 +326,7 @@
   function renderSchedule(event, rounds) {
     const slots = matchWindow(rounds);
     const active = slots.find(slot => slot.current);
+    if (active?.match.dart) event = { ...event, dartMatchRunning: true };
     const groups = rounds.filter(round => round.phase === 'group')
       .map(round => groupSection(event, round, active?.match));
     const finals = finalSection(event, rounds, active?.match);
@@ -325,16 +358,20 @@
     if (open) menu.querySelector('.active').focus({ preventScroll: true });
   }
 
+  function selectSeason(season) {
+    if (season === selected) return;
+    selected = season;
+    statisticsMode = 'season';
+    render();
+  }
+
   const options = seasons.map(season => {
     const option = document.querySelector('#season-option').content.firstElementChild.cloneNode(true);
     option.querySelector('.season-option-label').textContent = season.title;
     option.addEventListener('click', () => {
       setMenuOpen(false);
       toggle.focus({ preventScroll: true });
-      if (season === selected) return;
-      selected = season;
-      statisticsMode = 'season';
-      render();
+      selectSeason(season);
     });
     menu.append(option);
     return option;
@@ -373,7 +410,7 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
-    content.replaceChildren(statistics.page(selected, seasons, statisticsMode));
+    content.replaceChildren(statistics.page(dartEvent(selected), seasons.map(dartEvent), statisticsMode));
   }
 
   statsToggle.addEventListener('click', event => {
@@ -381,6 +418,11 @@
     if (!mode || mode === statisticsMode) return;
     statisticsMode = mode;
     renderStatistics();
+  });
+
+  predictionToggle.addEventListener('click', event => {
+    const view = event.target.closest('button')?.dataset.predictionView;
+    if (view) location.hash = view;
   });
 
   function renderHeader(event, current, rounds) {
@@ -396,7 +438,7 @@
     document.querySelector('.page-title').textContent = title;
     const matches = matchesInOrder(rounds);
     const played = matches.filter(isPlayed).length;
-    const next = matches.find(match => !isPlayed(match));
+    const next = matchWindow(rounds).find(slot => slot.current)?.match;
     const phase = rounds.find(round => round.matches.includes(next))?.phase;
     const phases = { group: 'Vorrunde', semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
     const schedule = current.hash === '#partien';
@@ -404,14 +446,16 @@
     const progress = document.querySelector('.sh .sh-meta');
     progress.textContent = played + ' von ' + matches.length + ' Partien';
     progress.hidden = !schedule;
-    statsToggle.hidden = schedule;
+    statsToggle.hidden = current.hash !== '#statistik';
+    predictionToggle.hidden = current.hash !== '#tipptabelle';
     document.title = title + ' · Kapuziner-Dart-WM · ' + event.title;
   }
 
-  function render() {
-    const event = selected;
+  function render(scroll = true) {
+    const event = dartEvent(selected);
     const page = location.hash.split('/')[0];
-    const current = nav.find(a => a.hash === page) || nav[0];
+    const section = page === '#tippen' ? '#tipptabelle' : page;
+    const current = nav.find(a => a.hash === section) || nav[0];
     for (const a of nav) {
       a.classList.toggle('active', a === current);
       if (a === current) a.setAttribute('aria-current', 'page');
@@ -424,10 +468,22 @@
     const rounds = displayRounds(event);
     renderHeader(event, current, rounds);
     if (current.hash === '#statistik') renderStatistics();
-    else renderSchedule(event, rounds);
-    window.scrollTo(0, 0);
+    else if (current.hash === '#tipptabelle') {
+      const entry = page === '#tippen';
+      for (const button of predictionToggle.querySelectorAll('button')) {
+        const active = button.dataset.predictionView === page;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      }
+      predictions.render(content, event, rounds, entry);
+    } else renderSchedule(event, rounds);
+    if (scroll) window.scrollTo(0, 0);
   }
 
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', () => render());
+  window.addEventListener('storage', e => {
+    const tipsVisible = !predictionToggle.hidden;
+    if (e.key === dartStorageKey(selected) || e.key === null || (tipsVisible && e.key === predictionSessionKey(selected.id))) render(false);
+  });
   render();
 })();

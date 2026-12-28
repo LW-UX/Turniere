@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-import { readFile } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const projectRef = 'xorbetoycdlxmilyqqvj';
 const command = process.argv[2] || 'check';
-const write = command === 'apply-migration';
+const write = ['apply-migration', 'provision-dart-pins'].includes(command);
 const resource = `https://mcp.supabase.com/mcp?project_ref=${projectRef}&read_only=${!write}&features=database,development`;
 const tokenFile = join(homedir(), '.config', 'turniere', 'supabase-access-token');
 
-if (!['apply-migration', 'verify-import', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Lesebefehl.');
+if (!write && !['verify-import', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Befehl.');
 
 let accessToken;
 try {
@@ -48,7 +48,10 @@ async function rpc(method, params, notification = false) {
   const body = await response.text();
   const dataLine = body.split(/\r?\n/).find((line) => line.startsWith('data:'));
   const message = JSON.parse(dataLine ? dataLine.slice(5).trim() : body);
-  if (message.error) fail(message.error.message || 'Supabase-MCP-Fehler.');
+  if (message.error) {
+    fail(command === 'provision-dart-pins' ? 'Supabase konnte die Codes nicht hinterlegen.'
+      : message.error.message || 'Supabase-MCP-Fehler.');
+  }
   return message.result;
 }
 
@@ -78,7 +81,49 @@ await rpc('initialize', {
 });
 await rpc('notifications/initialized', undefined, true);
 
-if (write) {
+if (command === 'provision-dart-pins') {
+  if (process.argv[3] !== '--approved') fail('Nach Freigabe der Spieler-Zuordnung --approved angeben.');
+  const file = join(homedir(), '.config', 'turniere', 'dart-2027-pins.json');
+  let codes;
+  try {
+    const handle = await open(file, 'r');
+    try {
+      const info = await handle.stat();
+      if (!info.isFile() || (info.mode & 0o077) !== 0 || info.uid !== process.getuid()) {
+        fail('Die lokale PIN-Datei muss privat sein und dem aktuellen Benutzer gehören.');
+      }
+      codes = JSON.parse(await handle.readFile('utf8'));
+    } finally { await handle.close(); }
+  } catch { fail('Die lokale PIN-Datei konnte nicht gelesen werden.'); }
+  if (!Array.isArray(codes) || !codes.length || new Set(codes.map(row => row?.player)).size !== codes.length
+    || !codes.every(row => typeof row?.player === 'string' && !/[^a-z0-9_-]/.test(row.player) && row.player.length > 0
+      && typeof row.pin === 'string' && row.pin.length === 4 && !/[^0-9]/.test(row.pin))) {
+    fail('Die PIN-Datei enthält ungültige Zuordnungen.');
+  }
+  const entries = codes.map(({ player, pin }) => `('${player}', '${pin}')`).join(', ');
+  const query = `do $$
+    declare entry record; existing_hash text;
+    begin
+      lock table dart_predictions.accounts in share row exclusive mode;
+      for entry in select * from (values ${entries}) as codes(player, pin) loop
+        if not exists (select 1 from dart_predictions.roster where tournament_id = 'dart-2027' and player_id = entry.player and active) then
+          raise exception 'Teilnehmer nicht in dieser Saison';
+        end if;
+        select pin_hash into existing_hash from dart_predictions.accounts
+          where tournament_id = 'dart-2027' and player_id = entry.player;
+        if not found then
+          perform dart_predictions.set_pin('dart-2027', entry.player, entry.pin);
+        elsif extensions.crypt(entry.pin, existing_hash) <> existing_hash then
+          raise exception 'Teilnehmer hat bereits einen anderen Code';
+        end if;
+      end loop;
+    end $$;`;
+  try {
+    const result = await rpc('tools/call', { name: 'execute_sql', arguments: { query } });
+    if (result.isError) fail('Die Codes konnten nicht zugeordnet werden.');
+  } catch { fail('Die Verbindung beim Hinterlegen der Codes ist fehlgeschlagen.'); }
+  console.log(`${codes.length} Spieler-Codes für 2027 hinterlegt.`);
+} else if (command === 'apply-migration') {
   const filename = process.argv[3] || '';
   if (!/^\d{14}_[a-z][a-z0-9_]*\.sql$/.test(filename) || process.argv[4] !== '--approved') {
     fail('Nach Nutzerfreigabe den Migrationsdateinamen und --approved angeben.');

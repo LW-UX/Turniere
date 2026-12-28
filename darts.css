@@ -1,0 +1,144 @@
+.dart-counter {
+  --dialog-width: 640px;
+  --player-profile-shell-padding: clamp(.85rem, 3vw, 1.4rem);
+  border: 1px solid var(--border);
+}
+.dart-counter .player-profile-hero {
+  padding-block: .85rem;
+  background: var(--surface);
+}
+.dart-meta { margin-top: .15rem; }
+.dart-body { display: grid; gap: .75rem; padding: 1rem var(--player-profile-shell-padding); }
+.dart-body h3 { margin: 0; }
+.dart-feedback {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: .5rem var(--player-profile-shell-padding);
+  background: var(--surface);
+  color: var(--accent);
+}
+.dart-feedback:empty { display: none; }
+.dart-body button:disabled { opacity: .48; cursor: default; }
+.dart-body button { touch-action: manipulation; }
+.dart-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.dart-toggle { max-width: 100%; justify-self: start; flex-wrap: wrap; }
+.dart-toggle button { min-height: 36px; border: 0; }
+.dart-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dart-body .secondary-button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.dart-primary.secondary-button { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.dart-primary.secondary-button:hover, .dart-primary.secondary-button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 83%, var(--text));
+  color: var(--bg);
+}
+.dart-danger.secondary-button { border-color: var(--negativ); color: var(--negativ); }
+
+.dart-boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+.dart-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .12rem;
+  min-width: 0;
+  padding: clamp(.48rem, 2vw, .9rem);
+  border: 1px solid var(--border);
+  border-radius: var(--container-radius-sm);
+  background: var(--surface);
+}
+.dart-board-active { border-color: var(--accent); background: var(--menu-selection-bg); }
+.dart-board-active .dart-rest { color: var(--accent); }
+.dart-board .dart-player {
+  font: 600 clamp(.9rem, 3vw, 1.1rem)/1.2 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.dart-turn {
+  display: block;
+  min-height: 1.15em;
+  margin-top: .2rem;
+  color: var(--accent);
+  font-size: .73rem;
+  white-space: pre;
+}
+.dart-rest { font: 400 clamp(3.2rem, 11vw, 5.3rem)/.95 var(--font-heading); }
+.dart-last { min-height: 1.2em; color: var(--dim); font-size: .78rem; }
+.dart-board-stat { font: 400 clamp(.63rem, 2.45vw, .85rem)/1.35 var(--font-mono); }
+.dart-leg-score, .dart-final-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  border-block: 1px solid var(--border);
+  padding: .18rem .45rem;
+  text-align: center;
+}
+.dart-leg-score span { font-size: .71rem; letter-spacing: .08em; color: var(--dim); }
+.dart-leg-score strong, .dart-final-score strong {
+  font: 400 1.8rem/1.1 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+.dart-final-score { padding-block: .7rem; }
+.dart-final-score strong { font-size: 3rem; color: var(--accent); }
+.dart-final-score span { overflow-wrap: anywhere; }
+
+.dart-input-area { display: grid; gap: .55rem; }
+.dart-input-display, .dart-finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem .65rem;
+  padding: .35rem .65rem;
+  border-radius: var(--container-radius-sm);
+  background: var(--surface);
+}
+.dart-input-display { min-height: 2.4rem; justify-content: space-between; }
+.dart-input-display output, .dart-finish strong { font: 500 1.12rem/1.1 var(--font-mono); }
+.dart-finish { border-inline-start: 2px solid var(--accent); font-size: .83rem; }
+.dart-finish-alternatives { color: var(--dim); font: 400 .72rem/1.35 var(--font-mono); }
+.dart-keys, .dart-presets, .dart-extra-keys { display: grid; gap: .35rem; }
+.dart-keys-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dart-keys-fields, .dart-extra-keys { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dart-presets { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.dart-keys button, .dart-presets button, .dart-extra-keys button {
+  min-width: 0;
+  border-radius: var(--container-radius-sm);
+  padding: .35rem .1rem;
+  font-variant-numeric: tabular-nums;
+}
+.dart-keys button { min-height: 48px; font-size: 1.16rem; }
+.dart-keys button[data-dart-key="clear"], .dart-keys button[data-dart-key="submit"] { font-size: .9rem; }
+.dart-keys-fields button, .dart-extra-keys button { min-height: 44px; }
+.dart-presets button { min-height: 36px; background: var(--surface2); }
+.dart-confirmation { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.dart-confirmation h3, .dart-confirmation p { width: 100%; }
+.dart-confirmation p { margin-block: 0 .4rem; }
+.dart-reset { justify-self: end; }
+
+.dart-body .dart-summary-table { table-layout: fixed; }
+.dart-summary-table th:first-child { width: 47%; }
+.dart-body .dart-summary-table th, .dart-body .dart-summary-table td {
+  padding: .4rem .3rem;
+  overflow-wrap: anywhere;
+}
+.dart-summary-table :is(th, td):not(:first-child) { text-align: right; }
+.dart-summary-table tbody th { color: var(--dim); font-weight: 400; text-align: left; }
+.dart-leg-history { border-block-start: 1px solid var(--border); padding-block-start: .55rem; }
+.dart-leg-history summary { cursor: var(--cursor-pointer); font-weight: 600; }
+.dart-leg-history ol { padding-inline-start: 1.3rem; color: var(--dim); font-size: .86rem; }
+.dart-leg-history li + li { margin-top: .3rem; }
+
+.dart-match-action.secondary-button { min-height: 32px; padding: .22rem .55rem; font-size: .75rem; }
+.match-card .dart-match-action { grid-column: 1 / -1; justify-self: end; }
+.match-card.is-current:has(.dart-match-action)::after { content: none; }
+.match-card.is-live { border-color: var(--accent); }
+.arena-caption .dart-match-action { display: table; margin: .55rem auto 0; }
+@media (max-width: 600px) {
+  .dialog.dart-counter { width: 100%; max-height: 100dvh; margin-block: auto 0; border-radius: var(--container-radius-base) var(--container-radius-base) 0 0; }
+  .dart-body { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .dart-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dart-toggle button { padding-inline: .5rem; }
+}

@@ -1,6 +1,8 @@
 // Reihenfolge und Ergebnisse laut Spielzettel. Die beiden Rangfolgen sind getrennt festgehalten.
 const archive = {
+  id: 'dart-2026',
   title: 'Saison 2026',
+  championPhoto: 'branding/siegerfoto-2026.jpg',
   preliminaryOrder: ['Ele', 'Jona', 'Nick', 'Niggl', 'Jonas', 'Sarhani', 'Felix'],
   finalOrder: ['Niggl', 'Nick', 'Ele', 'Jona', 'Jonas', 'Sarhani', 'Felix'],
   rounds: [
@@ -37,8 +39,11 @@ const archive = {
 };
 
 const upcoming = {
+  id: 'dart-2027',
   title: 'Saison 2027',
   startPoints: 301,
+  dartOut: 'double',
+  predictionScoring: { exact: 4, winner: 2 },
   groups: [
     { code: 'A', placeholders: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4'] },
     { code: 'B', placeholders: ['Spieler 5', 'Spieler 6', 'Spieler 7', 'Spieler 8'] }
@@ -85,7 +90,15 @@ function scheduleFor(event) {
     const result = event.results?.[match.number];
     if (result) match.pairing = [...match.pairing.slice(0, 2), ...result];
   }
-  resolvePlayoffs(rounds);
+  function applyDarts(match) {
+    if (!event.dartSessions || isPlayed(match)) return;
+    const dart = dartMatchFor(event, match);
+    if (!dart) return;
+    match.dart = dart;
+    if (dart.session.finishedAt) match.pairing = [...match.pairing.slice(0, 2), ...dart.state.score];
+  }
+  rounds.filter(round => round.phase === 'group').flatMap(round => round.matches).forEach(applyDarts);
+  resolvePlayoffs(rounds, applyDarts);
   return rounds;
 }
 
@@ -95,7 +108,7 @@ function resultOrder(match) {
 }
 
 // Nur eindeutige Plätze besetzen. Ein geteilter Rang ist kein Losentscheid.
-function resolvePlayoffs(rounds) {
+function resolvePlayoffs(rounds, applyDarts) {
   const slots = new Map();
   for (const group of rounds.filter(round => round.phase === 'group')) {
     if (!group.matches.every(isPlayed)) continue;
@@ -112,6 +125,7 @@ function resolvePlayoffs(rounds) {
     round.matches.forEach((match, index) => {
       const [a, b, ...score] = match.pairing;
       match.pairing = [slots.get(a) ?? a, slots.get(b) ?? b, ...score];
+      applyDarts(match);
       if (round.phase === 'semifinal' && isPlayed(match)) {
         const [winner, loser] = resultOrder(match);
         slots.set('Sieger HF ' + (index + 1), winner);
@@ -131,9 +145,13 @@ function finalOrderFor(event, rounds) {
   if (order.length === names.length && names.every(name => order.includes(name))) return order;
 }
 
-function isPlayed({ winsNeeded, pairing: [, , a, b] }) {
+function isLegScore(winsNeeded, a, b) {
   return Number.isInteger(a) && Number.isInteger(b) && Math.min(a, b) >= 0
     && Math.max(a, b) === winsNeeded && a !== b;
+}
+
+function isPlayed({ winsNeeded, pairing: [, , a, b] }) {
+  return isLegScore(winsNeeded, a, b);
 }
 
 // Erst den Fortschritt über alle Gruppen bestimmen, danach für einzelne Ansichten filtern.
@@ -158,9 +176,13 @@ function matchesInOrder(rounds) {
 function matchWindow(rounds) {
   const games = matchesInOrder(rounds);
   const last = games.filter(isPlayed).at(-1);
-  const open = games.filter(match => !isPlayed(match)).slice(0, 3);
+  const live = games.find(match => match.dart && !isPlayed(match));
+  const open = games.filter(match => !isPlayed(match) && match !== live);
+  if (live) open.unshift(live);
   const titles = [last ? 'Jetzt dran' : 'Zum Auftakt', 'Als Nächstes', 'Danach'];
-  const slots = open.map((match, index) => ({ title: titles[index], match, current: index === 0 }));
+  const slots = open.slice(0, 3).map((match, index) => ({
+    title: match === live ? 'Läuft' : titles[index], match, current: index === 0
+  }));
   if (last) slots.unshift({ title: 'Zuletzt', match: last, current: false });
   return slots;
 }

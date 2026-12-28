@@ -10,17 +10,17 @@ Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.cs
 
 ## Umfang
 
-Das Repository Turniere ist unabhängig von der PadelLiga. Die Kapuziner-Dart-WM hat keine persönlichen Konten, Platzbuchungen, Artikel, Tippspiele oder zusätzlichen Spiele. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
+Das Repository Turniere ist unabhängig von der PadelLiga. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
-Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Website öffnet direkt den Spielplan. Die Navigation enthält Spielplan und Statistik. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Website öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik und Tippspiel. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
-Die lokale Seite verwendet `js/seasons.js`. Die abgeschlossene Ausgabe öffnet sich zuerst. Die geplante Ausgabe zeigt den vorläufigen Modus, bis die Teilnehmer und Gruppen feststehen.
+Die lokale Seite verwendet `js/seasons.js`. Auf dem Spielplan und in der Statistik öffnet sich zuerst die abgeschlossene Ausgabe. Bei einer laufenden Partie oder einem direkten Link zur Tippübersicht oder Tippabgabe öffnet sich die geplante Ausgabe. Sie zeigt den vorläufigen Modus mit Beispielgruppen.
 
 ## Spielplan
 
-Das Banner zeigt die erste offene Partie in Nummernfolge. „Zum Auftakt“ und „Jetzt dran“ bezeichnen den geplanten Einsatz. Darunter stehen das letzte Ergebnis und bis zu zwei folgende Partien. Mobil stehen die Gegner im Banner untereinander. Nach Turnierende zeigt das Banner den Weltmeister mit Pokal und Finalergebnis.
+Das Banner zeigt die erste offene Partie in Nummernfolge. „Zum Auftakt“ und „Jetzt dran“ bezeichnen den geplanten Einsatz. Darunter stehen das letzte Ergebnis und bis zu zwei folgende Partien. Mobil stehen die Gegner im Banner untereinander. Nach Turnierende zeigt das Banner den Weltmeister mit Pokal und Finalergebnis. Für 2026 liegt das Siegerfoto als Hintergrund im Weltmeister-Banner. Das Bild ist über `championPhoto` der jeweiligen Saison zugeordnet.
 
 Jede Vorrundengruppe bildet einen Abschnitt mit den Spielen links und der sortierbaren Tabelle rechts. Die Markierung der Halbfinalplätze erscheint in der Grundsortierung, sobald die Plätze an der Grenze eindeutig sind. Bis einschließlich 768 Pixel Breite folgt die Tabelle direkt unter den Spielen ihrer Gruppe.
 
@@ -28,13 +28,25 @@ Nach der letzten Vorrundenpartie rückt die Finalrunde vor die Gruppen. Der Turn
 
 Die Gruppennamen stehen in den Abschnittsüberschriften. Vorrundenkarten zeigen als Bezeichnung nur die laufende Partienummer. Offene Paarungen haben ein kleines „vs.“, gespielte Partien das groß gesetzte Ergebnis. In den weiteren Runden ersetzt die Spielbezeichnung die sichtbare Nummer, etwa „Halbfinale 1“, „Spiel um Platz 3“ oder „Finale“.
 
+## Dartzähler
+
+Für 2027 öffnet „Dartzähler“ bei einer feststehenden Paarung die Anwurfauswahl. „Go · Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. „Weiterzählen“ öffnet den im Browser gespeicherten Stand erneut.
+
+In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach „OK“ wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. „Partie zurücksetzen“ löscht nach Bestätigung alle Aufnahmen der laufenden Partie. Die Tippabgabe bleibt dabei geschlossen.
+
+Die Checkout-Anzeige berechnet gültige Double-Out-Wege ab 170 und zeigt die bevorzugte Route mit bis zu zwei Alternativen. Bei Einzeldarts berücksichtigt sie die bereits geworfenen Darts. Die Rangfolge bevorzugt kurze Wege und gängige Doppel. Die sieben Restwerte 169, 168, 166, 165, 163, 162 und 159 sind in einer Aufnahme nicht checkbar. Die Regeln und Vergleichswege sind mit [DRA-Regeln, Abschnitt 6.3](https://australiandartsassociation.com.au/wp-content/uploads/2025/01/DRA-Rules-Final-Apr-1-2024.pdf#page=14), [DartNow](https://dartnow.app/checkout-chart) und [Dartcoach](https://www.dartcoach.de/download/dartcoach-checkout-tabelle.pdf#page=1) abgeglichen.
+
+Für ein Checkout in der Summeneingabe wird die Anzahl der benötigten Darts bestätigt. Ein gültiges Doppel oder Bull auf genau null gewinnt das Leg. Überwerfen, Rest eins und null ohne Doppel zählen als Aufnahme mit null Punkten und drei Darts in der Wertung. Ein Checkout zählt nur bis zum geworfenen Doppel. Der First Nine Average umfasst je Leg bis zu drei Aufnahmen pro Spieler. Die First Nine Punkte sind die zugehörige Punktesumme. Für diese Wertungsweise wurde [DartsOn](https://dartson.app/help/x01-stats-explained/) zum Vergleich herangezogen.
+
+Nach dem letzten Gewinnleg zeigt der Zähler das Ergebnis, die Leg-Reihenfolge und die Statistiken je Leg und Partie. Erst „Ergebnis übernehmen“ schreibt die Legzahlen in den lokalen Spielplan. Die Gruppenwertung, Spielerprofile, Saisonstatistik und Tippwertung verwenden dieses Ergebnis. Der Aufnahmeverlauf speichert geworfene Felder bei Einzeldart-Eingabe. Bei der Summeneingabe ist nur die Aufnahme bekannt. Eine Doppelquote würde zusätzlich Angaben zu versuchten Doppeln benötigen.
+
 ## Statistik
 
 Der Umschalter rechts neben „Statistik“ startet bei „Saison“. Nach einem Saisonwechsel oder Neuladen gilt wieder die Saisonansicht. „All-Time“ fasst alle abgeschlossenen Ausgaben zusammen und zeigt am Ende die ewige Tabelle. Die Quoten ergeben sich aus den jeweiligen Gesamtzahlen. Die längste Siegesserie zählt innerhalb einer Ausgabe. Namen in den Top 3 öffnen je nach Ansicht das Saisonprofil oder die Karrierebilanz.
 
 Beide Ansichten haben vier eigenständige Reihen mit je drei Widgets ohne Zwischenüberschriften. Auf die Übersicht folgen die Top 3 zu Partien, Legs sowie knappen und klaren Siegen. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
 
-Die Übersicht zählt abgeschlossene Partien und Legs. Ergebnisse werden aus Sicht des Siegers zusammengefasst. Ein 2:1 im Best of 3 und ein 3:2 im Best of 5 zählen als Partien mit Entscheidungsleg. Wurfdaten werden nicht erfasst.
+Die Übersicht zählt abgeschlossene Partien und Legs. Ergebnisse werden aus Sicht des Siegers zusammengefasst. Ein 2:1 im Best of 3 und ein 3:2 im Best of 5 zählen als Partien mit Entscheidungsleg. Mit dem Dartzähler abgeschlossene Partien liefern zusätzlich Rankings für 3-Dart-Average, First Nine Average und höchstes Checkout. Für 2026 sind die Legergebnisse vom Spielzettel vorhanden.
 
 Saison- und Karriereprofile öffnen sich als einspaltiger OG-Dialog mit maximal 440 Pixeln Breite und ohne äußeren Rahmen. Der Kopf mit Name, Saison oder Karriere und Platz bleibt beim Scrollen sichtbar. Im Spielverlauf steht das Ergebnis aus Sicht des geöffneten Spielers. Ein Klick auf den Gegner wechselt das Profil.
 
@@ -42,7 +54,21 @@ Die Spielerprofile zeigen die Bilanz der Saison, Quoten, Siege zu null, die län
 
 Die ewige Tabelle zählt unabhängig von der Saisonwahl alle Ausgaben mit Endstand. In den lokalen Daten werden Spieler über ihren identischen Namen zusammengeführt. Für die Reihenfolge zählen Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz, jeweils absteigend. Vollständig gleiche Bilanzen teilen sich den Platz. Ein Klick auf eine Zeile öffnet die Karrierebilanz mit Links zu den einzelnen Saisonprofilen. Die Beispielgruppen von 2027 bleiben außen vor.
 
-Die Berechnungen in `js/statistics.js` nutzen nur die lokalen Spielpläne und Ergebnisse. Die Tests laufen mit `node --test tests/*.test.cjs`.
+Die Berechnungen in `js/statistics.js` nutzen Spielpläne, Legergebnisse und bestätigte Dartzähler-Aufnahmen. Die Tests laufen mit `node --test tests/*.test.cjs`.
+
+## Tippspiel
+
+Ein Menüpunkt öffnet die Tippübersicht und die Tippabgabe. Die Matrix übernimmt das OG-Raster der PadelLiga mit festen Namen und Gesamtpunkten. Die Partien stehen in Spielreihenfolge von links nach rechts. Beim Öffnen rückt die erste offene Partie ins sichtbare Raster. Sobald ein Ergebnis vorliegt, erscheinen die Leg-Tipps mit Einzelwertung. Bis dahin bleibt der eigene Tipp sichtbar und abgegebene Tipps anderer Teilnehmer erscheinen als Strich. Die Summe bestimmt die Rangfolge, bei Gleichstand teilen sich die Teilnehmer den Rang.
+
+Pro Seite der Paarung stellt ein Plus/Minus-Zähler die getippten Legs ein. Ein gültiger Tipp erreicht auf genau einer Seite das Gewinnziel. Offene Partien mit feststehender Paarung sind tippbar, einschließlich der eigenen Partien. In der archivierten Saison 2026 sind keine Tipps erfasst.
+
+Für 2027 bringt das exakte Leg-Ergebnis vier Punkte, der richtige Sieger bei abweichendem Ergebnis zwei und ein falscher Sieger null. Bei festem Gewinnziel ist die Leg-Differenz bei richtigem Sieger nur dann korrekt, wenn auch das Ergebnis exakt ist. Das Leg-Ziel kommt aus der jeweiligen Partie.
+
+Auf der über HTTP(S) geöffneten Website wählt ein Spieler seinen Namen und meldet sich mit seinem festen vierstelligen Code an. Nach fünf Fehlversuchen ist die Anmeldung für den Namen 15 Minuten gesperrt. Der Browser speichert die Sitzung für bis zu 90 Tage. Nach einer Abmeldung, nach Ablauf oder auf einem anderen Gerät verwendet der Spieler denselben Code. Wird die Seite direkt als Datei geöffnet, bleibt der Offline-Modus mit Namenswahl, lokalen Tipps und lokalem Dartzähler verfügbar.
+
+Das gemeinsame Tippspiel liest Teilnehmer, Paarungen und Ergebnisse aus Supabase. Tipps gehören der angemeldeten Person. Bis zum Ergebnis erhalten andere Spieler nur die Information, ob ein Tipp abgegeben wurde. Der serverseitige Tippschluss ist je Partie über `matches.prediction_closes_at` einstellbar. Ein gespeichertes Ergebnis beendet die Tippabgabe ebenfalls. Der lokale Dartzähler sperrt die Tippabgabe in seinem Browser. Für den verbindlichen Tippschluss auf allen Geräten ist die Serverzeit der Partie maßgeblich.
+
+Für 2027 sind Ludwig, Leon und Paul neu dabei. Jona, Ele, Jonas, Felix und Nick waren bereits 2026 dabei. Alle acht stehen in der Meldeliste und können sich mit ihrem persönlichen Code anmelden. Die Gruppenplätze werden noch ausgelost. Die Tippabgabe öffnet, sobald die jeweiligen Paarungen feststehen. Bei einer Absage kann der Zugang deaktiviert werden, und bestehende Tipps bleiben gespeichert.
 
 ## Saison 2026
 
@@ -56,12 +82,12 @@ Acht Spieler treten in zwei Vierergruppen an. In jeder Gruppe spielt jeder einma
 
 | Runde | Begegnungen | Spielmodus |
 | --- | --- | --- |
-| Gruppenphase | Je sechs Partien in Gruppe A und B | 301, Best of 3 (2 Gewinnlegs) |
-| Halbfinale | A1 gegen B2 und B1 gegen A2 | 301, Best of 5 (3 Gewinnlegs) |
-| Platz 7 | Die beiden Gruppenvierten | 301, Best of 3 (2 Gewinnlegs) |
-| Platz 5 | Die beiden Gruppendritten | 301, Best of 3 (2 Gewinnlegs) |
-| Platz 3 | Die Verlierer der Halbfinals | 301, Best of 3 (2 Gewinnlegs) |
-| Finale | Die Sieger der Halbfinals | 301, Best of 5 (3 Gewinnlegs) |
+| Gruppenphase | Je sechs Partien in Gruppe A und B | 301 Double Out, Best of 3 (2 Gewinnlegs) |
+| Halbfinale | A1 gegen B2 und B1 gegen A2 | 301 Double Out, Best of 5 (3 Gewinnlegs) |
+| Platz 7 | Die beiden Gruppenvierten | 301 Double Out, Best of 3 (2 Gewinnlegs) |
+| Platz 5 | Die beiden Gruppendritten | 301 Double Out, Best of 3 (2 Gewinnlegs) |
+| Platz 3 | Die Verlierer der Halbfinals | 301 Double Out, Best of 3 (2 Gewinnlegs) |
+| Finale | Die Sieger der Halbfinals | 301 Double Out, Best of 5 (3 Gewinnlegs) |
 
 Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Das Banner folgt der Spielreihenfolge über beide Gruppen hinweg. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien noch gruppenweise nummeriert. Für einen späteren Abgleich müssen Gruppe und beide Startplätze berücksichtigt werden.
 
@@ -77,8 +103,10 @@ Im Supabase-Projekt `xorbetoycdlxmilyqqvj` ist die Migration `kapuziner_dart_wm`
 - `tournament_slots` verknüpft Gruppenplätze mit Teilnehmern, Vorrundenrang und Endplatz. Die Migration `dart_2027_slot_labels` (Version `20261225005512`) ergänzt `placeholder_name`. Für die Beispielgruppen sind die Plätze A1 bis A4 mit „Spieler 1“ bis „Spieler 4“ und B1 bis B4 mit „Spieler 5“ bis „Spieler 8“ beschriftet. Beim Zuweisen eines echten Spielers wird der Platzhalter im selben Schritt entfernt.
 - `matches` enthält Paarungen, Gewinnziele und Legergebnisse. In der Finalrunde bezeichnet `rank:A:1` den Ersten der Gruppe A. `winner:13` und `loser:13` stehen für den Sieger und den Verlierer der Partie 13 derselben Ausgabe. Die Nummern sind keine Zeitplanung.
 
-Alle vier Tabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Die lokale Website verwendet weiterhin den geprüften Datenstand in `js/seasons.js`. Eine Live-Anbindung und Ergebniseingabe sind noch offen.
+Die Turniertabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Der Spielplan kombiniert den geprüften Datenstand in `js/seasons.js` mit der lokalen Ergebniseingabe des Dartzählers. Die Migration `dart_prediction_login` (Version `20261228011130`) legt gehashte Spieler-Codes, widerrufbare Browsersitzungen und gemeinsame Tipps im privaten Schema `dart_predictions` an. `dart_2027_roster` (Version `20261228012906`) ergänzt die Meldeliste unabhängig von der Gruppenauslosung. Das Tippspiel verwendet die vier freigegebenen Funktionen für Anmeldung, Abmeldung, Anzeige und Tippabgabe.
 
-Der lokale Helfer `tools/supabase-mcp.mjs` ist auf dieses Projekt beschränkt. Nur `apply-migration` mit freigegebener Datei aus `supabase/migrations` und `--approved` verwendet den Schreibmodus. Alle anderen Befehle lesen ausschließlich. Der persönliche Zugang bleibt außerhalb des Repositorys unter `~/.config/turniere/supabase-access-token`.
+Für die gemeinsame Ergebniseingabe der Turnierleitung ist eine weitere Freigabe erforderlich. Vorgeschlagen sind ein Start- und Abschlusszeitpunkt je Partie sowie gespeicherte Aufnahmen mit Leg und Spielerseite. Beim Partiestart setzt die Turnierleitung den serverseitigen Tippschluss. Partiestart und Tippabgabe sperren dieselbe Partie innerhalb einer Transaktion. Der Abschluss schreibt das aus den Aufnahmen berechnete Ergebnis für Spielplan und Tippwertung. Für die Anzeige des Tippspiels sind die gruppenweise gespeicherten Vorrundenpartien der abwechselnden Spielreihenfolge zugeordnet.
+
+Der lokale Helfer `tools/supabase-mcp.mjs` ist auf dieses Projekt beschränkt. `apply-migration` und `provision-dart-pins` verwenden den Schreibmodus und setzen die jeweilige Freigabe mit `--approved` voraus. Alle anderen Befehle lesen ausschließlich. Der persönliche Zugang bleibt außerhalb des Repositorys unter `~/.config/turniere/supabase-access-token`. Für die Codeausgabe liest der Helfer die private Datei `~/.config/turniere/dart-2027-pins.json` mit Einträgen aus Spieler-ID (`player`) und vierstelliger Zeichenfolge (`pin`). Bereits hinterlegte Codes bleiben bei einer Wiederholung gültig. Der Helfer gibt nur die Anzahl der zugeordneten Codes aus.
 
 Die Schriften stehen unter der SIL Open Font License 1.1, siehe [Lizenz](fonts/OFL.txt).

@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+
+const source = ['seasons', 'predictions'].map(file =>
+  readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
+const { isLegScore, predictionPoints, upcoming, onlinePredictionMatches, scheduleFor, matchesInOrder } =
+  runInNewContext(source + '\n({ isLegScore, predictionPoints, upcoming, onlinePredictionMatches, scheduleFor, matchesInOrder })');
+
+test('Leg-Tipps haben genau einen Sieger am Gewinnziel der Partie', () => {
+  for (const [limit, count] of [[2, 4], [3, 6]]) {
+    let valid = 0;
+    for (let a = -1; a <= limit + 1; a++) {
+      for (let b = -1; b <= limit + 1; b++) {
+        if (isLegScore(limit, a, b)) valid++;
+      }
+    }
+    assert.equal(valid, count);
+    assert.equal(isLegScore(limit, limit, 0.5), false);
+    assert.equal(isLegScore(limit, limit, NaN), false);
+    assert.equal(isLegScore(limit, limit, limit), false);
+  }
+});
+
+test('Die Wertung unterscheidet exakte Tipps, richtige Sieger und falsche Sieger', () => {
+  const score = (match, tip) => predictionPoints(upcoming.predictionScoring, match, tip);
+  for (const winsNeeded of [2, 3]) {
+    for (const [a, b] of [[winsNeeded, 1], [1, winsNeeded]]) {
+      const match = { winsNeeded, pairing: ['A', 'B', a, b] };
+      assert.equal(score(match, [a, b]), 4);
+      assert.equal(score(match, [a === 1 ? 0 : a, b === 1 ? 0 : b]), 2);
+      assert.equal(score(match, [b, a]), 0);
+      assert.equal(score(match, null), null);
+    }
+    const open = { winsNeeded, pairing: ['A', 'B'] };
+    assert.equal(score(open, [winsNeeded, 0]), null);
+  }
+});
+
+test('Gemeinsame Tipps behalten beim Wechsel zur chronologischen Anzeige die Supabase-Partie', () => {
+  const scheduled = matchesInOrder(scheduleFor(upcoming));
+  const remote = Array.from({ length: 18 }, (_, i) => ({
+    id: i + 1, winsNeeded: 2, players: ['a', 'b'], legs: i === 6 ? [2, 1] : null
+  }));
+  const players = [{ id: 'a', name: 'Spieler A' }, { id: 'b', name: 'Spieler B' }];
+  const matches = onlinePredictionMatches(scheduled, remote, players);
+  assert.deepEqual(Array.from(matches.slice(0, 4), match => [match.number, match.id]), [[1, 1], [2, 7], [3, 6], [4, 12]]);
+  assert.deepEqual(Array.from(matches[1].pairing), ['Spieler A', 'Spieler B', 2, 1]);
+  assert.equal(matches.at(-1).label, 'Finale');
+});
