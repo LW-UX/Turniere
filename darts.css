@@ -1,3 +1,28 @@
+.dart-live-score {
+  margin-bottom: 1rem;
+  padding: .8rem clamp(.75rem, 3vw, 1.25rem);
+  border-color: var(--border);
+}
+.dart-live-score--home { max-width: 32rem; }
+.dart-live-score h2 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.35rem;
+}
+.dart-live-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(.5rem, 3vw, 1.2rem);
+  align-items: center;
+  margin-top: .65rem;
+}
+.dart-live-player, .dart-live-legs { display: grid; gap: .2rem; }
+.dart-live-player:last-child { text-align: right; }
+.dart-live-legs { text-align: center; padding-inline: .5rem; border-inline: 1px solid var(--border); }
+.dart-live-rest { font-size: clamp(2.35rem, 8vw, 3.6rem); letter-spacing: normal; }
+.dart-live-player-active :is(.dart-live-rest, .dart-live-turn) { color: var(--accent); }
+.dart-live-turn { min-height: 1.25em; font-size: var(--text-sm); }
+
 .dart-counter {
   --dialog-width: 648px;
   --player-profile-shell-padding: clamp(.65rem, 2.4vw, 1.15rem);
@@ -214,10 +239,46 @@
 .dart-leg-history li + li { margin-top: .3rem; }
 
 .dart-match-action.secondary-button { min-height: 32px; padding: .22rem .55rem; font-size: .75rem; }
-.match-card .dart-match-action { grid-column: 1 / -1; justify-self: end; }
-.match-card.is-current:has(.dart-match-action)::after { content: none; }
+.dart-action-icon { display: none; }
+.mc:has(> .dart-match-action) {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) clamp(1.35rem, 8cqi, 2.4rem) minmax(0, 1fr) auto;
+  column-gap: .35rem;
+}
+.mc > .dart-match-action { justify-self: end; }
+.mc.is-current:has(> .dart-match-action)::after { content: none; }
 .match-card.is-live { border-color: var(--accent); }
-.arena-caption .dart-match-action { display: table; margin: .55rem auto 0; }
+.arena-caption:has(> .dart-match-action) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+}
+.tree-card-header:has(> .dart-match-action) { gap: .4rem; justify-content: space-between; }
+@media (width > 768px) {
+  .queue .mc:has(> .dart-match-action) {
+    grid-template-columns: minmax(0, 1fr) 1.55rem minmax(0, 1fr) auto;
+  }
+}
+@media (width <= 768px) {
+  .dart-match-action.secondary-button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .dart-action-label { display: none; }
+  .dart-action-icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
 @media (max-width: 600px) {
   .dialog.dart-counter {
     width: 100%;

@@ -35,17 +35,23 @@ function tournamentStats(event) {
       }
     }
     const rank = order ? i + 1 : null;
+    const shared = [];
     const dartLegs = games.flatMap(match => {
       const side = match.pairing.slice(0, 2).indexOf(row.name);
-      if (side < 0 || !match.dart) return [];
+      if (side < 0) return [];
+      if (!match.dart) {
+        const stats = match.fixture?.statistics?.match?.[side];
+        if (stats) shared.push(stats);
+        return [];
+      }
       return match.dart.state.legs.map(leg => ({
-        ...leg, winner: Number(leg.winner === side),
+        ...leg, winner: Number(leg.winner === side), starter: Number(leg.starter === side),
         visits: leg.visits.map(visit => ({ ...visit, player: Number(visit.player === side) }))
       }));
     });
     return {
       ...row, rank,
-      ...(dartLegs.length ? { darts: dartStats(dartLegs, 1) } : {}),
+      ...(dartLegs.length || shared.length ? { darts: combineDartStats([dartStats(dartLegs, 1), ...shared]) } : {}),
       semifinal: semifinalists.has(row.name),
       form: form.slice(-5), longest, shutouts, close, closeWins,
       ...rates(row, close, closeWins)
@@ -87,7 +93,7 @@ function allTimeStats(events) {
   let played = 0, legs = 0, deciders = 0;
   const careers = new Map();
   for (const event of events) {
-    if (!event.finalOrder) continue;
+    if (!finalOrderFor(event, scheduleFor(event))) continue;
     const stats = tournamentStats(event);
     played += stats.played;
     legs += stats.legs;

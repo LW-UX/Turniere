@@ -6,15 +6,32 @@ const { runInNewContext } = require('node:vm');
 const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(file =>
   readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
 const {
-  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, replayDarts, dartStats,
+  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, dartEvent,
+  publishedDartScore, scheduleDartLiveScore,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
-  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, replayDarts, dartStats,
+  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, dartEvent,
+  publishedDartScore, scheduleDartLiveScore,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, upcoming, predictionClosed, predictionPoints
 })`);
 const snapshot = value => JSON.parse(JSON.stringify(value));
 const visit = total => ({ total });
 const finish = (total, checkoutDarts) => ({ total, checkoutDarts });
+
+test('Der Livestand veröffentlicht nach 15 Sekunden nur die korrigierte Aufnahme', () => {
+  const replay = visits => replayDarts(301, 2, { starter: 0, visits });
+  const initial = { session: {}, state: replay([]) };
+  const first = replay([visit(26)]);
+  const pending = { state: first, session: { live: scheduleDartLiveScore(initial, first, 1000) } };
+  assert.deepEqual(snapshot(publishedDartScore(pending, 15999).rest), [301, 301]);
+
+  const adjusted = replay([visit(100)]);
+  const corrected = { state: adjusted, session: { live: scheduleDartLiveScore(pending, adjusted, 5000) } };
+  assert.deepEqual(snapshot(publishedDartScore(corrected, 19999).rest), [301, 301]);
+  assert.deepEqual(snapshot(publishedDartScore(corrected, 20000).rest), [201, 301]);
+  assert.equal(publishedDartScore(corrected, 20000).active, 1);
+  assert.equal(scheduleDartLiveScore(corrected, initial.state, 7000), undefined);
+});
 
 test('Checkout-Wege sind vollständig und enden auf Doppel oder Bull', () => {
   const bogeys = [];
@@ -51,6 +68,67 @@ test('Überwerfen zählt null Punkte und drei Darts, früher Checkout nur die ge
   assert.equal(evaluateVisit(130, finish(130, 2)), null);
   assert.equal(evaluateVisit(301, visit(179)), null);
   assert.equal(evaluateVisit(170, visit(170)).bust, true);
+});
+
+test('Doppelversuche in der Summeneingabe richten sich nach Restscore, Aufnahme und Checkout-Darts', () => {
+  const options = (remaining, entry) => snapshot(doubleAttemptOptions(remaining, entry));
+  assert.deepEqual(options(181, visit(141)), [0]);
+  assert.deepEqual(options(169, visit(120)), [0]);
+  assert.deepEqual(options(170, visit(0)), [0]);
+  assert.deepEqual(options(170, visit(120)), [0, 1]);
+  assert.deepEqual(options(60, visit(20)), [0, 1, 2]);
+  assert.deepEqual(options(40, visit(0)), [0, 1, 2, 3]);
+  assert.deepEqual(options(80, finish(80, 2)), [1]);
+  assert.deepEqual(options(40, finish(40, 2)), [1, 2]);
+  assert.deepEqual(options(170, finish(170, 3)), [1]);
+});
+
+test('Bei Einzeldarts bestimmt der Rest vor jedem geworfenen Dart die möglichen Doppelversuche', () => {
+  const options = (remaining, fields) => snapshot(doubleAttemptOptions(remaining, { fields }));
+  assert.deepEqual(options(170, ['MISS', 'T20', 'T20']), [0]);
+  assert.deepEqual(options(170, ['T20', 'T20', 'MISS']), [0, 1]);
+  assert.deepEqual(options(40, ['T20']), [0, 1]);
+  assert.deepEqual(options(40, ['S20', 'S20']), [0, 1, 2]);
+  assert.deepEqual(options(50, ['MISS', 'D25']), [1, 2]);
+  assert.deepEqual(options(50, ['D25']), [1]);
+});
+
+test('Die Checkout-Quote zählt Fehlversuche, erhält explizite Nullen und bleibt bei unbekannten Versuchen offen', () => {
+  const visits = [
+    { ...visit(0), doubleAttempts: 3 },
+    { ...visit(0), doubleAttempts: 0 },
+    { ...finish(40, 1), doubleAttempts: 1 }
+  ];
+  const replay = entries => replayDarts(40, 1, { starter: 0, visits: entries });
+  const { legs } = replay(visits);
+  assert.equal(legs[0].visits[1].doubleAttempts, 0);
+  assert.equal(dartStats(legs, 0).checkoutRate, 0.25);
+  assert.equal(dartStats(legs, 1).checkoutRate, null);
+  const afterUndo = replay(visits.slice(0, -1));
+  assert.equal(dartStats([afterUndo.leg], 0).checkoutRate, 0);
+  assert.equal(dartStats(replay([visit(0), visits[1], visits[2]]).legs, 0).checkoutRate, null);
+  assert.equal(replay([visits[0], visits[1], { ...visits[2], doubleAttempts: 0 }]), null);
+});
+
+test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen je Partie', () => {
+  const measured = attempts => {
+    const state = replayDarts(40, 2, { starter: 0, visits: [
+      { ...visit(0), doubleAttempts: attempts }, { ...visit(0), doubleAttempts: 0 },
+      { ...finish(40, 1), doubleAttempts: 1 }, { ...visit(0), doubleAttempts: 0 },
+      { ...finish(40, 1), doubleAttempts: 1 }
+    ] });
+    return [dartStats(state.legs, 0), dartStats(state.legs, 1)];
+  };
+  const fixtures = [['A2', 'Spieler 2', 3], ['A3', 'Spieler 3', 1]].map(([slot, name, attempts], i) => ({
+    id: i + 1, slots: ['A1', slot], names: ['Spieler 1', name], legs: [2, 0], closed: true,
+    statistics: { match: measured(attempts) }
+  }));
+  const stats = tournamentStats(dartEvent(upcoming, { slots: {}, fixtures }));
+  const row = stats.players.find(player => player.name === 'Spieler 1');
+  assert.equal(row.played, 2);
+  assert.equal(row.darts.doubleAttempts, 8);
+  assert.equal(row.darts.checkoutRate, 4 / 8);
+  assert.equal(row.darts.highestCheckout, 40);
 });
 
 test('Anwurf wechselt je Leg und der Aufnahmeverlauf unterscheidet 1:1 von einem direkten 2:0', () => {

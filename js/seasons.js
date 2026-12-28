@@ -76,7 +76,8 @@ function scheduleFor(event) {
   const rounds = event.groups.map(({ code, placeholders }, groupIndex) => {
     const matches = event.groupPairings.map(([a, b], index) => ({
       number: index * event.groups.length + groupIndex + 1,
-      winsNeeded: event.groupWinsNeeded, pairing: [placeholders[a], placeholders[b]], group: code
+      winsNeeded: event.groupWinsNeeded, pairing: [placeholders[a], placeholders[b]], group: code,
+      fixture: event.dartOnline?.fixtures.find(game => game.slots[0] === code + (a + 1) && game.slots[1] === code + (b + 1))
     }));
     return { phase: 'group', title: 'Gruppe ' + code, names: placeholders, matches };
   });
@@ -84,13 +85,28 @@ function scheduleFor(event) {
   const titles = { semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
   for (const { phase, title, winsNeeded, pairing } of event.playoffs) {
     if (rounds.at(-1).phase !== phase) rounds.push({ phase, title: titles[phase], winsNeeded, matches: [] });
-    rounds.at(-1).matches.push({ number: ++number, winsNeeded, label: title, pairing });
+    number++;
+    rounds.at(-1).matches.push({ number, winsNeeded, label: title, pairing,
+      fixture: event.dartOnline?.fixtures.find(game => game.id === number) });
   }
   for (const match of rounds.flatMap(round => round.matches)) {
     const result = event.results?.[match.number];
     if (result) match.pairing = [...match.pairing.slice(0, 2), ...result];
   }
   function applyDarts(match) {
+    const fixture = match.fixture;
+    if (fixture) {
+      match.pairing = match.pairing.map((name, i) => fixture.names[i] ?? name);
+      if (fixture.legs) match.pairing = [...match.pairing.slice(0, 2), ...fixture.legs];
+      match.closed = fixture.closed;
+      match.onlineLive = fixture.id === event.dartOnline.live?.id && !isPlayed(match);
+      if (fixture.run) {
+        const { id, ...run } = fixture.run;
+        const session = { ...run, runId: id, names: fixture.names, startPoints: event.startPoints, winsNeeded: match.winsNeeded };
+        match.dart = dartMatchFor(event, match, session) ?? undefined;
+      }
+      return;
+    }
     if (!event.dartSessions || isPlayed(match)) return;
     const record = dartRecordFor(event, match);
     if (record?.tipsClosed) match.closed = true;
@@ -178,7 +194,7 @@ function matchesInOrder(rounds) {
 function matchWindow(rounds) {
   const games = matchesInOrder(rounds);
   const last = games.filter(isPlayed).at(-1);
-  const live = games.find(match => match.dart && !isPlayed(match));
+  const live = games.find(match => (match.dart || match.onlineLive) && !isPlayed(match));
   const open = games.filter(match => !isPlayed(match) && match !== live);
   if (live) open.unshift(live);
   const titles = [last ? 'Jetzt dran' : 'Zum Auftakt', 'Als Nächstes', 'Danach'];

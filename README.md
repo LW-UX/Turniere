@@ -14,7 +14,7 @@ Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.cs
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
-Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik und Tippspiel. „Alle Turniere“ führt zurück zur Turnierübersicht. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik und Tippspiel. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei.
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
@@ -23,6 +23,8 @@ Die lokale Seite verwendet `js/seasons.js`. Auf dem Spielplan und in der Statist
 ## Spielplan
 
 Das Banner zeigt die erste offene Partie in Nummernfolge. „Zum Auftakt“ und „Jetzt dran“ bezeichnen den geplanten Einsatz. Darunter stehen das letzte Ergebnis und bis zu zwei folgende Partien. Mobil stehen die Gegner im Banner untereinander. Nach Turnierende zeigt das Banner den Weltmeister mit Pokal und Finalergebnis. Für 2026 liegt das Siegerfoto als Hintergrund im Weltmeister-Banner. Das Bild ist über `championPhoto` der jeweiligen Saison zugeordnet.
+
+Für eine laufende Partie zeigen die Turnierübersicht und der Dart-WM-Spielplan zusätzlich den Livestand mit Restpunkten, Legstand und aktivem Spieler. Der Anfangsstand erscheint beim Start. Bestätigte Änderungen erscheinen nach 15 Sekunden ohne weitere Korrektur. Die Website fragt den gemeinsamen Stand alle drei Sekunden ab. Nach Ergebnisübernahme bleibt das Endergebnis noch 30 Sekunden sichtbar. Beim Zurücksetzen verschwindet die Anzeige mit dem nächsten Abruf. In der lokalen Vorschau teilen sich Tabs mit gemeinsamem Browserspeicher die Anzeige.
 
 Jede Vorrundengruppe bildet einen Abschnitt mit den Spielen links und der sortierbaren Tabelle rechts. Die Markierung der Halbfinalplätze erscheint in der Grundsortierung, sobald die Plätze an der Grenze eindeutig sind. Bis einschließlich 768 Pixel Breite folgt die Tabelle direkt unter den Spielen ihrer Gruppe.
 
@@ -34,15 +36,23 @@ Die Gruppennamen stehen in den Abschnittsüberschriften. Vorrundenkarten zeigen 
 
 Für 2027 öffnet „Dartzähler“ bei einer feststehenden Paarung die Anwurfauswahl. „Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. „Weiterzählen“ öffnet den im Browser gespeicherten Stand erneut.
 
-Über das Zahnrad oben im Zähler lässt sich unter „Eingabemodus“ zwischen „Aufnahmesumme“ und „Einzeldart“ wechseln. Der Browser merkt sich die Auswahl. In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach „OK“ wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. Unter „Einstellungen“ lässt sich der Anwurf vor der ersten Aufnahme ändern. „Partie zurücksetzen“ beendet die laufende Zählung und entfernt nach Bestätigung alle Aufnahmen und Legs. Bis zur Ergebnisübernahme lässt sich die Partie so im Spielplan erneut starten. Die lokalen Tipps bleiben gespeichert und die Tippabgabe bleibt geschlossen.
+Der Button steht am rechten Ende der jeweiligen Zeile. Bis einschließlich 768 Pixel Breite zeigt er ein Rechner-Symbol, auf größeren Bildschirmen die Beschriftung.
+
+Über das Zahnrad oben im Zähler lässt sich unter „Eingabemodus“ zwischen „Aufnahmesumme“ und „Einzeldart“ wechseln. Der Browser merkt sich die Auswahl. In der Summeneingabe können Punkte oder der neue Restscore eingegeben werden. In der Einzeldart-Eingabe werden Single, Double, Triple, 25, Bull und Miss erfasst. Nach der Bestätigung der Doppelversuche wechselt der aktive Spieler. „Löschen“ leert die aktuelle Eingabe, „Rückgängig“ nimmt eine Eingabe oder Aufnahme zurück, auch über eine Leggrenze hinweg. Unter „Einstellungen“ lässt sich der Anwurf vor der ersten Aufnahme ändern. „Partie zurücksetzen“ beendet die laufende Zählung und entfernt nach Bestätigung alle Aufnahmen und Legs. Bis zur Ergebnisübernahme lässt sich die Partie so im Spielplan erneut starten. Die lokalen Tipps bleiben gespeichert und die Tippabgabe bleibt geschlossen.
 
 Die Checkout-Anzeige berechnet gültige Double-Out-Wege ab 170 und zeigt die bevorzugte Route mit bis zu zwei Alternativen. Bei Einzeldarts berücksichtigt sie die bereits geworfenen Darts. Die Rangfolge bevorzugt kurze Wege und gängige Doppel. Die sieben Restwerte 169, 168, 166, 165, 163, 162 und 159 sind in einer Aufnahme nicht checkbar. Die Regeln und Vergleichswege sind mit [DRA-Regeln, Abschnitt 6.3](https://australiandartsassociation.com.au/wp-content/uploads/2025/01/DRA-Rules-Final-Apr-1-2024.pdf#page=14), [DartNow](https://dartnow.app/checkout-chart) und [Dartcoach](https://www.dartcoach.de/download/dartcoach-checkout-tabelle.pdf#page=1) abgeglichen.
 
 Der große Restscore aktualisiert sich schon beim Eingeben. In der Aufnahmenleiste steht die eingegebene Summe groß. Bei Einzeldarts erscheinen die Felder nacheinander. Sobald die Aufnahme komplett ist, steht die Summe groß daneben. Die Rundennummer erhöht sich erst, wenn der Spieler wieder am Wurf ist. In der Einzeldart-Eingabe erhöht jeder Pfeil den sichtbaren Dartzähler sofort. Bei Double und Triple steht ein kleines D oder T vor den Tasten 1 bis 20.
 
+Die Schnellwerte links und rechts am Zahlenfeld übernehmen die Punktzahl direkt. Die Zifferntasten in der Mitte sammeln die Eingabe bis „OK“.
+
+Das X in den Einstellungen führt zurück zur Zählansicht. Dort schließt das X den Dartzähler.
+
 Für ein Checkout in der Summeneingabe wird die Anzahl der benötigten Darts bestätigt. Ein gültiges Doppel oder Bull auf genau null gewinnt das Leg. Überwerfen, Rest eins und null ohne Doppel zählen als Aufnahme mit null Punkten und drei Darts in der Wertung. Ein Checkout zählt nur bis zum geworfenen Doppel. Der First Nine Average umfasst je Leg bis zu drei Aufnahmen pro Spieler. Die First Nine Punkte sind die zugehörige Punktesumme. Für diese Wertungsweise wurde [DartsOn](https://dartson.app/help/x01-stats-explained/) zum Vergleich herangezogen.
 
-Nach dem letzten Gewinnleg zeigt der Zähler das Ergebnis, die Leg-Reihenfolge und die Statistiken je Leg und Partie. Erst „Ergebnis übernehmen“ schreibt die Legzahlen in den lokalen Spielplan. Die Gruppenwertung, Spielerprofile, Saisonstatistik und Tippwertung verwenden dieses Ergebnis. Der Aufnahmeverlauf speichert geworfene Felder bei Einzeldart-Eingabe. Bei der Summeneingabe ist nur die Aufnahme bekannt. Eine Doppelquote würde zusätzlich Angaben zu versuchten Doppeln benötigen.
+Der Zähler erfasst in beiden Eingabemodi auch Darts auf ein Finish-Doppel oder das innere Bull, einschließlich Fehlversuchen. Bei Einzeldarts ergibt sich die Obergrenze aus dem Rest vor jedem geworfenen Dart. In der Summeneingabe wird sie aus dem Restscore und den möglichen Trefferfolgen für die Aufnahmesumme ermittelt. Beim Checkout begrenzt die eingegebene Dartzahl die Trefferfolge. War kein Doppelversuch möglich, zählt der Zähler automatisch null. Sobald ein Versuch möglich war, muss die Versuchszahl bestätigt werden. Bei Aufnahmen ohne Checkout kann die Zahl der Versuche auch null sein.
+
+Nach dem letzten Gewinnleg zeigt der Zähler das Ergebnis, die Leg-Reihenfolge und die Statistiken je Leg und Partie. „Ergebnis übernehmen“ bestätigt die Legzahlen für den Spielplan, die Gruppenwertung und die Tippwertung. Der Aufnahmeverlauf speichert bei Einzeldart-Eingabe auch die getroffenen Felder.
 
 ## Statistik
 
@@ -59,6 +69,18 @@ Die Spielerprofile zeigen die Bilanz der Saison, Quoten, Siege zu null, die län
 Die ewige Tabelle zählt unabhängig von der Saisonwahl alle Ausgaben mit Endstand. In den lokalen Daten werden Spieler über ihren identischen Namen zusammengeführt. Für die Reihenfolge zählen Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz, jeweils absteigend. Vollständig gleiche Bilanzen teilen sich den Platz. Ein Klick auf eine Zeile öffnet die Karrierebilanz mit Links zu den einzelnen Saisonprofilen. Die Beispielgruppen von 2027 bleiben außen vor.
 
 Die Berechnungen in `js/statistics.js` nutzen Spielpläne, Legergebnisse und bestätigte Dartzähler-Aufnahmen. Die Tests laufen mit `node --test tests/*.test.cjs`.
+
+Die Dartstatistik berechnet diese Kennzahlen aus den Aufnahmen und den bestätigten Ergebnissen. Die Turnierleitung kann denselben Aufnahmeverlauf auf mehreren Geräten verwenden.
+
+| Bereich | Kennzahlen |
+| --- | --- |
+| Scoring | 3-Dart-Average, First Nine Average, höchste Aufnahme, Anzahl der 180er und der Aufnahmen mit 140+, 100+ und 26 oder weniger Punkten |
+| Finishing | Höchstes Checkout, Checkout-Quote und schnellstes gewonnenes Leg nach Darts |
+| Spielverlauf | Gewonnene Legs und Partien, Legs gegen den Anwurf, Anzahl der Aufnahmen und gewerteten Darts |
+
+Die Zähler für 100+ und 140+ sind kumulativ. Eine 180 erhöht beide Zähler. Bei 26 oder weniger zählt der gewertete Aufnahmescore einschließlich null. Ein Leg gegen den Anwurf gewinnt der Spieler, der im Leg als Zweiter angetreten ist.
+
+Die Checkout-Quote teilt die erfolgreichen Checkouts durch alle Darts, die auf ein Finish-Doppel oder das innere Bull gezielt waren. Der erfolgreiche Dart zählt mit. Die Quote erscheint im Zähler je Leg und Partie sowie im Saisonprofil. Ohne Versuche oder bei älteren Aufnahmen mit unbekannter Versuchszahl bleibt die jeweilige Quote offen.
 
 ## Tippspiel
 
@@ -93,11 +115,11 @@ Acht Spieler treten in zwei Vierergruppen an. In jeder Gruppe spielt jeder einma
 | Platz 3 | Die Verlierer der Halbfinals | 301 Double Out, Best of 3 (2 Gewinnlegs) |
 | Finale | Die Sieger der Halbfinals | 301 Double Out, Best of 5 (3 Gewinnlegs) |
 
-Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Das Banner folgt der Spielreihenfolge über beide Gruppen hinweg. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien noch gruppenweise nummeriert. Für einen späteren Abgleich müssen Gruppe und beide Startplätze berücksichtigt werden.
+Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Das Banner folgt der Spielreihenfolge über beide Gruppen hinweg. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien gruppenweise nummeriert. Die Anbindung ordnet sie anhand der beiden Gruppenplätze zu.
 
 Nach Abschluss einer Gruppe werden eindeutig entschiedene Plätze den weiteren Partien zugeordnet. Bei geteilten Rängen bleiben die betroffenen Plätze offen. Die Halbfinals liefern die Paarungen für das Finale und das Spiel um Platz 3. Der Endstand ergibt sich aus dem Finale und den drei Platzierungsspielen.
 
-Für die Gruppentabellen gilt lokal die Wertung der PadelLiga. Ein 2:0 bringt drei Punkte, ein 2:1 zwei, ein 1:2 einen und ein 0:2 keinen Punkt. Bei Punktgleichheit zählen zuerst die Legdifferenz und dann die gewonnenen Legs. Bei vollständigem Gleichstand teilen sich die Spieler den Rang. Der Folgeplatz wird übersprungen. Die weitere Entscheidung bei Gleichstand um einen Qualifikationsplatz, die Ausspielregel und die Berechtigung zur Ergebniseingabe sind noch offen.
+Für die Gruppentabellen gilt die Wertung der PadelLiga. Ein 2:0 bringt drei Punkte, ein 2:1 zwei, ein 1:2 einen und ein 0:2 keinen Punkt. Bei Punktgleichheit zählen zuerst die Legdifferenz und dann die gewonnenen Legs. Bei vollständigem Gleichstand teilen sich die Spieler den Rang. Der Folgeplatz wird übersprungen. Die weitere Entscheidung bei Gleichstand um einen Qualifikationsplatz und die Ausspielregel sind noch offen.
 
 ## Datenzugriff
 
@@ -107,9 +129,13 @@ Im Supabase-Projekt `xorbetoycdlxmilyqqvj` ist die Migration `kapuziner_dart_wm`
 - `tournament_slots` verknüpft Gruppenplätze mit Teilnehmern, Vorrundenrang und Endplatz. Die Migration `dart_2027_slot_labels` (Version `20261225005512`) ergänzt `placeholder_name`. Für die Beispielgruppen sind die Plätze A1 bis A4 mit „Spieler 1“ bis „Spieler 4“ und B1 bis B4 mit „Spieler 5“ bis „Spieler 8“ beschriftet. Beim Zuweisen eines echten Spielers wird der Platzhalter im selben Schritt entfernt.
 - `matches` enthält Paarungen, Gewinnziele und Legergebnisse. In der Finalrunde bezeichnet `rank:A:1` den Ersten der Gruppe A. `winner:13` und `loser:13` stehen für den Sieger und den Verlierer der Partie 13 derselben Ausgabe. Die Nummern sind keine Zeitplanung.
 
-Die Turniertabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Der Spielplan kombiniert den geprüften Datenstand in `js/seasons.js` mit der lokalen Ergebniseingabe des Dartzählers. Die Migration `dart_prediction_login` (Version `20261228011130`) legt gehashte Spieler-Codes, widerrufbare Browsersitzungen und gemeinsame Tipps im privaten Schema `dart_predictions` an. `dart_2027_roster` (Version `20261228012906`) ergänzt die Meldeliste unabhängig von der Gruppenauslosung. Das Tippspiel verwendet die vier freigegebenen Funktionen für Anmeldung, Abmeldung, Anzeige und Tippabgabe.
+Die Turniertabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Der Spielplan von 2026 folgt dem geprüften Datenstand in `js/seasons.js`. Die Migration `dart_prediction_login` (Version `20261228011130`) legt gehashte Spieler-Codes, widerrufbare Browsersitzungen und gemeinsame Tipps im privaten Schema `dart_predictions` an. `dart_2027_roster` (Version `20261228012906`) ergänzt die Meldeliste unabhängig von der Gruppenauslosung. Das Tippspiel verwendet die vier freigegebenen Funktionen für Anmeldung, Abmeldung, Anzeige und Tippabgabe.
 
-Für die gemeinsame Ergebniseingabe der Turnierleitung ist eine weitere Freigabe erforderlich. Vorgeschlagen sind ein Start- und Abschlusszeitpunkt je Partie sowie gespeicherte Aufnahmen mit Leg und Spielerseite. Beim Partiestart setzt die Turnierleitung den serverseitigen Tippschluss. Partiestart und Tippabgabe sperren dieselbe Partie innerhalb einer Transaktion. Der Abschluss schreibt das aus den Aufnahmen berechnete Ergebnis für Spielplan und Tippwertung. Für die Anzeige des Tippspiels sind die gruppenweise gespeicherten Vorrundenpartien der abwechselnden Spielreihenfolge zugeordnet.
+Die Migration `dart_live_score` (Version `20261228123958`) ist eingerichtet. Sie ergänzt die privaten Tabellen `scorekeepers` und `live_runs` sowie die Funktionen `dart_live_snapshot` und `dart_live_save`. Ludwig kann mit dem bestehenden Zugang über das Tippspiel Partien mit feststehender Paarung starten und zählen. Der Start setzt den gemeinsamen Tippschluss. Der Server prüft die Aufnahmefolge und schreibt beim Abschluss das daraus errechnete Legergebnis für Spielplan und Tippwertung. Ausgewertete Gruppenränge und Halbfinals besetzen die eindeutigen Paarungen der Finalrunde.
+
+Das Publikum sieht den verzögerten laufenden Stand und das bestätigte Legergebnis. Die Migration `dart_live_private_visits` (Version `20261228124259`) beschränkt den Abruf von Aufnahmen auch nach Spielende auf die Turnierleitung. Ihr steht der vollständige Stand einer laufenden Partie zum Weiterzählen bereit. Der Lesetest `node tools/supabase-mcp.mjs verify-live` prüft die Datenbankrechte und zählt feststehende Paarungen. Die Auslosung für 2027 steht noch aus. Vorhandene lokale Spielstände bleiben im Browser.
+
+Die Migration `dart_statistics` (Version `20261228125053`) ist eingerichtet. Sie berechnet bei der Ergebnisübernahme Kennzahlen pro Leg und Partie aus dem gespeicherten Aufnahmeverlauf. Die Migration ergänzt die Werte vorhandener bestätigter Partien und liefert die Kennzahlen für die gemeinsame Statistikansicht. Die einzelnen Aufnahmen sind weiterhin nur für die Turnierleitung abrufbar. `verify-live` bestätigt die Statistikspalte und die gesperrten direkten Leserechte auf die Aufnahmetabelle.
 
 Der lokale Helfer `tools/supabase-mcp.mjs` ist auf dieses Projekt beschränkt. `apply-migration` und `provision-dart-pins` verwenden den Schreibmodus und setzen die jeweilige Freigabe mit `--approved` voraus. Alle anderen Befehle lesen ausschließlich. Der persönliche Zugang bleibt außerhalb des Repositorys unter `~/.config/turniere/supabase-access-token`. Für die Codeausgabe liest der Helfer die private Datei `~/.config/turniere/dart-2027-pins.json` mit Einträgen aus Spieler-ID (`player`) und vierstelliger Zeichenfolge (`pin`). Bereits hinterlegte Codes bleiben bei einer Wiederholung gültig. Der Helfer gibt nur die Anzahl der zugeordneten Codes aus.
 

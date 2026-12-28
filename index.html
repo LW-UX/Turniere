@@ -7,12 +7,21 @@
   <title>Turniere</title>
   <link rel="stylesheet" href="branding/og-design.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="darts.css">
+  <script defer src="js/seasons.js"></script>
+  <script defer src="js/ranking.js"></script>
+  <script defer src="js/prediction-config.js"></script>
+  <script defer src="js/prediction-api.js"></script>
+  <script defer src="js/darts.js"></script>
+  <script defer src="js/darts-live-api.js"></script>
+  <script defer src="js/darts-live-view.js"></script>
 </head>
 <body>
   <main>
     <div class="sh heading-row">
       <h1 class="page-title">Turniere</h1>
     </div>
+    <section class="match-card dart-live-score dart-live-score--home" data-dart-live-score aria-label="Dart-Livestand" aria-live="polite" hidden></section>
     <ul class="tournament-list">
       <li>
         <a class="tournament-link" href="kapuziner-dart-wm/">
@@ -38,6 +47,18 @@
 
     window.addEventListener('hashchange', redirectLegacyDartLink);
     redirectLegacyDartLink();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const renderLiveScore = dartLiveView(document.querySelector('[data-dart-live-score]'));
+      let shared;
+      const refresh = () => renderLiveScore(shared ? null : scheduleFor(dartEvent(upcoming)), shared?.live);
+      window.addEventListener('storage', event => {
+        if (event.key === null || event.key === dartStorageKey(upcoming)) refresh();
+      });
+      window.addEventListener('pageshow', refresh);
+      dartLiveConnection(upcoming, data => { shared = data; refresh(); });
+      refresh();
+    });
   </script>
 </body>
 </html>

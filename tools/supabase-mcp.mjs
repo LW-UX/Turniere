@@ -9,7 +9,7 @@ const write = ['apply-migration', 'provision-dart-pins'].includes(command);
 const resource = `https://mcp.supabase.com/mcp?project_ref=${projectRef}&read_only=${!write}&features=database,development`;
 const tokenFile = join(homedir(), '.config', 'turniere', 'supabase-access-token');
 
-if (!write && !['verify-import', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Befehl.');
+if (!write && !['verify-import', 'verify-live', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Befehl.');
 
 let accessToken;
 try {
@@ -133,8 +133,19 @@ if (command === 'provision-dart-pins') {
   const result = await rpc('tools/call', { name: 'apply_migration', arguments: { name, query } });
   if (result.isError) fail(result.content[0].text);
   console.log(projectRef, result.content[0].text);
-} else if (command === 'verify-import') {
-  const query = await readFile(new URL('../tests/check-kapuziner.sql', import.meta.url), 'utf8');
+} else if (command === 'verify-import' || command === 'verify-live') {
+  const query = command === 'verify-import'
+    ? await readFile(new URL('../tests/check-kapuziner.sql', import.meta.url), 'utf8')
+    : `select (
+        select count(*) from public.matches m
+        join public.tournament_slots a on a.tournament_id = m.tournament_id and a.slot = m.slot_a
+        join public.tournament_slots b on b.tournament_id = m.tournament_id and b.slot = m.slot_b
+        where m.tournament_id = 'dart-2027' and a.player_id is not null and b.player_id is not null
+      ) as resolved_fixtures,
+        coalesce(has_function_privilege('anon', to_regprocedure('public.dart_live_snapshot(text,text)'), 'EXECUTE'), false) as viewer_can_read_score,
+        coalesce(has_table_privilege('anon', to_regclass('dart_predictions.live_runs'), 'SELECT'), false) as viewer_can_read_visits,
+        exists (select 1 from information_schema.columns where table_schema = 'dart_predictions'
+          and table_name = 'live_runs' and column_name = 'statistics') as aggregated_statistics`;
   const result = await rpc('tools/call', { name: 'execute_sql', arguments: { query } });
   if (result.isError) fail(result.content[0].text);
   console.log(result.content[0].text);

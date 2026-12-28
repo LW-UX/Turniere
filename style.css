@@ -106,17 +106,16 @@ main { padding-block: 1.75rem 7rem; }
 }
 .tournament-link .hint { display: block; }
 .tournament-link:is(:hover, :focus-visible) { color: var(--accent); background: var(--surface2); }
-.tournament-link::after, .tournament-overview-link::before {
+.tournament-link::after {
   content: '';
   flex: 0 0 auto;
   width: .5rem;
   height: .5rem;
+  margin-inline: auto .2rem;
   border: solid currentColor;
   border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
 }
-.tournament-link::after { margin-inline: auto .2rem; transform: rotate(45deg); }
-.tournament-overview-link { margin-bottom: 1rem; text-decoration: none; }
-.tournament-overview-link::before { transform: rotate(-135deg); }
 /* Titelzeile aus Titel und Nebenangabe; die Ausrichtung ist eine Variante. */
 .heading-row { display: flex; align-items: baseline; gap: 12px; }
 .heading-row--center { align-items: center; }
@@ -651,7 +650,7 @@ table.rt tbody tr.qualifier { --ranking-row-bg: var(--menu-selection-bg); box-sh
   border: 1px solid var(--border);
   position: relative;
 }
-.tree-card .match-meta { font-size: .7rem; margin-bottom: .3rem; }
+.tree-card .match-meta { flex: 1; overflow-wrap: anywhere; font-size: .7rem; margin-bottom: .3rem; }
 .tree-card .match-team { display: flex; align-items: center; gap: .4rem; min-height: 2.35rem; }
 .tree-card .mc-team-2 { border-top: 1px solid var(--border); }
 .tree-card .score { margin-left: auto; color: inherit; }
@@ -694,7 +693,7 @@ table.rt tbody tr.qualifier { --ranking-row-bg: var(--menu-selection-bg); box-sh
     grid-template-rows: auto auto;
     align-items: center;
   }
-  .decider:not(.is-played) .match-meta { grid-column: 1 / -1; }
+  .decider:not(.is-played) .tree-card-header { grid-column: 1 / -1; }
   .decider:not(.is-played) .match-team { justify-content: center; border: 0; }
   .decider:not(.is-played) .mc-team-2 { grid-column: 3; grid-row: 2; }
   .decider:not(.is-played)::before {

@@ -12,6 +12,9 @@ const scoringFields = [...dartFields.keys()].slice(1);
 const fieldPoints = field => dartFields.get(field).points;
 const dartLabel = field => field === 'D25' ? 'Bull' : field === 'MISS' ? 'Miss' : field.replace(/^S/, '');
 const doubleFinishes = scoringFields.filter(field => dartFields.get(field).ring === 2);
+const doubleFinishPoints = new Set(doubleFinishes.map(fieldPoints));
+const singleDartPoints = new Set([...dartFields.values()].map(hit => hit.points));
+const nonDoublePoints = new Set([...dartFields.values()].filter(hit => hit.ring !== 2).map(hit => hit.points));
 const visitTotals = new Set([0]);
 for (let dart = 0; dart < 3; dart++) {
   for (const total of [...visitTotals]) {
@@ -101,6 +104,47 @@ function evaluateVisit(remaining, visit) {
   return { points: bust ? 0 : visit.total, rest: bust ? remaining : left, bust, checkout: false, darts: 3, thrown: bust ? null : 3 };
 }
 
+function maxSumDoubleOpportunities(remaining, total, darts, checkout) {
+  const opportunity = Number(doubleFinishPoints.has(remaining));
+  if (darts === 1) {
+    const valid = checkout ? doubleFinishPoints.has(total)
+      : (total === remaining ? nonDoublePoints : singleDartPoints).has(total);
+    return valid ? opportunity : -1;
+  }
+
+  let max = -1;
+  for (const points of singleDartPoints) {
+    const nextRest = remaining - points;
+    const nextTotal = total - points;
+    if (nextRest < 2 || nextTotal < 0 || nextTotal > 60 * (darts - 1)) continue;
+    const next = maxSumDoubleOpportunities(nextRest, nextTotal, darts - 1, checkout);
+    if (next >= 0) max = Math.max(max, opportunity + next);
+    if (max === darts) break;
+  }
+  return max;
+}
+
+function doubleAttemptOptions(remaining, visit, outcome = evaluateVisit(remaining, visit)) {
+  if (!outcome) return [];
+  if (!finishesByScore.has(remaining)) return [0];
+
+  let max = 0;
+  if (Array.isArray(visit.fields)) {
+    for (const field of visit.fields) {
+      if (doubleFinishPoints.has(remaining)) max++;
+      remaining -= fieldPoints(field);
+    }
+  } else if (outcome.bust) {
+    max = Math.max(...[1, 2, 3].map(darts => maxSumDoubleOpportunities(remaining, visit.total, darts, false)));
+    // The sum entry also accepts bust totals without an exact sequence ending on the bust dart.
+    if (max < 0) max = 4 - checkoutLengths(remaining)[0];
+  } else {
+    max = maxSumDoubleOpportunities(remaining, visit.total, outcome.darts, outcome.checkout);
+  }
+
+  return [0, 1, 2, 3].slice(Number(outcome.checkout), max + 1);
+}
+
 function replayDarts(startPoints, winsNeeded, session) {
   if (![0, 1].includes(session.starter) || !Array.isArray(session.visits)) return null;
   const legs = [];
@@ -115,8 +159,11 @@ function replayDarts(startPoints, winsNeeded, session) {
     const before = leg.rest[active];
     const result = evaluateVisit(before, visit);
     if (!result) return null;
+    const attempts = doubleAttemptOptions(before, visit, result);
+    if (visit.doubleAttempts !== undefined && !attempts.includes(visit.doubleAttempts)) return null;
+    const doubleAttempts = visit.doubleAttempts ?? (attempts.length === 1 ? attempts[0] : null);
     leg.rest[active] = result.rest;
-    leg.visits.push({ ...visit, ...result, player: active, before });
+    leg.visits.push({ ...visit, ...result, doubleAttempts, player: active, before });
     if (result.checkout) {
       score[active]++;
       legs.push({ ...leg, winner: active, score: [...score] });
@@ -131,12 +178,40 @@ function replayDarts(startPoints, winsNeeded, session) {
 
 const dartAverage = (points, darts) => darts ? points * 3 / darts : null;
 
-function dartStats(legs, player) {
-  const totals = {
+function emptyDartTotals() {
+  return {
     points: 0, darts: 0, firstNinePoints: 0, firstNineDarts: 0, visits: 0, busts: 0,
     highScore: 0, checkouts: 0, checkoutPoints: 0, highestCheckout: 0, bestLeg: null,
+    doubleAttempts: 0, missingDoubleAttempts: 0,
+    scores100: 0, scores140: 0, scores26OrLess: 0, legsAgainstThrow: 0,
     bands: [0, 0, 0, 0, 0, 0, 0]
   };
+}
+
+function summarizeDartTotals(totals) {
+  return {
+    ...totals, average: dartAverage(totals.points, totals.darts),
+    firstNineAverage: dartAverage(totals.firstNinePoints, totals.firstNineDarts),
+    checkoutAverage: totals.checkouts ? totals.checkoutPoints / totals.checkouts : null,
+    checkoutRate: totals.doubleAttempts && !totals.missingDoubleAttempts ? totals.checkouts / totals.doubleAttempts : null
+  };
+}
+
+function combineDartStats(parts) {
+  const totals = emptyDartTotals();
+  const additive = Object.keys(totals).filter(key => !['highScore', 'highestCheckout', 'bestLeg', 'bands'].includes(key));
+  for (const part of parts.filter(Boolean)) {
+    for (const key of additive) totals[key] += part[key] ?? 0;
+    totals.highScore = Math.max(totals.highScore, part.highScore);
+    totals.highestCheckout = Math.max(totals.highestCheckout, part.highestCheckout);
+    if (part.bestLeg != null) totals.bestLeg = Math.min(totals.bestLeg ?? part.bestLeg, part.bestLeg);
+    totals.bands = totals.bands.map((count, i) => count + part.bands[i]);
+  }
+  return summarizeDartTotals(totals);
+}
+
+function dartStats(legs, player) {
+  const totals = emptyDartTotals();
   for (const leg of legs) {
     let count = 0;
     for (const visit of leg.visits.filter(visit => visit.player === player)) {
@@ -144,7 +219,12 @@ function dartStats(legs, player) {
       totals.darts += visit.darts;
       totals.visits++;
       totals.busts += Number(visit.bust);
+      totals.doubleAttempts += visit.doubleAttempts ?? 0;
+      totals.missingDoubleAttempts += Number(visit.doubleAttempts == null);
       totals.highScore = Math.max(totals.highScore, visit.points);
+      totals.scores100 += Number(visit.points >= 100);
+      totals.scores140 += Number(visit.points >= 140);
+      totals.scores26OrLess += Number(visit.points <= 26);
       const band = [180, 160, 140, 100, 60, 1, 0].findIndex(min => visit.points >= min);
       totals.bands[band]++;
       if (count < 3) {
@@ -159,15 +239,12 @@ function dartStats(legs, player) {
       count++;
     }
     if (leg.winner === player) {
+      totals.legsAgainstThrow += Number(leg.starter !== player);
       const darts = leg.visits.reduce((sum, visit) => sum + (visit.player === player ? visit.darts : 0), 0);
       totals.bestLeg = Math.min(totals.bestLeg ?? darts, darts);
     }
   }
-  return {
-    ...totals, average: dartAverage(totals.points, totals.darts),
-    firstNineAverage: dartAverage(totals.firstNinePoints, totals.firstNineDarts),
-    checkoutAverage: totals.checkouts ? totals.checkoutPoints / totals.checkouts : null
-  };
+  return summarizeDartTotals(totals);
 }
 
 function dartRecordFor(event, match) {
@@ -184,6 +261,28 @@ function dartMatchFor(event, match, session = dartRecordFor(event, match)) {
   return state && (!session.finishedAt || state.finished) ? { session, state } : null;
 }
 
+const dartLiveDelay = 15_000;
+
+function dartLiveScore(state) {
+  const leg = state.leg ?? state.legs.at(-1);
+  return {
+    rest: leg.rest, legs: state.score, active: state.active,
+    leg: state.legs.length + Number(!!state.leg)
+  };
+}
+
+function publishedDartScore({ session, state }, now = Date.now()) {
+  const pending = session.live;
+  return pending?.publishAt > now ? pending.previous : dartLiveScore(state);
+}
+
+function scheduleDartLiveScore(previous, nextState, now = Date.now()) {
+  if (!previous) return undefined;
+  const visible = publishedDartScore(previous, now);
+  if (JSON.stringify(visible) === JSON.stringify(dartLiveScore(nextState))) return undefined;
+  return { previous: visible, publishAt: now + dartLiveDelay };
+}
+
 const dartStorageKey = event => 'turniere:darts:' + event.id;
 
 function readDartSessions(event) {
@@ -192,8 +291,13 @@ function readDartSessions(event) {
   return saved;
 }
 
-function dartEvent(event) {
+function dartEvent(event, online) {
   if (event.dartOut !== 'double') return event;
+  if (online) return {
+    ...event, dartOnline: online,
+    groups: event.groups.map(group => ({ ...group, placeholders: group.placeholders.map((name, i) =>
+      online.slots[group.code + (i + 1)] ?? name) }))
+  };
   try {
     return { ...event, dartSessions: readDartSessions(event) };
   } catch {

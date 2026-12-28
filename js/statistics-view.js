@@ -69,8 +69,16 @@ function statisticsView({ element, section, widget, playerButton, participant, s
           ['First Nine Average', formatDartAverage(darts.firstNineAverage)],
           ['First Nine Punkte', darts.firstNinePoints],
           ['Aufnahmen', darts.visits],
+          ['Darts (Wertung)', darts.darts],
           ['Highscore', darts.highScore],
-          ['Höchstes Checkout', darts.highestCheckout || '–']
+          ['180er', darts.bands[0]],
+          ['Aufnahmen 140+', darts.scores140],
+          ['Aufnahmen 100+', darts.scores100],
+          ['Aufnahmen bis 26', darts.scores26OrLess],
+          ['Höchstes Checkout', darts.highestCheckout || '–'],
+          ['Checkout-Quote', formatDartCheckoutRate(darts)],
+          ['Bestes Leg (Darts)', darts.bestLeg ?? '–'],
+          ['Legs gegen Anwurf', darts.legsAgainstThrow]
         ]));
       }
     }
