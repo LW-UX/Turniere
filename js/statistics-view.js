@@ -5,6 +5,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
   const decimal = value => value.toLocaleString('de-DE', { maximumFractionDigits: 2 });
   const signed = value => value > 0 ? '+' + value : String(value);
   const count = value => value == null ? '—' : value.toLocaleString('de-DE');
+  const missingValue = () => element('span', '—', 'hint');
 
   function factList(items) {
     const list = element('dl', undefined, 'player-profile-stats');
@@ -60,7 +61,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         : element('span', '—', 'player-profile-match-score');
       entry.append(played ? formChip(won > lost ? 'S' : 'N') : element('span', 'vs.', 'hint'),
         participant(event, opponent), element('span', matchLabel(match), 'player-profile-match-date'), score);
-      if (played) {
+      if (score.matches('button')) {
         entry.classList.add('has-dart-statistics');
         entry.onclick = e => { if (!e.target.closest('button')) score.click(); };
       }
@@ -70,7 +71,8 @@ function statisticsView({ element, section, widget, playerButton, participant, s
   }
 
   function profileParts(event, row) {
-    const parts = row.played ? [recentForm(row), ...balance(row), dartOverview(row)] : [];
+    const parts = row.played ? [recentForm(row), ...balance(row)] : [];
+    if (row.played && event.dartOut === 'double') parts.push(dartOverview(row.darts));
     return [...parts, matchHistory(event, row.name)];
   }
 
@@ -81,13 +83,13 @@ function statisticsView({ element, section, widget, playerButton, participant, s
 
   function statsRow(...widgets) {
     const grid = element('div', undefined, 'stats-grid');
-    grid.append(...widgets.filter(Boolean));
+    grid.append(...widgets);
     return grid;
   }
 
-  function dartOverview({ darts, dartMatches = 0, played }) {
+  function dartOverview(darts) {
     const distribution = element('details', undefined, 'dart-stats-distribution');
-    distribution.append(element('summary', 'Aufnahmeverteilung'), factList(
+    distribution.append(element('summary', 'Aufnahmeverteilung', 'secondary-button--dropdown'), factList(
       ['180', '160–179', '140–159', '100–139', '60–99', '1–59', '0'].map((label, i) => [label, count(darts?.bands[i])])
     ));
     const grid = statsRow(
@@ -98,9 +100,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         ['180er', count(darts?.bands[0])],
         ['Aufnahmen 140+', count(darts?.scores140)],
         ['Aufnahmen 100+', count(darts?.scores100)],
-        ['Aufnahmen bis 26', count(darts?.scores26OrLess)],
-        ['Punkte gesamt', count(darts?.points)],
-        ['First Nine Punkte', count(darts?.firstNinePoints)]
+        ['Aufnahmen bis 26', count(darts?.scores26OrLess)]
       ], distribution),
       facts('Finishing', [
         ['Höchstes Checkout', count(darts?.highestCheckout || null)],
@@ -109,39 +109,31 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         ['Checkouts', count(darts?.checkouts)],
         ['Doppelversuche', count(darts?.missingDoubleAttempts ? null : darts?.doubleAttempts)],
         ['Schnellstes Leg (Darts)', count(darts?.bestLeg)]
-      ]),
-      facts('Aufnahmen und Legs', [
-        ['Aufnahmen', count(darts?.visits)],
-        ['Darts (Wertung)', count(darts?.darts)],
-        ['Überworfen', count(darts?.busts)],
-        ['Legs gegen den Anwurf', count(darts?.legsAgainstThrow)]
       ])
     );
     grid.classList.add('dart-statistics-grid');
-    const coverage = dartMatches
-      ? 'Wurfdaten aus ' + count(dartMatches) + ' von ' + count(played) + (played === 1 ? ' Partie' : ' Partien')
-      : 'Für diesen Zeitraum liegen keine Wurfdaten vor.';
-    return section('Wurfstatistik', element('p', coverage, 'hint dart-stats-coverage'), grid);
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', 'Wurfstatistik');
+    return grid;
   }
 
-  function overview(stats, allTime) {
-    const { played, legs, deciders, scores } = stats;
-    if (!played) {
-      return element('p', allTime ? 'Noch keine abgeschlossene Saison.' : 'Für diese Saison liegen noch keine Ergebnisse vor.', 'hint');
+  function overview({ played, legs, deciders, scores }) {
+    const legsPerMatch = widget('Legs pro Partie',
+      element('div', played ? decimal(legs / played) : '—', 'stat-main'));
+    const decidingLegs = widget('Entscheidungslegs',
+      element('div', percent(played ? deciders / played : null), 'stat-main'));
+    if (played) {
+      const matches = played + (played === 1 ? ' Partie' : ' Partien');
+      legsPerMatch.append(element('div', legs + ' Legs in ' + matches, 'stat-meta-line'));
+      decidingLegs.append(element('div', deciders + ' von ' + matches, 'stat-meta-line'));
     }
-    const matches = played + (played === 1 ? ' Partie' : ' Partien');
     const bars = element('div', undefined, 'stat-bars');
     for (const [score, count] of [...scores].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
       const line = element('div');
       line.append(element('strong', score), bar(count / played), element('span', count), element('span', percent(count / played)));
       bars.append(line);
     }
-    return statsRow(
-      widget('Legs pro Partie', element('div', decimal(legs / played), 'stat-main'),
-        element('div', legs + ' Legs in ' + matches, 'stat-meta-line')),
-      widget('Entscheidungslegs', element('div', percent(deciders / played), 'stat-main'),
-        element('div', deciders + ' von ' + matches, 'stat-meta-line')),
-      widget('Ergebnisse', bars));
+    return statsRow(legsPerMatch, decidingLegs, widget('Ergebnisse', scores.size ? bars : missingValue()));
   }
 
   function bar(fraction) {
@@ -150,10 +142,60 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     return track;
   }
 
-  function highlights(event, players) {
+  function rankedPlayer(event, row) {
+    if (!row.history) return playerButton(event, row.name);
+    const button = element('button', row.name, 'player-profile-link');
+    button.onclick = () => careerProfile(row);
+    return button;
+  }
+
+  function breaksWidget(event, { players, breakMatches }, allTime) {
+    const rows = players.filter(row => row.played).map(row => {
+      const total = row.won + row.lost;
+      const breaks = row.legsWithThrowData ? row.darts.legsAgainstThrow : null;
+      return { ...row, total, breaks, breakRate: row.legsWithThrowData === total ? breaks / total : null };
+    });
+    const ranking = element('ol', undefined, 'mini-rank-list');
+    const unranked = rows.filter(row => row.breakRate == null).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    for (const row of [...leaders(rows, 'breakRate'), ...unranked]) {
+      const item = element('li', undefined, 'mini-rank-row');
+      const names = element('div', undefined, 'mini-rank-name');
+      const entry = element('span');
+      entry.append(rankedPlayer(event, row), element('small', count(row.breaks) + '/' + count(row.total), 'hint'));
+      names.append(entry);
+      item.append(element('span', row.position ?? '—', 'rank-position'), names,
+        element('span', percent(row.breakRate), 'rank-score'));
+      if (row.breakRate != null) item.append(bar(row.breakRate));
+      ranking.append(item);
+    }
+
+    const matches = element('ul', undefined, 'mini-rank-list');
+    for (const { event: matchEvent, match, breaks } of breakMatches) {
+      const [a, b, x, y] = match.pairing;
+      const label = (allTime ? matchEvent.title + ' · ' : '') + matchLabel(match);
+      const tally = [a, b].flatMap((name, i) => breaks[i] > 0 ? [name + ' ' + count(breaks[i])] : []);
+      const item = element('li', undefined, 'player-profile-stat stat-split-row');
+      const details = element('div');
+      details.append(element('div', label, 'player-profile-match-date'), element('div', a + ' – ' + b),
+        element('div', tally.join(' · '), 'hint'));
+      item.append(details, matchStatisticsButton(matchEvent, match, x + ':' + y, 'player-profile-match-score'));
+      matches.append(item);
+    }
+
+    const block = widget('Legs gegen den Anwurf',
+      element('p', 'Gewonnen gegen den Anwurf / gespielte Legs', 'hint'),
+      rows.length ? ranking : missingValue());
+    if (rows.some(row => row.legsWithThrowData && row.legsWithThrowData < row.total)) {
+      block.append(element('p', 'Legs gegen den Anwurf zählen aus Partien mit Wurfdaten.', 'hint'));
+    }
+    block.append(element('h4', 'Partien mit Legs gegen den Anwurf'), breakMatches.length ? matches : missingValue());
+    return block;
+  }
+
+  function highlights(event, players, showDartStats) {
     function list(title, key, detail, format = value => value, ascending = false) {
       const places = topThree(players, key, ascending);
-      if (!places.size) return;
+      if (!places.size) return widget(title, missingValue());
       const ranking = element('ol', undefined, 'mini-rank-list');
       for (const [position, rows] of places) {
         const value = rows[0][key];
@@ -161,13 +203,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         const names = element('div', undefined, 'mini-rank-name');
         for (const row of rows) {
           const entry = element('span');
-          if (row.history) {
-            const button = element('button', row.name, 'player-profile-link');
-            button.onclick = () => careerProfile(row);
-            entry.append(button);
-          } else {
-            entry.append(playerButton(event, row.name));
-          }
+          entry.append(rankedPlayer(event, row));
           if (detail) entry.append(element('small', detail(row), 'hint'));
           names.append(entry);
         }
@@ -205,16 +241,16 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         list('Quote im Entscheidungsleg', 'closeRate', row => row.closeWins + '/' + row.close),
         list('Siege zu null', 'shutouts'))
     ];
-    if (players.some(row => row.darts?.darts)) {
-      rows.push(statsRow(
+    if (showDartStats) rows.push(
+      statsRow(
         list('3-Dart-Average', 'dartAverage', null, formatDartAverage),
         list('First Nine Average', 'firstNineAverage', null, formatDartAverage),
         list('Höchstes Checkout', 'highestCheckout')),
       statsRow(
         list('Checkout-Quote', 'checkoutRate', row => row.darts.checkouts + '/' + row.darts.doubleAttempts),
         list('Schnellstes Leg (Darts)', 'bestLeg', null, count, true),
-        list('180er', 'maximums')));
-    }
+        list('180er', 'maximums'))
+    );
     return rows;
   }
 
@@ -233,27 +269,29 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         ['Halbfinalteilnahmen', row.semifinals], ['Finalteilnahmen', row.finals],
         ['Podestplätze', row.podiums], ['Bester Platz', Math.min(...places)],
         ['Ø Platz', decimal(places.reduce((sum, n) => sum + n, 0) / places.length)]
-      ]), recentForm(row), ...balance(row), dartOverview(row), widget('Saisonprofile', history));
+      ]), recentForm(row), ...balance(row), dartOverview(row.darts), widget('Saisonprofile', history));
   }
 
   function page(event, seasons, mode) {
     const root = element('div', undefined, 'stats');
     const allTime = mode === 'all-time';
+    const showDartStats = allTime || event.dartOut === 'double';
     const stats = allTime ? allTimeStats(seasons) : tournamentStats(event);
     const darts = stats.dartMatches ? combineDartStats(stats.players.map(row => row.darts)) : undefined;
-    root.append(overview(stats, allTime), dartOverview({ ...stats, darts }));
-    if (stats.players.some(row => row.played)) {
-      const players = stats.players.map(row => row.darts ? {
-        ...row, dartAverage: row.darts.average, firstNineAverage: row.darts.firstNineAverage,
-        highestCheckout: row.darts.highestCheckout || null, checkoutRate: row.darts.checkoutRate,
-        bestLeg: row.darts.bestLeg, maximums: row.darts.bands[0] || null
-      } : row);
-      root.append(...highlights(event, players).filter(row => row.childElementCount));
-    }
-    if (allTime && stats.players.length) {
+    const players = stats.players.map(row => row.darts ? {
+      ...row, dartAverage: row.darts.average, firstNineAverage: row.darts.firstNineAverage,
+      highestCheckout: row.darts.highestCheckout || null, checkoutRate: row.darts.checkoutRate,
+      bestLeg: row.darts.bestLeg, maximums: row.darts.bands[0] || null
+    } : row);
+    root.append(overview(stats));
+    if (showDartStats) root.append(dartOverview(darts), breaksWidget(event, stats, allTime));
+    root.append(...highlights(event, players, showDartStats));
+    if (allTime) {
       root.append(section('Ewige Tabelle',
         table(event, 'Ewige Tabelle', stats.players, { careerProfile }),
-        element('p', 'Alle abgeschlossenen Ausgaben · Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz', 'sh-meta table-note')));
+        stats.players.length
+          ? element('p', 'Alle abgeschlossenen Ausgaben · Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz', 'sh-meta table-note')
+          : missingValue()));
     }
     return root;
   }

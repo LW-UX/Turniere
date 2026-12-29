@@ -10,7 +10,15 @@ function tournamentStats(event) {
   const pairings = games.map(game => game.pairing).filter(([a, b]) => names.includes(a) && names.includes(b));
   const totals = playerTotals(names, pairings, false);
   const scores = new Map();
-  const dartMatches = games.filter(match => match.dart || match.fixture?.statistics?.match).length;
+  const measuredGames = games.flatMap(match => {
+    const stats = match.dart ? [0, 1].map(side => dartStats(match.dart.state.legs, side))
+      : match.fixture?.statistics?.match;
+    return stats ? [{ match, stats }] : [];
+  });
+  const breakMatches = measuredGames.flatMap(({ match, stats }) => {
+    const breaks = stats.map(side => side?.legsAgainstThrow ?? null);
+    return breaks.some(value => value > 0) ? [{ event, match, breaks }] : [];
+  });
   let legs = 0;
   let deciders = 0;
   for (const { pairing: [, , a, b] } of games) {
@@ -36,32 +44,24 @@ function tournamentStats(event) {
       }
     }
     const rank = order ? i + 1 : null;
-    const shared = [];
-    let measured = 0;
-    const dartLegs = games.flatMap(match => {
-      const side = match.pairing.slice(0, 2).indexOf(row.name);
-      if (side < 0) return [];
-      if (!match.dart) {
-        if (match.fixture?.statistics?.match) measured++;
-        const stats = match.fixture?.statistics?.match?.[side];
-        if (stats) shared.push(stats);
-        return [];
-      }
-      measured++;
-      return match.dart.state.legs.map(leg => ({
-        ...leg, winner: Number(leg.winner === side), starter: Number(leg.starter === side),
-        visits: leg.visits.map(visit => ({ ...visit, player: Number(visit.player === side) }))
-      }));
-    });
+    const parts = [];
+    let legsWithThrowData = 0;
+    for (const { match, stats } of measuredGames) {
+      const [a, b, x, y] = match.pairing;
+      const side = a === row.name ? stats[0] : b === row.name ? stats[1] : null;
+      if (!side) continue;
+      parts.push(side);
+      if (side.legsAgainstThrow != null) legsWithThrowData += x + y;
+    }
     return {
-      ...row, rank,
-      ...(measured ? { darts: combineDartStats([dartStats(dartLegs, 1), ...shared]), dartMatches: measured } : {}),
+      ...row, rank, legsWithThrowData,
+      ...(parts.length ? { darts: combineDartStats(parts), dartMatches: parts.length } : {}),
       semifinal: semifinalists.has(row.name),
       form: form.slice(-5), longest, shutouts, close, closeWins,
       ...rates(row, close, closeWins)
     };
   });
-  return { players, played: games.length, legs, deciders, scores, dartMatches };
+  return { players, played: games.length, legs, deciders, scores, dartMatches: measuredGames.length, breakMatches };
 }
 
 function rates(row, close, closeWins) {
@@ -94,6 +94,7 @@ function topThree(players, key, ascending = false) {
 
 function allTimeStats(events) {
   const scores = new Map();
+  const breakMatches = [];
   let played = 0, legs = 0, deciders = 0, dartMatches = 0;
   const careers = new Map();
   const chronological = [...events].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
@@ -104,17 +105,19 @@ function allTimeStats(events) {
     legs += stats.legs;
     deciders += stats.deciders;
     dartMatches += stats.dartMatches;
+    breakMatches.push(...stats.breakMatches);
     for (const [score, count] of stats.scores) scores.set(score, (scores.get(score) ?? 0) + count);
     for (const row of stats.players) {
       const career = careers.get(row.name) ?? {
         name: row.name, titles: 0, finals: 0, semifinals: 0, podiums: 0, played: 0, wins: 0,
-        won: 0, lost: 0, diff: 0, close: 0, closeWins: 0, shutouts: 0, longest: 0, history: [], form: []
+        won: 0, lost: 0, diff: 0, close: 0, closeWins: 0, shutouts: 0, longest: 0,
+        legsWithThrowData: 0, history: [], form: []
       };
       if (row.rank === 1) career.titles++;
       if (row.rank <= 2) career.finals++;
       if (row.semifinal) career.semifinals++;
       if (row.rank <= 3) career.podiums++;
-      for (const key of ['played', 'wins', 'won', 'lost', 'diff', 'close', 'closeWins', 'shutouts']) {
+      for (const key of ['played', 'wins', 'won', 'lost', 'diff', 'close', 'closeWins', 'shutouts', 'legsWithThrowData']) {
         career[key] += row[key];
       }
       career.longest = Math.max(career.longest, row.longest);
@@ -135,5 +138,5 @@ function allTimeStats(events) {
     if (i && compare(rows[i - 1], row)) rank = i + 1;
     return { ...row, rank, entries: row.history.length, ...rates(row, row.close, row.closeWins) };
   });
-  return { players, played, legs, deciders, scores, dartMatches };
+  return { players, played, legs, deciders, scores, dartMatches, breakMatches };
 }

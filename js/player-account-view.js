@@ -74,7 +74,7 @@ function playerAccountView({ element, api, tournament, profileParts, useUpcoming
     const header = element('header', undefined, 'heading-row heading-row--center heading-row--between');
     const name = element('div', undefined, 'player-profile-identity');
     identity = element('div', undefined, 'player-profile-meta hint');
-    name.append(element('h2', viewer.name), identity);
+    name.append(element('h2', viewer.name, 'player-profile-name'), identity);
     const signOut = element('button', 'Abmelden', 'secondary-button');
     signOut.type = 'button';
     header.append(name, signOut);

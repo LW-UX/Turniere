@@ -59,9 +59,10 @@
   }
 
   function dartAction(event, match, prominent = false) {
+    if (event.dartOut !== 'double') return null;
     const played = isPlayed(match);
     if (!played && canConnectDarts && !event.dartPreview && !match.fixture?.players.every(Boolean)) return null;
-    if (!played && !match.dart && (event.dartMatchRunning || event.dartOut !== 'double' || event.dartStorageUnavailable
+    if (!played && !match.dart && (event.dartMatchRunning || event.dartStorageUnavailable
       || !match.test && !match.pairing.slice(0, 2).every(name => participantKnown(event, name)))) return null;
     const needsLogin = !played && event.dartOnline && !event.dartOnline.canWrite;
     const label = played ? 'Wurfstatistik' : needsLogin ? 'Zum Zählen anmelden'
@@ -77,6 +78,7 @@
   }
 
   function matchStatisticsButton(event, match, score, className) {
+    if (event.dartOut !== 'double') return element('span', score, className);
     const control = element('button', score, className + ' dart-statistics-action');
     return bindDartAction(control, event, match, 'Wurfstatistik');
   }
@@ -119,8 +121,8 @@
     }
     const action = played && !vertical ? null : dartAction(event, match);
     if (action) (header ?? card).append(action);
-    if (played) {
-      const details = action ?? card.querySelector('.dart-statistics-action');
+    const details = played ? action ?? card.querySelector('.dart-statistics-action') : null;
+    if (details) {
       card.classList.add('has-dart-statistics');
       card.onclick = e => { if (!e.target.closest('button')) details.click(); };
     }
@@ -243,7 +245,7 @@
   }
 
   function trophy() {
-    return picker.querySelector('.season-picker-trophy svg').cloneNode(true);
+    return document.querySelector('#winner-trophy').content.cloneNode(true);
   }
 
   function playbill(event, rounds, slot) {
@@ -440,7 +442,7 @@
 
   const options = seasons.map(season => {
     const option = document.querySelector('#season-option').content.firstElementChild.cloneNode(true);
-    option.querySelector('.season-option-label').textContent = season.title;
+    option.textContent = season.pickerLabel ?? season.title;
     option.addEventListener('click', () => {
       setMenuOpen(false);
       toggle.focus({ preventScroll: true });
@@ -500,7 +502,7 @@
 
   function renderHeader(event, current, rounds) {
     setMenuOpen(false);
-    document.querySelector('#season-picker-label').textContent = event.title;
+    document.querySelector('#season-picker-label').textContent = event.pickerLabel ?? event.title;
     options.forEach((option, i) => {
       const active = seasons[i].id === event.id;
       option.classList.toggle('active', active);

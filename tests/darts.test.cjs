@@ -148,6 +148,30 @@ test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen 
   assert.equal(row.darts.highestCheckout, 40);
 });
 
+test('Legs gegen den Anwurf zählen pro Spieler und Partie und bleiben bei fehlenden Wurfdaten offen', () => {
+  const checkout = finish(40, 1);
+  const breaks = replayDarts(40, 2, { starter: 0, visits: [visit(0), checkout, visit(0), checkout, visit(0), checkout] });
+  const holds = replayDarts(40, 2, { starter: 0, visits: [checkout, checkout, checkout] });
+  const measured = state => ({ match: [0, 1].map(side => dartStats(state.legs, side)) });
+  const fixtures = [
+    { id: 1, slots: ['A1', 'A2'], names: ['Spieler 1', 'Spieler 2'], legs: [1, 2], statistics: measured(breaks) },
+    { id: 2, slots: ['A3', 'A4'], names: ['Spieler 3', 'Spieler 4'], legs: [2, 1], statistics: measured(holds) },
+    { id: 3, slots: ['A1', 'A3'], names: ['Spieler 1', 'Spieler 3'], legs: [2, 0] },
+    { id: 91, slots: ['TEST-NORA', 'TEST-KAI'], names: ['Nora', 'Kai'], legs: [1, 2], statistics: measured(breaks) }
+  ];
+  const stats = tournamentStats(dartEvent(upcoming, { slots: {}, fixtures }));
+  const row = name => stats.players.find(player => player.name === 'Spieler ' + name);
+  assert.deepEqual(snapshot(stats.breakMatches.map(({ match, breaks }) => [match.number, breaks])), [[1, [1, 2]]]);
+  assert.equal(row(1).won + row(1).lost, 5);
+  assert.equal(row(1).legsWithThrowData, 3);
+  assert.equal(row(1).darts.legsAgainstThrow, 1);
+  assert.equal(row(2).darts.legsAgainstThrow, 2);
+  assert.equal(row(4).darts.legsAgainstThrow, 0);
+  assert.equal(row(4).legsWithThrowData, 3);
+  assert.equal(row(5).legsWithThrowData, 0);
+  assert.equal(row(5).darts, undefined);
+});
+
 test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Ausgaben und wahrt fehlende Daten', () => {
   const season = (year, rest, misses, completed = true) => {
     const checkout = { ...finish(rest, 1), doubleAttempts: 1 };
@@ -175,6 +199,9 @@ test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Ausgaben und wah
   assert.equal(nick.darts.highestCheckout, 50);
   assert.equal(nick.darts.bestLeg, 1);
   assert.equal(nick.darts.legsAgainstThrow, 2);
+  assert.equal(nick.legsWithThrowData, 4);
+  assert.deepEqual(snapshot(stats.breakMatches.map(({ event, match, breaks }) => [event.id, match.number, breaks])),
+    [['dart-2027', 1, [1, 0]], ['dart-2028', 1, [1, 0]]]);
   assert.equal(stats.players.find(row => row.name === 'Niggl').darts, undefined);
 });
 
@@ -217,6 +244,7 @@ test('Der Partiestart schließt Tipps vor der ersten Aufnahme und erst die Best�
   const stats = tournamentStats(event);
   assert.equal(stats.played, 1);
   assert.equal(stats.players.find(row => row.name === 'Spieler 1').darts.points, 602);
+  assert.deepEqual(snapshot(stats.breakMatches.map(({ match, breaks }) => [match.number, breaks])), [[1, [1, 0]]]);
   session.names = ['Alte Paarung', 'Spieler 2'];
   assert.equal(tournamentStats(event).played, 0);
   assert.equal(predictionClosed(readMatch()), false);

@@ -14,7 +14,7 @@ Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.cs
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
 
-Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik, Tippspiel und Profil. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben zeigt die neueste Ausgabe zuerst und behält beim Wechsel die geöffnete Seite bei. Die Ausgabe 2027 heißt in der Oberfläche „WM27“.
+Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet direkt den Spielplan. Die Navigation enthält Spielplan, Statistik, Tippspiel und Profil. Alte Links zu Start, Rangliste und Spielern öffnen den Spielplan. Die Saisonwahl rechts oben verwendet den Standard-Dropdown-Pfeil, zeigt „WM27“ vor „WM26“ und behält beim Wechsel die geöffnete Seite bei.
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
@@ -52,7 +52,7 @@ Die Schnellwerte links und rechts am Zahlenfeld übernehmen die Punktzahl direkt
 
 Das X in den Einstellungen führt zurück zur Zählansicht. Dort schließt das X den Dartzähler.
 
-Für ein Checkout in der Summeneingabe wird die Anzahl der benötigten Darts bestätigt. Ein gültiges Doppel oder Bull auf genau null gewinnt das Leg. Überwerfen, Rest eins und null ohne Doppel zählen als Aufnahme mit null Punkten und drei Darts in der Wertung. Ein Checkout zählt nur bis zum geworfenen Doppel. Der First Nine Average umfasst je Leg bis zu drei Aufnahmen pro Spieler. Die First Nine Punkte sind die zugehörige Punktesumme. Für diese Wertungsweise wurde [DartsOn](https://dartson.app/help/x01-stats-explained/) zum Vergleich herangezogen.
+Für ein Checkout in der Summeneingabe wird die Anzahl der benötigten Darts bestätigt. Ein gültiges Doppel oder Bull auf genau null gewinnt das Leg. Überwerfen, Rest eins und null ohne Doppel zählen als Aufnahme mit null Punkten und drei Darts in der Wertung. Ein Checkout zählt nur bis zum geworfenen Doppel. Der First Nine Average umfasst je Leg bis zu drei Aufnahmen pro Spieler. Für diese Wertungsweise wurde [DartsOn](https://dartson.app/help/x01-stats-explained/) zum Vergleich herangezogen.
 
 Der Zähler erfasst in beiden Eingabemodi auch Darts auf ein Finish-Doppel oder das innere Bull, einschließlich Fehlversuchen. Bei Einzeldarts ergibt sich die Obergrenze aus dem Rest vor jedem geworfenen Dart. In der Summeneingabe wird sie aus dem Restscore und den möglichen Trefferfolgen für die Aufnahmesumme ermittelt. Beim Checkout begrenzt die eingegebene Dartzahl die Trefferfolge. War kein Doppelversuch möglich, zählt der Zähler automatisch null. Sobald ein Versuch möglich war, muss die Versuchszahl bestätigt werden. Bei Aufnahmen ohne Checkout kann die Zahl der Versuche auch null sein.
 
@@ -60,17 +60,19 @@ Nach dem letzten Gewinnleg zeigt der Zähler das Ergebnis, die Statistiken der g
 
 ## Statistik
 
-Ein Klick auf eine abgeschlossene Partie im Spielplan oder im Spielverlauf öffnet die Partiedetails. Oben steht das Legergebnis. Darunter vergleichen gespiegelte Balken den 3-Dart-Average, die Aufnahmen mit 180, 140+, 100+ und bis 26 Punkten sowie Checkout-Quote, Checkouts ab 100 und höchstes Checkout. Die Checkout-Quote zeigt auch erfolgreiche Doppel und Versuche. Bei Partien ohne Wurfdaten erscheint das Legergebnis mit einem Hinweis.
+Ab WM27 öffnet ein Klick auf eine abgeschlossene Partie im Spielplan oder im Spielverlauf die Partiedetails. Oben steht das Legergebnis. Darunter vergleichen gespiegelte Balken den 3-Dart-Average, die Aufnahmen mit 180, 140+, 100+ und bis 26 Punkten sowie Checkout-Quote, Checkouts ab 100 und höchstes Checkout. Die Checkout-Quote zeigt auch erfolgreiche Doppel und Versuche. Bei Partien ohne Wurfdaten erscheint das Legergebnis mit einem Hinweis.
 
 Der Umschalter rechts neben „Statistik“ startet bei „Saison“. Nach einem Saisonwechsel oder Neuladen gilt wieder die Saisonansicht. „All-Time“ fasst alle abgeschlossenen Ausgaben zusammen und zeigt am Ende die ewige Tabelle. Die Quoten ergeben sich aus den jeweiligen Gesamtzahlen. Die längste Siegesserie zählt innerhalb einer Ausgabe. Namen in den Top 3 öffnen je nach Ansicht das Saisonprofil oder die Karrierebilanz.
 
-Beide Ansichten verwenden dieselbe Übersicht, Wurfstatistik und dieselben Top-3-Kategorien. Die Übersicht und die Ranglisten stehen in Reihen mit bis zu drei Widgets. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
+Beide Ansichten zeigen die Übersicht und die Top-3-Kategorien zu Spiel- und Legergebnissen. Die Wurfstatistik, die zugehörigen Top 3 und „Legs gegen den Anwurf“ erscheinen ab WM27 sowie in All-Time. Sichtbare Statistikbereiche zeigen bei fehlenden Werten einen Gedankenstrich. Die Übersicht und die Ranglisten stehen in Reihen mit bis zu drei Widgets. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
 
 Die Übersicht zählt abgeschlossene Partien und Legs. Ergebnisse werden aus Sicht des Siegers zusammengefasst. Ein 2:1 im Best of 3 und ein 3:2 im Best of 5 zählen als Partien mit Entscheidungsleg. Wurfdaten liefern zusätzlich Rankings für 3-Dart-Average, First Nine Average, höchstes Checkout, Checkout-Quote, schnellstes Leg und 180er. Für 2026 sind die Legergebnisse vom Spielzettel vorhanden. Ohne Wurfdaten weist die Seite die Kennzahlen als fehlend aus.
 
-Saison- und Karriereprofile öffnen sich als einspaltiger OG-Dialog mit maximal 440 Pixeln Breite und ohne äußeren Rahmen. Der Kopf mit Name, Saison oder Karriere und Platz bleibt beim Scrollen sichtbar. Im Spielverlauf steht das Ergebnis aus Sicht des geöffneten Spielers. Ein Klick auf den Gegner wechselt das Profil.
+„Legs gegen den Anwurf“ zeigt je Spieler die erfassten Siege gegen den Anwurf im Verhältnis zu allen gespielten Legs. Prozentwert und Balken erscheinen bei vollständigen Anwurfdaten. Darunter stehen die Partien mit mindestens einem solchen Leg, der jeweilige Spieler mit seiner Anzahl und das anklickbare Legergebnis. Supabase liefert die nötigen Zähler pro Spieler, Partie und Leg. Lokal zählt die Seite dieselben Legs aus dem bestätigten Aufnahmeverlauf.
 
-Saison- und Karriereprofile zeigen die Spiel- und Legbilanz, Quoten, Siege zu null, die längste Siegesserie und die letzten fünf Partien. Die Wurfstatistik verwendet dieselben Kennzahlen wie auf der Statistikseite für den jeweiligen Spieler. Sie zeigt die Anzahl erfasster Partien und bietet die Punktebereiche als aufklappbare Aufnahmeverteilung. Quoten ohne gespielte Partien oder Entscheidungslegs bleiben offen. Bei Gleichstand teilen sich alle Betroffenen den Rang oder Rekord.
+Saison- und Karriereprofile öffnen sich als einspaltiger OG-Dialog mit maximal 440 Pixeln Breite und ohne äußeren Rahmen. Der Name ist im Stil einer kleinen OG-Unterüberschrift gesetzt. Der Kopf mit Name, Saison oder Karriere und Platz bleibt beim Scrollen sichtbar. Im Spielverlauf steht das Ergebnis aus Sicht des geöffneten Spielers. Ein Klick auf den Gegner wechselt das Profil.
+
+Saison- und Karriereprofile zeigen die Spiel- und Legbilanz, Quoten, Siege zu null, die längste Siegesserie und die letzten fünf Partien. Die Wurfstatistik erscheint in Saisonprofilen ab WM27 und in Karriereprofilen. Sie verwendet dieselben Kennzahlen wie auf der Statistikseite für den jeweiligen Spieler und bietet die Punktebereiche als aufklappbare Aufnahmeverteilung. Quoten ohne gespielte Partien oder Entscheidungslegs bleiben offen. Bei Gleichstand teilen sich alle Betroffenen den Rang oder Rekord.
 
 Die ewige Tabelle zählt unabhängig von der Saisonwahl alle Ausgaben mit Endstand. In den lokalen Daten werden Spieler über ihren identischen Namen zusammengeführt. Für die Reihenfolge zählen Titel, Finalteilnahmen, Podestplätze, Siege und Legdifferenz, jeweils absteigend. Vollständig gleiche Bilanzen teilen sich den Platz. Ein Klick auf eine Zeile öffnet die Karrierebilanz mit Links zu den einzelnen Saisonprofilen. Die Beispielgruppen von 2027 bleiben außen vor.
 
@@ -82,7 +84,7 @@ Die Dartstatistik berechnet diese Kennzahlen aus den Aufnahmen und den bestätig
 | --- | --- |
 | Scoring | 3-Dart-Average, First Nine Average, höchste Aufnahme, Anzahl der 180er und der Aufnahmen mit 140+, 100+ und 26 oder weniger Punkten |
 | Finishing | Höchstes Checkout, Checkout-Quote, Checkouts ab 100 und schnellstes gewonnenes Leg nach Darts |
-| Spielverlauf | Gewonnene Legs und Partien, Legs gegen den Anwurf, Anzahl der Aufnahmen und gewerteten Darts |
+| Legs gegen den Anwurf | Anzahl pro Spieler, gespielte Legs und zugehörige Partien |
 
 Die Zähler für 100+ und 140+ sind kumulativ. Eine 180 erhöht beide Zähler. Bei 26 oder weniger zählt der gewertete Aufnahmescore einschließlich null. Ein Leg gegen den Anwurf gewinnt der Spieler, der im Leg als Zweiter angetreten ist.
 
@@ -92,13 +94,13 @@ Die Checkout-Quote teilt die erfolgreichen Checkouts durch alle Darts, die auf e
 
 Unter „Profil“ wählen Teilnehmer von 2027 ihren Namen und melden sich mit ihrem festen vierstelligen Code an. Nach fünf Fehlversuchen ist die Anmeldung für den Namen 15 Minuten gesperrt. Der Browser speichert die Sitzung für bis zu 90 Tage. Nach einer Abmeldung, nach Ablauf oder auf einem anderen Gerät verwendet der Spieler denselben Code.
 
-Das persönliche Profil zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
+Das persönliche Profil setzt den Namen im Stil einer kleinen OG-Unterüberschrift. Es zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
 
 ## Tippspiel
 
 Ein Menüpunkt öffnet die Tippübersicht und die Tippabgabe. Die Matrix übernimmt das OG-Raster der PadelLiga mit festen Namen und der schmalen Gesamtspalte „Ω“. Die Partien stehen in Spielreihenfolge von links nach rechts. Beim Öffnen ist die zuletzt bestätigte Partie markiert und sichtbar. Ohne Ergebnis rückt die aktuelle Partie ins sichtbare Raster. Sobald ein Ergebnis vorliegt, erscheinen die Leg-Tipps mit Einzelwertung. Bis dahin bleibt der eigene Tipp sichtbar und abgegebene Tipps anderer Teilnehmer erscheinen als Strich. Die Summe bestimmt die Rangfolge, bei Gleichstand teilen sich die Teilnehmer den Rang.
 
-Pro Seite der Paarung stellt ein Plus/Minus-Zähler die getippten Legs ein. Ein gültiger Tipp erreicht auf genau einer Seite das Gewinnziel. Teilnehmer können offene Partien mit feststehender Paarung tippen. Bei ihren eigenen Partien erhalten sie für 2027 nach der Ergebnisbestätigung einen automatischen Tipp. In der archivierten Saison 2026 sind keine Tipps erfasst.
+In der Tippkarte stehen die Spielernamen außen und die einstelligen Plus/Minus-Zähler mittig in derselben Zeile. Ein gültiger Tipp erreicht auf genau einer Seite das Gewinnziel. Teilnehmer können offene Partien mit feststehender Paarung tippen. Bei ihren eigenen Partien erhalten sie für 2027 nach der Ergebnisbestätigung einen automatischen Tipp. In der archivierten Saison 2026 sind keine Tipps erfasst.
 
 Für den automatischen Tipp zählt das am häufigsten getippte exakte Ergebnis der übrigen Teilnehmer. Sind mehrere Ergebnisse gleich häufig, gewinnt das mit dem kleinsten Abstand zum durchschnittlichen Leg-Anteil aller Fremdtipps. Bleiben Tipps auf beide Sieger gleichauf, erhält jeder Beteiligte den gleichauf liegenden Tipp auf seinen eigenen Sieg. Bei gleich nahen Tipps auf denselben Sieger zählt der knappere Sieg. Ohne Fremdtipps gibt es keine Gutschrift. Der automatische Tipp zählt nach denselben Wertungsregeln wie ein abgegebener Tipp.
 

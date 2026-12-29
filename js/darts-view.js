@@ -633,7 +633,6 @@ function dartsView({ element, onChange, saveShared }) {
     const rows = table.createTBody();
     for (const [label, value] of [
       ['First Nine Average', stats => formatDartAverage(stats.firstNineAverage)],
-      ['First Nine Punkte', stats => stats.firstNineDarts ? stats.firstNinePoints : '–'],
       ['Darts (Wertung)', stats => stats.darts],
       ['Aufnahmen', stats => stats.visits],
       ['Überworfen', stats => stats.busts],

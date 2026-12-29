@@ -269,14 +269,14 @@ function predictionView({ element, participant, showUpcoming, api }) {
     separator.setAttribute('aria-hidden', 'true');
     const controls = [a, b].map((name, i) => {
       const control = counter(name, saved?.[i] ?? 0, match.winsNeeded);
-      const block = element('div', undefined, 'prediction-counter-team');
       const player = participant(event, name);
       player.classList.add('prediction-counter-name');
+      player.title = name;
       if (player instanceof HTMLButtonElement) player.type = 'button';
-      block.append(player, control.field);
-      return { ...control, block };
+      return { ...control, player };
     });
-    fields.append(controls[0].block, separator, controls[1].block);
+    const [left, right] = controls;
+    fields.append(left.player, left.field, separator, right.field, right.player);
     const footer = element('div', undefined, 'heading-row heading-row--center heading-row--between');
     const status = element('span', undefined, 'hint prediction-save-status');
     status.setAttribute('role', 'status');
@@ -423,7 +423,7 @@ function predictionView({ element, participant, showUpcoming, api }) {
     }
 
     page.replaceChildren();
-    if (viewer) {
+    if (entry && viewer) {
       const session = element('a', 'Angemeldet als ' + viewer.name, 'hint');
       session.href = '#profil';
       const bar = element('div', undefined, 'prediction-toolbar');

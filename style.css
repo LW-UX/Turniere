@@ -130,6 +130,8 @@ main { padding-block: 1.75rem 7rem; }
 .table-note { font-size: var(--text-xs); }
 h3 {
   margin: 0 0 .75rem;
+}
+h3, .player-profile-name {
   font: 600 var(--text-sm) var(--font-body);
   letter-spacing: .1rem;
   color: var(--dim);
@@ -233,7 +235,6 @@ tbody button:focus-visible { color: var(--accent); }
 }
 .player-profile-identity h2 {
   margin: 0;
-  font-size: calc(var(--text-heading) * 1.25);
   overflow-wrap: anywhere;
 }
 .player-profile-meta { margin-top: .25rem; }
@@ -311,27 +312,6 @@ tbody button:focus-visible { color: var(--accent); }
   display: inline-flex;
   align-items: center;
 }
-.season-picker-trophy {
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  align-items: center;
-}
-.season-picker-trophy svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.season-picker-trophy-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.65;
-  vector-effect: non-scaling-stroke;
-}
 .secondary-button {
   min-height: 38px;
   border: 1px solid var(--border);
@@ -346,11 +326,6 @@ tbody button:focus-visible { color: var(--accent); }
   transition: background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms,
     scale var(--press-scale-duration, 160ms) ease-out;
   white-space: nowrap;
-}
-.secondary-button--with-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .secondary-button--dropdown {
   border-radius: var(--dropdown-radius);
@@ -376,7 +351,8 @@ tbody button:focus-visible { color: var(--accent); }
   border-color: var(--accent);
   color: var(--accent);
 }
-.season-picker.open .secondary-button--dropdown::after { transform: translateY(-35%) rotate(225deg); }
+.season-picker.open .secondary-button--dropdown::after,
+details[open] > summary.secondary-button--dropdown::after { transform: translateY(-35%) rotate(225deg); }
 .season-picker { justify-self: end; }
 .picker-menu {
   --picker-menu-padding: 6px;
@@ -400,10 +376,6 @@ tbody button:focus-visible { color: var(--accent); }
 }
 .season-picker.open .picker-menu { display: grid; gap: 2px; }
 .picker-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
   width: 100%;
   border: 0;
   border-radius: var(--menu-radius);
@@ -412,7 +384,7 @@ tbody button:focus-visible { color: var(--accent); }
   font-family: var(--font-body);
   font-size: var(--text-sm);
   text-align: left;
-  padding: .55rem .3rem;
+  padding: .55rem .65rem;
   cursor: var(--cursor-pointer);
 }
 /* Wie die Hauptnavigation: Kontur beim Überfahren, Fläche an der Auswahl. */
@@ -424,8 +396,6 @@ tbody button:focus-visible { color: var(--accent); }
   box-shadow: inset 0 0 0 var(--menu-outline-width) var(--menu-selection-bg);
 }
 
-.season-option-trophy { flex: 0 0 14px; width: 14px; height: 14px; translate: 3px; }
-.season-option-label { flex: 1; }
 @media (width <= 768px) {
   .app-bar-logo { font-size: min(calc(var(--text-heading) * .78), calc(12vw - 1.35rem)); }
   .secondary-button--dropdown { padding-inline: .55rem 1.5rem; }
@@ -521,7 +491,9 @@ tbody button:focus-visible { color: var(--accent); }
 }
 .champion { display: grid; justify-items: center; padding: .35rem 0; }
 .champion svg { width: 2.8rem; color: var(--gold); }
-.champion .season-picker-trophy-line { stroke-width: 2.6; }
+.winner-trophy { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.winner-trophy path { stroke-width: 1.65; vector-effect: non-scaling-stroke; }
+.champion .winner-trophy path { stroke-width: 2.6; }
 .champion .bill-name {
   display: flex;
   align-items: center;

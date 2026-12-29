@@ -2,6 +2,7 @@
 const archive = {
   id: 'dart-2026',
   title: 'Saison 2026',
+  pickerLabel: 'WM26',
   championPhoto: 'branding/siegerfoto-2026.jpg',
   preliminaryOrder: ['Ele', 'Jona', 'Nick', 'Niggl', 'Jonas', 'Sarhani', 'Felix'],
   finalOrder: ['Niggl', 'Nick', 'Ele', 'Jona', 'Jonas', 'Sarhani', 'Felix'],
