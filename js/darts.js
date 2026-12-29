@@ -134,6 +134,9 @@ function doubleAttemptOptions(remaining, visit, outcome = evaluateVisit(remainin
       if (doubleFinishPoints.has(remaining)) max++;
       remaining -= fieldPoints(field);
     }
+  } else if (visit.total === 0) {
+    // A scoreless visit may have ended in a bust after setting up a double.
+    max = 4 - checkoutLengths(remaining)[0];
   } else if (outcome.bust) {
     max = Math.max(...[1, 2, 3].map(darts => maxSumDoubleOpportunities(remaining, visit.total, darts, false)));
     // The sum entry also accepts bust totals without an exact sequence ending on the bust dart.
@@ -143,6 +146,17 @@ function doubleAttemptOptions(remaining, visit, outcome = evaluateVisit(remainin
   }
 
   return [0, 1, 2, 3].slice(Number(outcome.checkout), max + 1);
+}
+
+function checkoutDartsByDoubleAttempts(total, lengths) {
+  const dartsByAttempts = new Map();
+  for (const checkoutDarts of lengths) {
+    for (const attempts of doubleAttemptOptions(total, { total, checkoutDarts })) {
+      // The shortest compatible checkout includes any necessary setup darts.
+      if (!dartsByAttempts.has(attempts)) dartsByAttempts.set(attempts, checkoutDarts);
+    }
+  }
+  return dartsByAttempts;
 }
 
 function replayDarts(startPoints, winsNeeded, session) {

@@ -44,7 +44,7 @@ a { cursor: var(--cursor-pointer); }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .site-nav { position: relative; display: flex; gap: .25rem; isolation: isolate; }
-.site-nav a {
+.site-nav > :is(a, button) {
   text-align: center;
   color: var(--dim);
   text-decoration: none;
@@ -53,8 +53,8 @@ a { cursor: var(--cursor-pointer); }
   font-weight: 500;
   border-radius: var(--menu-radius);
 }
-.site-nav a.active { background: var(--menu-selection-bg); color: var(--accent); }
-.site-nav a:hover { color: var(--accent); box-shadow: inset 0 0 0 2px var(--menu-selection-bg); }
+.site-nav > :is(a, button).active { background: var(--menu-selection-bg); color: var(--accent); }
+.site-nav > :is(a, button):hover { color: var(--accent); box-shadow: inset 0 0 0 2px var(--menu-selection-bg); }
 .site-nav-icon { display: none; }
 .selection-highlight {
   position: absolute;
@@ -165,7 +165,7 @@ h2 { margin-bottom: 1rem; }
 }
 .ranking-sort-header:is(:hover, :focus-visible) { color: var(--accent); }
 .ranking-sort-header:active { scale: .96; }
-.ranking-sort-header .th-label-short { display: none; }
+.ranking-table .th-label-short { display: none; }
 .rt [aria-sort] .sort-chevron {
   position: absolute;
   top: 50%;
@@ -190,8 +190,8 @@ h2 { margin-bottom: 1rem; }
   .rt.with-points .col-points { width: 14%; }
   .rt.with-points .col-legs { width: 15%; }
   .rt.with-points .col-diff { width: 11%; }
-  .ranking-sort-header .th-label-short { display: inline; }
-  .ranking-sort-header .th-label-full { display: none; }
+  .ranking-table .th-label-short { display: inline; }
+  .ranking-table .th-label-full { display: none; }
 }
 @container (width < 400px) {
   .rt th { letter-spacing: 0; }
@@ -249,7 +249,7 @@ tbody button:focus-visible { color: var(--accent); }
 @media (max-width: 768px) {
   .site-app-bar { grid-template-columns: 1fr 1fr; }
   main { padding-top: 1.5rem; }
-  .site-nav {
+  .site-app-bar .site-nav {
     position: fixed;
     right: max(12px, env(safe-area-inset-right));
     bottom: calc(var(--tab-bar-offset) + env(safe-area-inset-bottom));
@@ -265,7 +265,7 @@ tbody button:focus-visible { color: var(--accent); }
     border-radius: var(--radius-full);
     background: var(--surface);
   }
-  .site-nav a {
+  .site-app-bar .site-nav a {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -436,6 +436,10 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   border-radius: var(--container-radius-base);
   background: #101730 var(--arena-image) center / cover;
 }
+.arena.arena--status {
+  grid-template-rows: 1fr;
+  padding: 1rem;
+}
 .arena--champion-photo {
   min-height: clamp(17rem, 39cqi, 26rem);
   background-image:
@@ -519,6 +523,7 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   align-items: start;
 }
 .group-round { scroll-margin-top: 5rem; }
+#content > .schedule-round + .schedule-round { margin-block-start: clamp(1rem, 3vw, 2rem); }
 .group-column-heading { margin-bottom: .75rem; }
 .group-column-heading h3 { margin: 0; }
 .group-column-heading .hint { white-space: nowrap; }

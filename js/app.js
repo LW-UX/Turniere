@@ -13,12 +13,12 @@
   let page = initialRoute.page;
   let selected = initialRoute.archived ? archive : upcoming;
   const statsToggle = document.querySelector('#statistics-mode-toggle');
-  const predictionToggle = document.querySelector('#prediction-view-toggle');
-  const predictionLinks = [...predictionToggle.querySelectorAll('a')];
+  const predictionNav = document.querySelector('#prediction-nav');
+  const predictionLinks = [...predictionNav.querySelectorAll('a')];
   const pageTitle = document.querySelector('.page-title');
   const profileTitleAction = document.querySelector('#profile-title-action');
   let statisticsMode = 'season';
-  const nav = [...document.querySelectorAll('.site-nav a')];
+  const nav = [...document.querySelectorAll('.site-app-bar .site-nav a')];
   const logo = document.querySelector('.app-bar-logo');
   const content = document.querySelector('#content');
   const dialog = document.querySelector('.player-profile-dialog');
@@ -162,12 +162,11 @@
     return button;
   }
 
-  function table(event, title, rows, { groupScoring = false, places, careerProfile } = {}) {
+  function table(event, title, rows, { groupScoring = false, sortable = true, places, careerProfile } = {}) {
     const grid = element('table', undefined, groupScoring ? 'rt ranking-table with-points' : 'rt ranking-table');
     grid.setAttribute('aria-label', title);
     const header = grid.createTHead().insertRow();
     const body = grid.createTBody();
-    const primary = groupScoring ? 'points' : 'rank';
     let sortKey;
     const columns = [
       ['rank', '#'], ['name', 'Spieler'],
@@ -187,30 +186,28 @@
         th.textContent = label;
         continue;
       }
+      const labels = [element('span', label, 'th-label-short'), element('span', full, 'th-label-full')];
+      if (!sortable) {
+        th.setAttribute('aria-label', full);
+        th.append(...labels);
+        continue;
+      }
       const button = element('button', undefined, 'ranking-sort-header');
       button.type = 'button';
       button.title = key === 'legs' ? 'Gewonnene Legs' : full;
       button.setAttribute('aria-label', 'Nach ' + button.title + ' sortieren');
-      button.append(element('span', undefined, 'sort-chevron'), element('span', label, 'th-label-short'),
-        element('span', full, 'th-label-full'));
+      button.append(element('span', undefined, 'sort-chevron'), ...labels);
       button.onclick = () => sort(key);
       th.append(button);
     }
 
-    function sort(key) {
-      if (key === sortKey) return;
-      sortKey = key;
-      for (const th of header.cells) th.removeAttribute('aria-sort');
-      if (key !== 'rank') {
-        header.querySelector('.col-' + key).setAttribute('aria-sort', key === 'name' ? 'ascending' : 'descending');
-      }
-      const previous = new Map(Array.from(body.rows, tr => [tr.dataset.player, tr.getBoundingClientRect().top]));
+    function renderRows(displayedRows) {
       body.replaceChildren();
-      for (const row of sortedRows(rows, key, primary)) {
+      for (const row of displayedRows) {
         const tr = body.insertRow();
         tr.dataset.player = row.name;
         tr.className = 'r' + row.rank;
-        if (places && key === primary && rows[places].rank > places && row.rank <= places) {
+        if (places && rows[places].rank > places && row.rank <= places) {
           tr.classList.add('qualifier');
         }
         const rank = element('td', String(row.rank), 'col-rank rank-position');
@@ -241,6 +238,17 @@
           tr.append(cell);
         }
       }
+    }
+
+    function sort(key) {
+      if (key === sortKey) return;
+      sortKey = key;
+      for (const th of header.cells) th.removeAttribute('aria-sort');
+      if (key !== 'rank') {
+        header.querySelector('.col-' + key).setAttribute('aria-sort', key === 'name' ? 'ascending' : 'descending');
+      }
+      const previous = new Map(Array.from(body.rows, tr => [tr.dataset.player, tr.getBoundingClientRect().top]));
+      renderRows(sortedRows(rows, key, 'rank'));
       if (!previous.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       for (const tr of body.rows) {
         const dy = previous.get(tr.dataset.player) - tr.getBoundingClientRect().top;
@@ -248,7 +256,8 @@
           { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
-    sort(primary);
+    if (sortable) sort('rank');
+    else renderRows(rows);
     const wrap = element('div', undefined, careerProfile ? 'ranking-wrap stat-careers' : 'ranking-wrap');
     wrap.append(grid);
     return wrap;
@@ -297,8 +306,17 @@
     const label = matchLabel(match);
     ribbon.textContent = title + '  /  ' + label;
     banner.classList.toggle('arena--live', !!showScore);
+    const versus = element('span', 'vs.', 'versus');
+    const legScore = element('div', undefined, 'arena-leg-score');
+    const legCounts = [element('span', undefined, 'score'), element('span', undefined, 'score')];
+    if (showScore) {
+      legScore.setAttribute('role', 'group');
+      legScore.setAttribute('aria-label', 'Legstand');
+      legScore.setAttribute('aria-live', 'polite');
+      legScore.append(legCounts[0], versus, legCounts[1]);
+    }
     const sides = match.pairing.slice(0, 2).map((name, i) => {
-      if (i) center.append(element('span', 'vs.', 'versus'));
+      if (i) center.append(showScore ? legScore : versus);
       const side = element('div', undefined, 'contender');
       const group = rounds.find(r => r.names?.includes(name));
       const semi = semis.find(m => isPlayed(m) && m.pairing.slice(0, 2).includes(name));
@@ -350,12 +368,14 @@
           ribbon.textContent = (stand.finished ? 'Endstand' : 'Live') + '  /  ' + label;
           scores.forEach(({ rest, turn }, i) => {
             rest.textContent = stand.rest[i];
+            const count = String(stand.legs[i]);
+            if (legCounts[i].textContent !== count) legCounts[i].textContent = count;
             turn.classList.toggle('arena-turn--active', stand.active === i);
             rest.classList.toggle('arena-rest--active', stand.active === i);
           });
           const confirm = !stand.finished && stand.active == null && match.dart?.state.finished;
-          captionText.textContent = 'Leg ' + stand.leg + '  ·  Legs ' + stand.legs.join(':')
-            + (confirm ? '  ·  Ergebnis bestätigen' : '');
+          const captionLabel = 'Leg ' + stand.leg + (confirm ? '  ·  Ergebnis bestätigen' : '');
+          if (captionText.textContent !== captionLabel) captionText.textContent = captionLabel;
         }
         const publishAt = local?.session.live?.publishAt;
         if (publishAt > now) playbillScoreTimer = setTimeout(drawLiveScore, publishAt - now);
@@ -401,11 +421,11 @@
     const games = groupColumn('Spielplan', element('span', played + ' von ' + round.matches.length + ' Partien', 'hint'),
       matchList(event, round.matches, current));
     const ranking = groupColumn('Tabelle', element('span', places + ' Halbfinalplätze', 'hint qualifier-key'),
-      table(event, round.title, rows, { groupScoring: !!round.names, places }));
+      table(event, round.title, rows, { groupScoring: !!round.names, sortable: false, places }));
     const block = element('div', undefined, 'round-grid');
     block.append(games, ranking);
     const group = section(round.title, block);
-    group.classList.add('group-round');
+    group.classList.add('group-round', 'schedule-round');
     return group;
   }
 
@@ -430,7 +450,7 @@
       block.append(widget('Endstand', table(event, 'Endstand', tournamentStats(event).players)));
     }
 
-    const finals = element('section', undefined, 'widget-group');
+    const finals = element('section', undefined, 'widget-group schedule-round');
     const heading = element('header', undefined, 'heading-row heading-row--center heading-row--between final-round-heading');
     heading.append(element('h2', 'Finalrunde'));
     finals.append(heading, block);
@@ -438,6 +458,18 @@
   }
 
   function renderSchedule(event, rounds) {
+    if (!rounds) {
+      const stage = element('div', undefined, 'stage');
+      const banner = element('section', undefined, 'arena arena--status');
+      const message = liveWarning || (liveData === null
+        ? 'Der gemeinsame Spielplan ist gerade nicht erreichbar.' : 'Spielplan wird geladen …');
+      const status = element('p', message);
+      status.setAttribute('role', 'status');
+      banner.append(status);
+      stage.append(banner);
+      content.append(stage);
+      return;
+    }
     const slots = matchWindow(rounds);
     const active = slots.find(slot => slot.current);
     const tests = dartTestMatches(event);
@@ -588,18 +620,18 @@
 
     const title = current.textContent.trim();
     setPageTitle(title);
-    const matches = matchesInOrder(rounds);
+    const matches = rounds ? matchesInOrder(rounds) : [];
     const played = matches.filter(isPlayed).length;
     const next = matchWindow(rounds).find(slot => slot.current)?.match;
-    const phase = rounds.find(round => round.matches.includes(next))?.phase;
+    const phase = rounds?.find(round => round.matches.includes(next))?.phase;
     const phases = { group: 'Vorrunde', semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
-    const schedule = current.dataset.section === 'spielplan';
+    const schedule = current.dataset.section === 'spielplan' && !!rounds;
     document.querySelector('.phase').textContent = schedule ? phases[phase] ?? 'Endstand' : '';
     const progress = document.querySelector('.sh .sh-meta');
     progress.textContent = played + ' von ' + matches.length + ' Partien';
     progress.hidden = !schedule;
     statsToggle.hidden = current.dataset.section !== 'statistik';
-    predictionToggle.hidden = current.dataset.section !== 'tippspiel';
+    predictionNav.hidden = current.dataset.section !== 'tippspiel';
     document.title = title + ' · Kapuziner-Dart-WM · ' + event.title;
   }
 
@@ -630,7 +662,8 @@
     profile.replaceChildren();
     document.querySelector('#name').textContent = '';
     content.replaceChildren();
-    const rounds = displayRounds(event);
+    const waitingForSchedule = section === 'spielplan' && selected === upcoming && canConnectDarts && !liveData;
+    const rounds = waitingForSchedule ? null : displayRounds(event);
     updatePlaybillScore = undefined;
     renderHeader(event, current, rounds);
     if (section === 'statistik') renderStatistics();
@@ -660,7 +693,7 @@
   window.addEventListener('hashchange', readLocation);
   window.addEventListener('storage', e => {
     const accountVisible = page === 'profil';
-    const sessionVisible = accountVisible || !predictionToggle.hidden;
+    const sessionVisible = accountVisible || !predictionNav.hidden;
     if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) render(false);
   });
   function flushDartRender() {

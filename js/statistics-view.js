@@ -42,7 +42,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     return form;
   }
 
-  function matchHistory(event, name) {
+  function matchHistory(event, name, title = 'Spielverlauf') {
     const list = element('div', undefined, 'player-profile-match-list');
     for (const match of matchesInOrder(displayRounds(event))) {
       const [a, b, x, y] = match.pairing;
@@ -60,11 +60,66 @@ function statisticsView({ element, section, widget, playerButton, participant, s
       }
       list.append(entry);
     }
-    return widget('Spielverlauf', list);
+    if (!list.childElementCount) list.append(element('p', 'Für diese Ausgabe sind keine Partien eingetragen.', 'hint'));
+    return widget(title, list);
   }
 
-  function profileParts(event, row) {
-    return [playerStatistics(row, event.dartOut === 'double'), matchHistory(event, row.name)];
+  function profileViews(id, stats, history, selected = 'statistics') {
+    const menu = element('div', undefined, 'site-nav player-profile-menu');
+    menu.setAttribute('role', 'tablist');
+    menu.setAttribute('aria-label', 'Spielerprofil');
+
+    const tabs = [
+      ['statistics', 'Statistik', stats],
+      ['history', 'Spielverlauf', history]
+    ].map(([key, title, parts]) => {
+      const tab = element('button', title);
+      tab.type = 'button';
+      tab.dataset.profileView = key;
+      tab.id = id + '-' + key + '-tab';
+      tab.setAttribute('role', 'tab');
+      const panel = element('div', undefined, 'player-profile-view');
+      panel.id = id + '-' + key + '-panel';
+      panel.tabIndex = 0;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+      tab.setAttribute('aria-controls', panel.id);
+      panel.append(...parts);
+      tab.onclick = () => select(key);
+      menu.append(tab);
+      return { key, tab, panel };
+    });
+
+    function select(key) {
+      for (const { key: view, tab, panel } of tabs) {
+        const active = view === key;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        panel.hidden = !active;
+      }
+    }
+
+    menu.addEventListener('keydown', e => {
+      const index = tabs.findIndex(({ tab }) => tab === e.target);
+      if (index < 0) return;
+      const next = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      }[e.key];
+      if (!Number.isInteger(next)) return;
+      e.preventDefault();
+      select(tabs[next].key);
+      tabs[next].tab.focus();
+    });
+    select(selected);
+    return [menu, ...tabs.map(({ panel }) => panel)];
+  }
+
+  function profileParts(event, row, id = 'season-profile', selected) {
+    return profileViews(id, [playerStatistics(row, event.dartOut === 'double')], [matchHistory(event, row.name)], selected);
   }
 
   function profile(event, row) {
@@ -278,8 +333,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     const { matchRows, dartRows } = highlightRows(metric, showDartStats);
     const root = element('div', undefined, 'stats player-statistics');
     if (row.played) root.append(recentForm(row));
-    root.append(overview({ played: row.played, legs: row.won + row.lost, deciders: row.close, scores: row.scores }),
-      section('Spiel- und Legbilanz', ...matchRows));
+    root.append(section('Spiel- und Legbilanz', ...matchRows));
     if (showDartStats) root.append(section('Wurfstatistik', dartOverview(row.darts, breakWidget), ...dartRows));
     return root;
   }
@@ -293,13 +347,15 @@ function statisticsView({ element, section, widget, playerButton, participant, s
       button.textContent = event.title + ' · Platz ' + rank;
       history.append(button);
     }
-    showProfile(row.name, 'Ewige Tabelle · Platz ' + row.rank,
-      facts('Turnierbilanz', [
-        ['Teilnahmen', places.length], ['Titel', row.titles],
-        ['Halbfinalteilnahmen', row.semifinals], ['Finalteilnahmen', row.finals],
-        ['Podestplätze', row.podiums], ['Bester Platz', Math.min(...places)],
-        ['Ø Platz', decimal(places.reduce((sum, n) => sum + n, 0) / places.length)]
-      ]), playerStatistics(row, true), widget('Saisonprofile', history));
+    const record = facts('Turnierbilanz', [
+      ['Teilnahmen', places.length], ['Titel', row.titles],
+      ['Halbfinalteilnahmen', row.semifinals], ['Finalteilnahmen', row.finals],
+      ['Podestplätze', row.podiums], ['Bester Platz', Math.min(...places)],
+      ['Ø Platz', decimal(places.reduce((sum, n) => sum + n, 0) / places.length)]
+    ]);
+    showProfile(row.name, 'Ewige Tabelle · Platz ' + row.rank, ...profileViews('career-profile',
+      [record, playerStatistics(row, true), widget('Saisonprofile', history)],
+      row.history.map(({ event }) => matchHistory(event, row.name, event.title))));
   }
 
   function page(event, seasons, mode) {

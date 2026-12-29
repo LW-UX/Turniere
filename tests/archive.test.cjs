@@ -100,7 +100,9 @@ test('Gruppenwertung mit geteilten Plätzen, Legdifferenz, gewonnenen Legs und u
   const rows = group(['A','B',2,0],['C','D',2,0],['A','C',1,0]);
   assert.deepEqual(rows.map(r => [r.points,r.rank]),[[3,1],[3,1],[0,3],[0,3]]);
   const close = group(['A','B',2,1]);
-  assert.deepEqual(close.map(r=>r.points),[2,1,0,0]);
+  assert.deepEqual(close.map(r=>r.points),[3,0,0,0]);
+  const wins = group(['A','B',2,1],['A','C',2,0],['D','B',0,2]);
+  assert.deepEqual(wins.map(r => [r.name, r.points]), [['A',6],['B',3],['D',0],['C',0]]);
   const tied = [{points:4,diff:1,won:4},{points:4,diff:2,won:3},{points:4,diff:1,won:5}];
   assert.deepEqual(Array.from(sortedRows(tied,'points','points'),r=>r.won),[3,5,4]);
 });

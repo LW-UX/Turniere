@@ -1,5 +1,6 @@
 .prediction-page { min-width: 0; }
 .prediction-page > .hint { margin: 0 0 .85rem; }
+.prediction-page > .prediction-scoring-legend { margin: .85rem 0 0; }
 .prediction-page > .widget-group:not(:last-child) { margin-block-end: var(--section-gap); }
 .prediction-upcoming { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .prediction-upcoming:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .18em; }
@@ -52,7 +53,7 @@ table.rt.prediction-table .prediction-table-account {
   color: var(--text);
   font-weight: 700;
 }
-table.rt.prediction-table .prediction-table-total { padding-inline: 4px 8px; }
+table.rt.prediction-table .prediction-table-total { padding-inline: 12px; }
 table.rt.prediction-table tbody .prediction-table-account {
   font-size: var(--text-sm);
   letter-spacing: 0;
@@ -109,7 +110,11 @@ table.rt.prediction-table th.prediction-table-match.is-focus { box-shadow: inset
 .prediction-table-cell.is-zero .prediction-table-points,
 .prediction-table-cell.is-hidden { color: var(--muted); }
 table.rt.prediction-table .prediction-table-cell.is-own-match { color: var(--muted); font-size: var(--text-xs); }
-.prediction-table-cell.is-automatic .prediction-table-value { color: var(--accent2); }
+.prediction-table-auto {
+  display: block;
+  color: var(--dim);
+  font: 500 var(--text-xs)/1 var(--font-body);
+}
 table.rt.prediction-table tbody tr.authenticated-player-highlight > * {
   background-color: color-mix(in srgb, var(--accent2) 20%, var(--bg));
 }
@@ -191,6 +196,18 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
 .prediction-save-status { line-height: 1.25; }
 .prediction-save-status.is-saved { color: var(--positiv); }
 
+.prediction-nav {
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--border);
+}
+.prediction-nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+
 @container (width < 22rem) {
   .prediction-entry .score-counter-pair {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -202,7 +219,6 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
 }
 
 @media (width <= 768px) {
-  .sh:has(#prediction-view-toggle:not([hidden])) { flex-wrap: wrap; }
   .prediction-login-link { width: 100%; }
   table.rt.prediction-table th,
   table.rt.prediction-table td { padding: 7px 6px; }

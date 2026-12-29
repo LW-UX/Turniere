@@ -51,7 +51,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const renderLiveScore = dartLiveView(document.querySelector('[data-dart-live-score]'));
       let shared;
-      const refresh = () => renderLiveScore(shared ? null : scheduleFor(dartEvent(upcoming)), shared?.live);
+      const refresh = () => renderLiveScore(location.protocol === 'file:' ? scheduleFor(dartEvent(upcoming)) : null, shared?.live);
       window.addEventListener('storage', event => {
         if (event.key === null || event.key === dartStorageKey(upcoming)) refresh();
       });

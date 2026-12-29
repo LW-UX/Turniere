@@ -133,6 +133,14 @@
 .dart-stats-distribution summary::-webkit-details-marker { display: none; }
 .dart-stats-distribution[open] summary { margin-bottom: .35rem; }
 .player-statistics .stat-meta-line + .stat-track { margin-top: .5rem; }
+.player-profile-content:has(> .player-profile-menu) { gap: 1rem; }
+.player-profile-menu {
+  flex-wrap: wrap;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--border);
+}
+.player-profile-menu button { min-height: 44px; }
+.player-profile-view { display: grid; min-width: 0; gap: 1.75rem; }
 @container (width < 46rem) {
   .player-statistics .stats-grid { grid-template-columns: minmax(0, 1fr); }
 }

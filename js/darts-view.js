@@ -12,6 +12,7 @@ function dartsView({ element, onChange, saveShared }) {
   const settings = dialog.querySelector('#dart-settings');
   const settingsButton = dialog.querySelector('.dart-settings-control');
   const closeButton = dialog.querySelector('.dart-header-actions form[method="dialog"] button');
+  const throwIcon = document.querySelector('#dart-throw-icon');
   const title = dialog.querySelector('#dart-counter-title');
   const meta = dialog.querySelector('.dart-meta');
   const feedback = dialog.querySelector('.dart-feedback');
@@ -119,7 +120,7 @@ function dartsView({ element, onChange, saveShared }) {
     if (session && !session.visits.length) {
       const names = session.names;
       const starterSection = element('section', undefined, 'dart-setting-group');
-      starterSection.append(element('h4', 'Anwurf im ersten Leg'), switcher('Anwurf im ersten Leg',
+      const selection = switcher('Anwurf im ersten Leg',
         names.map((name, i) => [name,
           () => {
             if (session.starter === i) return;
@@ -128,7 +129,9 @@ function dartsView({ element, onChange, saveShared }) {
               return;
             }
             save(current => ({ ...current, starter: i }), 'starter-' + i);
-          }, session.starter === i, 'starter-' + i])));
+          }, session.starter === i, 'starter-' + i]));
+      selection.classList.add('dart-starter-selection');
+      starterSection.append(element('h4', 'Anwurf im ersten Leg'), selection);
       settings.append(starterSection);
     }
     if (session) {
@@ -148,7 +151,7 @@ function dartsView({ element, onChange, saveShared }) {
     opener = trigger;
     session = game.dart?.session ?? null;
     state = game.dart?.state ?? null;
-    summaryTab = 'history';
+    summaryTab = 'statistics';
     sharedStats = null;
     if (!session && isPlayed(game)) {
       sharedStats = game.fixture?.statistics?.match ?? null;
@@ -347,33 +350,25 @@ function dartsView({ element, onChange, saveShared }) {
           if (await save(() => null, 'start')) dialog.close();
         },
           { kind: 'dart-danger', key: 'confirm-delete' }));
-    } else if (confirmation.visit) {
-      const { visit, options } = confirmation;
+    } else {
       choices.classList.add('dart-confirmation--attempts');
       const attempts = element('div', undefined, 'dart-attempt-options');
-      attempts.append(...options.map(count => button(count + (count === 1 ? ' Dart' : ' Darts'),
-        () => record({ ...visit, doubleAttempts: count }), { key: 'double-attempts-' + count })));
-      choices.append(element('h3', 'Wie viele Darts aufs Finish-Doppel oder Bull?'),
-        attempts);
-    } else {
-      const { total, lengths } = confirmation;
-      choices.append(element('h3', 'Mit wie vielen Darts gecheckt?'),
-        switcher('Darts zum Checkout', lengths.map(count => [
-          count + (count === 1 ? ' Dart' : ' Darts'), () => { confirmation.count = count; redraw(); },
-          confirmation.count === count, 'checkout-' + count
-        ])),
-        button('OK', () => prepareVisit({ total, checkoutDarts: confirmation.count }, 'confirm-checkout'),
-          { kind: 'dart-primary', key: 'confirm-checkout' }));
+      attempts.append(...confirmation.visits.map(visit => {
+        const { doubleAttempts: count } = visit;
+        return button(count + (count === 1 ? ' Dart' : ' Darts'), () => record(visit),
+          { key: 'double-attempts-' + count });
+      }));
+      choices.append(element('h3', 'Wie viele Darts aufs Doppel?'), attempts);
     }
     const cancel = button('Abbrechen', cancelConfirmation, { key: 'confirm-cancel' });
-    if (confirmation.visit) cancel.className = 'text-link';
+    if (!confirmation.reset) cancel.className = 'text-link';
     choices.append(cancel);
     turn.append(choices);
   }
 
   function cancelConfirmation() {
-    const { reset, previous, returnKey } = confirmation;
-    confirmation = previous ?? null;
+    const { reset, returnKey } = confirmation;
+    confirmation = null;
     note();
     if (reset) showSettings(true);
     else redraw(returnKey ?? (digits ? 'submit' : 'checkout-open'));
@@ -411,8 +406,7 @@ function dartsView({ element, onChange, saveShared }) {
   }
 
   function sumPreview(remaining) {
-    if (confirmation?.visit) return confirmation.rest;
-    if (confirmation) return 0;
+    if (confirmation) return confirmation.rest;
     if (!digits) return remaining;
     const total = enteredTotal(remaining);
     if (total === remaining && checkoutLengths(remaining).length) return 0;
@@ -440,10 +434,9 @@ function dartsView({ element, onChange, saveShared }) {
   }
 
   function confirmCheckout(total, lengths, returnKey) {
-    if (lengths.length === 1) return prepareVisit({ total, checkoutDarts: lengths[0] }, returnKey);
-    confirmation = { total, lengths, count: lengths[0], returnKey };
-    note();
-    redraw('checkout-' + lengths[0]);
+    const visits = Array.from(checkoutDartsByDoubleAttempts(total, lengths), ([doubleAttempts, checkoutDarts]) =>
+      ({ total, checkoutDarts, doubleAttempts }));
+    confirmAttempts(visits, 0, returnKey);
   }
 
   function renderSum(turn) {
@@ -553,9 +546,14 @@ function dartsView({ element, onChange, saveShared }) {
     if (!outcome) return;
     const options = doubleAttemptOptions(remaining, visit, outcome);
     if (options.at(-1) === 0) return record({ ...visit, doubleAttempts: 0 });
-    confirmation = { visit, options, rest: outcome.rest, previous: confirmation, returnKey };
+    const visits = options.map(doubleAttempts => ({ ...visit, doubleAttempts }));
+    confirmAttempts(visits, outcome.rest, returnKey);
+  }
+
+  function confirmAttempts(visits, rest, returnKey) {
+    confirmation = { visits, rest, returnKey };
     note();
-    redraw('double-attempts-' + options[0]);
+    redraw('double-attempts-' + visits[0].doubleAttempts);
   }
 
   async function record(visit) {
@@ -646,19 +644,24 @@ function dartsView({ element, onChange, saveShared }) {
   function legHistory(leg, index) {
     const history = element('section', undefined, 'dart-history-leg');
     const heading = element('h3', 'Leg ' + (index + 1));
+    const line = element('div', undefined, 'dart-history-score-line');
     const score = element('div', undefined, 'score dart-history-score');
     leg.score.forEach((value, player) => {
       if (player) score.append(':');
       score.append(element(player === leg.winner ? 'strong' : 'span', value));
     });
-    const players = element('p', 'Anwurf: ' + session.names[leg.starter] + ' · Sieger: ' + session.names[leg.winner], 'hint');
-    history.append(heading, score, players);
+    const throwMarker = element('div', undefined, 'dart-history-throw');
+    throwMarker.classList.add(leg.starter === 0 ? 'dart-history-throw--left' : 'dart-history-throw--right');
+    throwMarker.title = 'Anwurf: ' + session.names[leg.starter];
+    throwMarker.append(element('span', throwMarker.title, 'dart-history-announcement'), throwIcon.content.cloneNode(true));
+    const isBreak = leg.starter !== leg.winner;
+    if (isBreak) throwMarker.append(element('strong', 'Break'));
+    line.append(score, throwMarker);
+    history.append(heading, line);
 
     const timeline = element('ol', undefined, 'dart-history-timeline');
     timeline.setAttribute('role', 'list');
     timeline.setAttribute('aria-label', 'Restpunkte nach jeder Aufnahme');
-    const details = element('details', undefined, 'dart-leg-history');
-    const list = element('ol');
     const rest = [event.startPoints, event.startPoints];
     for (const visit of leg.visits) {
       rest[visit.player] = visit.rest;
@@ -682,14 +685,8 @@ function dartsView({ element, onChange, saveShared }) {
         item.append(badge);
       }
       timeline.append(item);
-
-      const fieldList = visit.fields?.map(dartLabel).join(' · ');
-      const darts = visit.thrown ?? '–';
-      list.append(element('li', session.names[visit.player] + ' · ' + visit.points + ' Punkte' +
-        (fieldList ? ' (' + fieldList + ')' : '') + ' · Rest ' + visit.rest + ' · Darts ' + darts));
     }
-    details.append(element('summary', 'Aufnahmen im Detail'), list);
-    history.append(timeline, details);
+    history.append(timeline);
     return history;
   }
 
@@ -701,10 +698,10 @@ function dartsView({ element, onChange, saveShared }) {
       ? 'Der Aufnahmeverlauf ist für angemeldete, zählberechtigte Teilnehmer verfügbar.'
       : 'Für diese Partie ist kein Aufnahmeverlauf verfügbar.';
     const sections = [
-      ['history', 'Spielverlauf', state.legs.length ? state.legs.map(legHistory)
-        : [element('p', historyMessage, 'hint')]],
       ['statistics', 'Statistik', stats.some(Boolean) ? matchStats(stats)
-        : [element('p', 'Für diese Partie liegen keine Wurfstatistiken vor.', 'hint')]]
+        : [element('p', 'Für diese Partie liegen keine Wurfstatistiken vor.', 'hint')]],
+      ['history', 'Spielverlauf', state.legs.length ? state.legs.map(legHistory)
+        : [element('p', historyMessage, 'hint')]]
     ];
     const tabs = sections.map(([id, label, content]) => {
       const tab = button(label, () => select(id));

@@ -127,7 +127,11 @@ function predictionView({ element, participant, linkTo, api }) {
     }
     const value = element('span', scoreText(tip), 'prediction-table-value');
     const prefix = entry.automatic ? 'Automatischer Tipp · ' : '';
-    cell.classList.toggle('is-automatic', !!entry.automatic);
+    if (entry.automatic) {
+      const marker = element('span', 'Auto', 'prediction-table-auto');
+      marker.setAttribute('aria-hidden', 'true');
+      cell.append(marker);
+    }
     cell.classList.toggle('is-zero', points === 0);
     cell.classList.toggle('is-exact', points === scoring?.exact);
     if (points !== null) {
@@ -385,7 +389,8 @@ function predictionView({ element, participant, linkTo, api }) {
   }
 
   function scoringLegend(scoring) {
-    return `${scoring.exact} Punkte für das exakte Leg-Ergebnis, ${scoring.winner} für den richtigen Sieger, 0 sonst.`;
+    const text = `${scoring.exact} Punkte für das exakte Leg-Ergebnis, ${scoring.winner} für den richtigen Sieger, 0 sonst.`;
+    return element('p', text, 'hint prediction-scoring-legend');
   }
 
   async function onlinePage(page, event, localMatches, entry) {
@@ -435,8 +440,8 @@ function predictionView({ element, participant, linkTo, api }) {
           data.viewer, readEntry, 'Tippübersicht der Testpartien'));
         page.append(testSection);
       }
-      page.append(element('p', scoringLegend(event.predictionScoring), 'hint'),
-        matrix(event, matches, current, data.players, data.viewer, readEntry));
+      page.append(matrix(event, matches, current, data.players, data.viewer, readEntry),
+        scoringLegend(event.predictionScoring));
       return;
     }
     if (!viewer) {
@@ -480,9 +485,9 @@ function predictionView({ element, participant, linkTo, api }) {
     else {
       const page = element('section', undefined, 'prediction-page');
       const scoring = event.predictionScoring;
-      const copy = scoring ? scoringLegend(scoring) : 'Für diese Saison sind keine Tipps erfasst.';
+      if (!scoring) page.append(element('p', 'Für diese Saison sind keine Tipps erfasst.', 'hint'));
       const players = names.map(name => ({ id: name, name }));
-      page.append(element('p', copy, 'hint'), matrix(event, matches, current, players, activeName, (name, match) => {
+      page.append(matrix(event, matches, current, players, activeName, (name, match) => {
         if (isOwnPrediction(scoring, match, name)) {
           if (!isPlayed(match)) return null;
           const otherTips = names.filter(player => predictionSide(match, player) < 0)
@@ -493,6 +498,7 @@ function predictionView({ element, participant, linkTo, api }) {
         const score = readTip(event, name, match);
         return score ? { score } : null;
       }));
+      if (scoring) page.append(scoringLegend(scoring));
       content.append(page);
     }
     if (event.id === archive.id) {

@@ -6,11 +6,13 @@ const { runInNewContext } = require('node:vm');
 const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(file =>
   readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
 const {
-  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, combineDartStats, dartEvent,
+  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
+  replayDarts, dartStats, combineDartStats, dartEvent,
   publishedDartScore, scheduleDartLiveScore,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
-  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, replayDarts, dartStats, combineDartStats, dartEvent,
+  checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
+  replayDarts, dartStats, combineDartStats, dartEvent,
   publishedDartScore, scheduleDartLiveScore,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 })`);
@@ -74,7 +76,9 @@ test('Doppelversuche in der Summeneingabe richten sich nach Restscore, Aufnahme 
   const options = (remaining, entry) => snapshot(doubleAttemptOptions(remaining, entry));
   assert.deepEqual(options(181, visit(141)), [0]);
   assert.deepEqual(options(169, visit(120)), [0]);
-  assert.deepEqual(options(170, visit(0)), [0]);
+  assert.deepEqual(options(170, visit(0)), [0, 1]);
+  assert.deepEqual(options(11, visit(0)), [0, 1, 2]);
+  assert.deepEqual(options(169, visit(0)), [0]);
   assert.deepEqual(options(170, visit(120)), [0, 1]);
   assert.deepEqual(options(60, visit(20)), [0, 1, 2]);
   assert.deepEqual(options(40, visit(0)), [0, 1, 2, 3]);
@@ -91,6 +95,15 @@ test('Bei Einzeldarts bestimmt der Rest vor jedem geworfenen Dart die möglichen
   assert.deepEqual(options(40, ['S20', 'S20']), [0, 1, 2]);
   assert.deepEqual(options(50, ['MISS', 'D25']), [1, 2]);
   assert.deepEqual(options(50, ['D25']), [1]);
+});
+
+test('Checkout aus Aufnahmesumme verwendet die kürzeste Dartzahl passend zu den Doppelversuchen', () => {
+  const options = total => Object.fromEntries(checkoutDartsByDoubleAttempts(total, checkoutLengths(total)));
+  assert.deepEqual(options(40), { 1: 1, 2: 2, 3: 3 });
+  assert.deepEqual(options(11), { 1: 2, 2: 3 });
+  assert.deepEqual(options(60), { 1: 2, 2: 3 });
+  assert.deepEqual(options(170), { 1: 3 });
+  assert.deepEqual(options(169), {});
 });
 
 test('Die Checkout-Quote zählt Fehlversuche, erhält explizite Nullen und bleibt bei unbekannten Versuchen offen', () => {

@@ -9,7 +9,21 @@ const write = ['apply-migration', 'provision-dart-pins'].includes(command);
 const resource = `https://mcp.supabase.com/mcp?project_ref=${projectRef}&read_only=${!write}&features=database,development`;
 const tokenFile = join(homedir(), '.config', 'turniere', 'supabase-access-token');
 
-if (!write && !['verify-import', 'verify-live', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Befehl.');
+if (!write && !['verify-import', 'verify-live', 'public-live-snapshot', 'status', 'check', 'list-tools', 'list-migrations', 'publishable-keys'].includes(command)) fail('Unbekannter Befehl.');
+
+if (command === 'public-live-snapshot') {
+  const config = await readFile(new URL('../js/prediction-config.js', import.meta.url), 'utf8');
+  const key = config.match(/const turnierePredictionKey = ("[^"]+");/)?.[1];
+  if (!key) fail('Der öffentliche Schlüssel für die Website fehlt.');
+  const response = await fetch(`https://${projectRef}.supabase.co/rest/v1/rpc/dart_live_snapshot`, {
+    method: 'POST',
+    headers: { apikey: JSON.parse(key), 'content-type': 'application/json' },
+    body: JSON.stringify({ p_tournament: 'dart-2027', p_token: null })
+  });
+  if (!response.ok) fail(`Öffentlicher Spielstand nicht verfügbar (HTTP ${response.status}).`);
+  console.log(JSON.stringify(await response.json()));
+  process.exit(0);
+}
 
 let accessToken;
 try {

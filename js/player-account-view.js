@@ -54,11 +54,15 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     if (!viewer || !details?.isConnected) return;
     const row = tournamentStats(season).players.find(player => player.name === viewer.name);
     const fixtures = season.dartOnline?.fixtures.map(match => [match.names, match.legs]);
-    const key = JSON.stringify([season.id, row, row && [...row.scores], fixtures]);
+    const key = JSON.stringify([season.id, row, fixtures]);
     if (key === profileKey) return;
     profileKey = key;
-    if (row) details.replaceChildren(...profileParts(season, row));
-    else {
+    if (row) {
+      const activeTab = details.querySelector('[data-profile-view][aria-selected="true"]');
+      const restoreFocus = activeTab && document.activeElement === activeTab;
+      details.replaceChildren(...profileParts(season, row, 'account-profile', activeTab?.dataset.profileView));
+      if (restoreFocus) document.getElementById(activeTab.id)?.focus({ preventScroll: true });
+    } else {
       const message = season.id === tournament.id
         ? 'Deine Paarungen stehen nach der Auslosung fest.' : 'Für diese Ausgabe gibt es keine Spielstatistik für dich.';
       details.replaceChildren(element('p', message, 'hint'));

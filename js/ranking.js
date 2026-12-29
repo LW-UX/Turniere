@@ -1,4 +1,4 @@
-// Nur für die Best-of-3-Gruppenphase gelten die Punkte der PadelLiga.
+// In der WM27-Gruppenphase zählt jeder Sieg drei Punkte.
 function playerTotals(names, pairings, scoreGroups) {
   const rows = names.map(name => ({
     name, played: 0, wins: 0, losses: 0, points: 0, won: 0, lost: 0, diff: 0
@@ -8,12 +8,13 @@ function playerTotals(names, pairings, scoreGroups) {
     for (const [name, won, lost] of [[a, x, y], [b, y, x]]) {
       const row = byName.get(name);
       row.played++;
-      if (won > lost) row.wins++;
-      else row.losses++;
+      if (won > lost) {
+        row.wins++;
+        if (scoreGroups) row.points += 3;
+      } else row.losses++;
       row.won += won;
       row.lost += lost;
       row.diff += won - lost;
-      if (scoreGroups) row.points += won === 2 ? 3 - lost : won;
     }
   }
   return rows;
