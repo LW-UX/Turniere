@@ -3,6 +3,7 @@
   "name": "Kapuziner-Dart-WM",
   "short_name": "Dart-WM",
   "lang": "de",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#07080c",

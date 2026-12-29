@@ -1,6 +1,6 @@
 # Turniere
 
-Die Turnierübersicht liegt unter `/turniere/`. Unter `/turniere/kapuziner-dart-wm/` öffnet sich der Spielplan. Die weiteren Ansichten sind direkt über die Unterpfade `statistik/`, `tippspiel/`, `tippabgabe/` und `profil/` erreichbar. WM27 ist die Standardausgabe. Für WM26 steht `?saison=2026` hinter dem jeweiligen Pfad. Bisherige Sprungmarken wie `/turniere/#statistik` führen zur entsprechenden Ansicht. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht.
+Die Turnierübersicht liegt unter `/turniere/`. Unter `/turniere/kapuziner-dart-wm/` öffnet sich der Spielplan. Die weiteren Ansichten sind direkt über die Unterpfade `statistik/`, `tippspiel/`, `tippabgabe/` und `profil/` erreichbar. WM27 ist die Standardausgabe. Die archivierten Ansichten liegen unter `wm26/`, zum Beispiel `wm26/statistik`. Bisherige Links mit `?saison=2026` und Sprungmarken wie `/turniere/#statistik` führen zur entsprechenden Ansicht. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht.
 
 Die lokale Vorschau startet über `index.html`. Für die direkte Vorschau der Dart-WM lässt sich auch `kapuziner-dart-wm/index.html` öffnen. Die Dart-WM nutzt das OG-Design mit Bebas Neue, DM Sans und DM Mono, die animierte Navigation, eine Rangliste, Partien und Spielerprofile.
 
@@ -10,7 +10,7 @@ Vor neuen Oberflächenelementen zuerst im Projekt und im OG-Design der PadelLiga
 
 Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.css` liegen die gemeinsamen Bausteine für Navigation, Überschriften, Widgets, Partiekarten, Tabellen und Dialoge. Die Partiekarten nutzen das kompakte Raster für Einzelduelle. `statistics.css` ergänzt die Statistikansichten mit Mini-Ranglisten, Formanzeigen und Profilwerten.
 
-Die Kapuziner-Dart-WM verwendet zwei limettengrüne Dartpfeile als Favicon und Homescreen-Symbol. Die PNG-Dateien und das Web-App-Manifest liegen im Turnierordner `kapuziner-dart-wm/`. Das Manifest gibt keine feste Startadresse vor. Beim Hinzufügen zum Homescreen dient die geöffnete Turnierseite als Startadresse, sofern der Browser diesen Standard unterstützt.
+Die Kapuziner-Dart-WM verwendet zwei limettengrüne Dartpfeile als Favicon und Homescreen-Symbol. Die PNG-Dateien und Web-App-Manifeste liegen im Turnierordner `kapuziner-dart-wm/`. Jede Ansicht beider Ausgaben hinterlegt ihre Adresse als Startpunkt. Wer etwa die Statistik der WM26 zum Homescreen hinzufügt, öffnet über den Eintrag wieder diese Ansicht.
 
 ## Umfang
 
@@ -62,7 +62,7 @@ Nach dem letzten Gewinnleg zeigt der Zähler das Ergebnis, die Statistiken der g
 
 ## Statistik
 
-Ab WM27 öffnet ein Klick auf eine abgeschlossene Partie im Spielplan oder im Spielverlauf die Partiedetails. Oben steht das Legergebnis. Darunter vergleichen gespiegelte Balken den 3-Dart-Average, die Aufnahmen mit 180, 140+, 100+ und bis 26 Punkten sowie Checkout-Quote, Checkouts ab 100 und höchstes Checkout. Die Checkout-Quote zeigt auch erfolgreiche Doppel und Versuche. Bei Partien ohne Wurfdaten erscheint das Legergebnis mit einem Hinweis.
+Ab WM27 öffnet ein Klick auf eine abgeschlossene Partie im Spielplan oder im Spielverlauf die Partiedetails. Oben steht das Legergebnis. Darunter vergleichen gespiegelte Balken den 3-Dart-Average, die Aufnahmen mit 180, 140+, 100+ und bis 26 Punkten, Trebleless Visits, Checkout-Quote, Checkouts ab 100 und höchstes Checkout. Die Checkout-Quote zeigt auch erfolgreiche Doppel und Versuche. Bei Partien ohne Wurfdaten erscheint das Legergebnis mit einem Hinweis.
 
 Der Umschalter rechts neben „Statistik“ startet bei „Saison“. Nach einem Saisonwechsel oder Neuladen gilt wieder die Saisonansicht. „All-Time“ fasst alle abgeschlossenen Ausgaben zusammen und zeigt am Ende die ewige Tabelle. Die Quoten ergeben sich aus den jeweiligen Gesamtzahlen. Die längste Siegesserie zählt innerhalb einer Ausgabe. Die Ranglisten zeigen zuerst die Top 3. Ein Chevron an der Überschrift klappt weitere Spieler mit einem Wert in der jeweiligen Kategorie auf. Namen öffnen je nach Ansicht das Saisonprofil oder die Karrierebilanz.
 
@@ -84,11 +84,11 @@ Die Dartstatistik berechnet diese Kennzahlen aus den Aufnahmen und den bestätig
 
 | Bereich | Kennzahlen |
 | --- | --- |
-| Scoring | 3-Dart-Average, First Nine Average, höchste Aufnahme, Anzahl der 180er und der Aufnahmen mit 100+ und 26 oder weniger Punkten |
+| Scoring | 3-Dart-Average, First Nine Average, höchste Aufnahme, 180er, Aufnahmen 100+, Aufnahmen bis 26 und Trebleless Visits |
 | Finishing | Höchstes Checkout, Checkout-Quote, Checkouts ab 100 und schnellstes gewonnenes Leg nach Darts |
 | Legs gegen den Anwurf | Anzahl, Legs mit Anwurfdaten und Anteil |
 
-Die Zähler für 100+ und 140+ sind kumulativ. Eine 180 erhöht beide Zähler. Bei 26 oder weniger zählt der gewertete Aufnahmescore einschließlich null. Ein Leg gegen den Anwurf gewinnt der Spieler, der im Leg als Zweiter angetreten ist.
+Die Zähler für 100+ und 140+ sind kumulativ. Eine 180 erhöht beide Zähler. Für „Aufnahmen bis 26“ und „Trebleless Visits“ zählen bei der WM27 Aufnahmen, die mit mehr als 100 Punkten Rest beginnen und das Leg nicht beenden. Bei „Aufnahmen bis 26“ zählt der gewertete Aufnahmescore einschließlich null. Trebleless Visits sind Aufnahmen ohne Treffer auf T17, T18, T19 oder T20. Bei erfassten Aufnahmesummen gilt eine geworfene Summe bis 60 als Schätzung für eine Aufnahme ohne großes Triple. Ein ≈ kennzeichnet Werte, in die diese Schätzung eingeht. Ein Leg gegen den Anwurf gewinnt der Spieler, der im Leg als Zweiter angetreten ist.
 
 Die Checkout-Quote teilt die erfolgreichen Checkouts durch alle Darts, die auf ein Finish-Doppel oder das innere Bull gezielt waren. Der erfolgreiche Dart zählt mit. Die Quote erscheint in den Partiedetails, auf der Statistikseite und in den Saison- und Karriereprofilen. Ohne Versuche oder bei älteren Aufnahmen mit unbekannter Versuchszahl bleibt die jeweilige Quote offen. All-Time berechnet Averages und Quoten aus den jeweiligen Gesamtsummen über abgeschlossene Ausgaben.
 
@@ -96,7 +96,7 @@ Die Checkout-Quote teilt die erfolgreichen Checkouts durch alle Darts, die auf e
 
 Unter „Profil“ wählen Teilnehmer von 2027 ihren Namen und melden sich mit ihrem festen vierstelligen Code an. Nach fünf Fehlversuchen ist die Anmeldung für den Namen 15 Minuten gesperrt. Der Browser speichert die Sitzung für bis zu 90 Tage. Nach einer Abmeldung, nach Ablauf oder auf einem anderen Gerät verwendet der Spieler denselben Code.
 
-Nach der Anmeldung steht der Name als Seitentitel mit „Abmelden“ in derselben Zeile. Das persönliche Profil zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
+Nach der Anmeldung steht der Name links in der Titelzeile und „Abmelden“ am rechten Rand. Das persönliche Profil zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
 
 ## Tippspiel
 
@@ -158,6 +158,8 @@ Die Migration `dart_test_fixtures` (Version `20261228175453`) legt die drei temp
 Die Migration `dart_statistics` (Version `20261228125053`) ist eingerichtet. Sie berechnet bei der Ergebnisübernahme Kennzahlen pro Leg und Partie aus dem gespeicherten Aufnahmeverlauf. Die Migration ergänzt die Werte vorhandener bestätigter Partien und liefert die Kennzahlen für die gemeinsame Statistikansicht. `verify-live` bestätigt die Statistikspalte und die gesperrten direkten Leserechte auf die Aufnahmetabelle.
 
 Die Migration `dart_checkouts100` (Version `20261228174857`) ergänzt die Anzahl der Checkouts ab 100 Punkten in den veröffentlichten Kennzahlen. Sie berechnet den Zähler auch für bereits bestätigte WM27-Partien mit gespeicherten Aufnahmen.
+
+Die Migration `20261229170000_dart_scoring_visits.sql` ist vorbereitet und wartet auf Freigabe. Sie berechnet die beiden Scoring-Kennzahlen für bestätigte WM27-Partien mit gespeichertem Aufnahmeverlauf. Bis zur Anwendung zeigt die Website die neuen Werte aus lokalen Aufnahmen. Alte öffentliche Summen für „Aufnahmen bis 26“ erscheinen in den betroffenen Ansichten als fehlend.
 
 Der lokale Helfer `tools/supabase-mcp.mjs` ist auf dieses Projekt beschränkt. `apply-migration` und `provision-dart-pins` verwenden den Schreibmodus und setzen die jeweilige Freigabe mit `--approved` voraus. Alle anderen Befehle lesen ausschließlich. Der persönliche Zugang bleibt außerhalb des Repositorys unter `~/.config/turniere/supabase-access-token`. Für die Codeausgabe liest der Helfer die private Datei `~/.config/turniere/dart-2027-pins.json` mit Einträgen aus Spieler-ID (`player`) und vierstelliger Zeichenfolge (`pin`). Bereits hinterlegte Codes bleiben bei einer Wiederholung gültig. Der Helfer gibt nur die Anzahl der zugeordneten Codes aus.
 

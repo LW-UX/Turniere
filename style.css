@@ -408,6 +408,7 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
 /* Spielplan */
 .sh { align-items: center; margin-bottom: 1.5rem; }
 .page-title { font-size: clamp(2rem, 4vw, 2.65rem); overflow-wrap: anywhere; }
+#profile-title-action { margin-inline-start: auto; }
 .sh-meta { margin-left: auto; line-height: 1.25; font-size: var(--text-sm); color: var(--dim); }
 .phase, .ribbon, .bill-group, .tree-card .match-meta, .queue .match-meta {
   text-transform: uppercase;

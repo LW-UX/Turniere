@@ -5,6 +5,8 @@ const formatDartPercent = value => value == null ? '–'
   : value.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 1 });
 const formatDartCheckoutRate = stats => stats.checkoutRate == null ? '–'
   : formatDartPercent(stats.checkoutRate) + ' (' + stats.checkouts + '/' + stats.doubleAttempts + ')';
+const formatDartTreblelessVisits = (value, stats) => value == null ? null
+  : (stats.treblelessEstimates ? '≈ ' : '') + value.toLocaleString('de-DE');
 
 function dartsView({ element, onChange, saveShared }) {
   const dialog = document.querySelector('#dart-counter');
@@ -580,17 +582,18 @@ function dartsView({ element, onChange, saveShared }) {
       ['Aufnahmen mit 180', side => side.bands[0]],
       ['Aufnahmen 140+', side => side.scores140],
       ['Aufnahmen 100+', side => side.scores100],
-      ['Aufnahmen bis 26', side => side.scores26OrLess],
+      ['Aufnahmen bis 26', side => side.scores26OrLess, null, true],
+      ['Trebleless Visits', side => side.treblelessVisits, formatDartTreblelessVisits, true],
       ['Checkout-Quote', side => side.checkoutRate, formatDartPercent],
       ['Checkouts 100+', side => side.checkouts100],
       ['Höchstes Checkout', side => side.highestCheckout]
     ];
-    for (const [label, getValue, format] of metrics) {
+    for (const [label, getValue, format, lowerIsBetter] of metrics) {
       const values = stats.map(side => side == null ? null : getValue(side));
       const isRate = format === formatDartPercent;
       const row = rows.insertRow();
       const cells = values.map((value, i) => {
-        const cell = element('td', format ? format(value) : value ?? '–', 'dart-stat-value');
+        const cell = element('td', (format ? format(value, stats[i]) : value) ?? '–', 'dart-stat-value');
         if (isRate && value != null) {
           cell.append(element('small', '(' + stats[i].checkouts + '/' + stats[i].doubleAttempts + ')'));
         }
@@ -598,6 +601,7 @@ function dartsView({ element, onChange, saveShared }) {
       });
       const th = element('th', label);
       th.scope = 'row';
+      if (lowerIsBetter) th.title = 'Aufnahmen mit mehr als 100 Punkten Rest vor dem Wurf, ohne erfolgreiche Checkouts';
       row.append(cells[0], th, cells[1]);
 
       const visual = rows.insertRow();
@@ -611,7 +615,7 @@ function dartsView({ element, onChange, saveShared }) {
         const track = element('span', undefined, 'stat-track');
         const share = isRate ? value ?? 0 : comparable && total > 0 ? value / total : 0;
         const other = values[1 - i];
-        const leading = label === 'Aufnahmen bis 26' ? value < other : value > other;
+        const leading = lowerIsBetter ? value < other : value > other;
         track.style.setProperty('--share', share * 100 + '%');
         track.classList.toggle('is-leading', comparable && leading);
         tracks.append(track);

@@ -7,6 +7,8 @@
   const assetBase = document.createElement('base');
   assetBase.href = new URL('./', base).href;
   document.head.prepend(assetBase);
+  const manifestLink = document.querySelector('link[rel="manifest"]');
+  const defaultManifest = manifestLink.href;
   const initialRoute = dartRoute(base);
   let page = initialRoute.page;
   let selected = initialRoute.archived ? archive : upcoming;
@@ -448,6 +450,7 @@
     const route = { page: target, archived: season === archive };
     const url = dartPageUrl(base, route);
     if (url.href !== location.href) history.pushState(null, '', url.href);
+    updateManifest(route);
     showRoute(route);
   }
 
@@ -464,6 +467,14 @@
   function normalizeRoute(route) {
     const url = dartPageUrl(base, route);
     if (url.href !== location.href) history.replaceState(history.state, '', url.href);
+    updateManifest(route);
+  }
+
+  function updateManifest({ page, archived }) {
+    if (base.protocol === 'file:') return;
+    const name = archived ? `wm26-${page}` : page;
+    const href = name === 'spielplan' ? defaultManifest : new URL(`manifeste/${name}.webmanifest`, base).href;
+    if (href !== manifestLink.href) manifestLink.href = href;
   }
 
   const options = seasons.map(season => {

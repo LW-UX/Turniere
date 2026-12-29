@@ -183,7 +183,8 @@ function emptyDartTotals() {
     points: 0, darts: 0, firstNinePoints: 0, firstNineDarts: 0, visits: 0, busts: 0,
     highScore: 0, checkouts: 0, checkouts100: 0, checkoutPoints: 0, highestCheckout: 0, bestLeg: null,
     doubleAttempts: 0, missingDoubleAttempts: 0,
-    scores100: 0, scores140: 0, scores26OrLess: 0, legsAgainstThrow: 0,
+    scores100: 0, scores140: 0, scores26OrLess: 0, treblelessVisits: 0, treblelessEstimates: 0,
+    legsAgainstThrow: 0,
     bands: [0, 0, 0, 0, 0, 0, 0]
   };
 }
@@ -199,9 +200,16 @@ function summarizeDartTotals(totals) {
 
 function combineDartStats(parts) {
   const totals = emptyDartTotals();
-  const additive = Object.keys(totals).filter(key => !['highScore', 'highestCheckout', 'bestLeg', 'bands', 'checkouts100'].includes(key));
+  const scoringCounts = ['scores26OrLess', 'treblelessVisits'];
+  const additive = Object.keys(totals).filter(key =>
+    !['highScore', 'highestCheckout', 'bestLeg', 'bands', 'checkouts100', ...scoringCounts].includes(key));
   for (const part of parts.filter(Boolean)) {
     for (const key of additive) totals[key] += part[key] ?? 0;
+    for (const key of scoringCounts) {
+      // Older public summaries counted all visits of 26 or less.
+      totals[key] = totals[key] == null || part.treblelessVisits == null || part[key] == null
+        ? null : totals[key] + part[key];
+    }
     const checkouts100 = part.checkouts100 ?? (part.highestCheckout < 100 ? 0 : null);
     totals.checkouts100 = totals.checkouts100 == null || checkouts100 == null ? null : totals.checkouts100 + checkouts100;
     totals.highScore = Math.max(totals.highScore, part.highScore);
@@ -226,7 +234,15 @@ function dartStats(legs, player) {
       totals.highScore = Math.max(totals.highScore, visit.points);
       totals.scores100 += Number(visit.points >= 100);
       totals.scores140 += Number(visit.points >= 140);
-      totals.scores26OrLess += Number(visit.points <= 26);
+      if (visit.before > 100 && !visit.checkout) {
+        totals.scores26OrLess += Number(visit.points <= 26);
+        if (visit.fields) {
+          totals.treblelessVisits += Number(!visit.fields.some(field => /^T(1[7-9]|20)$/.test(field)));
+        } else {
+          totals.treblelessEstimates++;
+          totals.treblelessVisits += Number(visit.total <= 60);
+        }
+      }
       const band = [180, 160, 140, 100, 60, 1, 0].findIndex(min => visit.points >= min);
       totals.bands[band]++;
       if (count < 3) {

@@ -127,6 +127,34 @@ test('Aufnahmen bis 26 und Checkouts ab 100 zählen die jeweiligen Grenzwerte mi
   assert.equal(combineDartStats([{ ...winner, checkouts100: undefined }, winner]).checkouts100, null);
 });
 
+test('Scoring-Kennzahlen prüfen den Rest vor der Aufnahme und lassen erfolgreiche Checkouts aus', () => {
+  const { leg } = replayDarts(301, 1, { starter: 0, visits: [
+    { fields: ['T20', 'MISS', 'MISS'] }, { fields: ['T1', 'MISS', 'MISS'] },
+    visit(60), visit(0), visit(80), visit(0),
+    { fields: ['T20', 'T20'] }, visit(0),
+    { fields: ['S1', 'MISS', 'MISS'] }, visit(0),
+    visit(26)
+  ] });
+  const stats = dartStats([leg], 0);
+  assert.equal(leg.visits.at(-3).before, 101);
+  assert.equal(leg.visits.at(-1).before, 100);
+  assert.equal(stats.scores26OrLess, 2);
+  assert.equal(stats.treblelessVisits, 2);
+  assert.equal(stats.treblelessEstimates, 2);
+  assert.equal(dartStats([leg], 1).treblelessVisits, 5);
+
+  const { legs } = replayDarts(110, 1, { starter: 0, visits: [
+    { fields: ['D25', 'D25', 'D5'] }
+  ] });
+  const finishStats = dartStats(legs, 0);
+  assert.equal(finishStats.checkouts100, 1);
+  assert.equal(finishStats.treblelessVisits, 0);
+  assert.equal(combineDartStats([stats, stats]).treblelessVisits, 4);
+  const olderStats = { ...stats, treblelessVisits: undefined };
+  assert.equal(combineDartStats([stats, olderStats]).scores26OrLess, null);
+  assert.equal(combineDartStats([stats, olderStats]).treblelessVisits, null);
+});
+
 test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen je Partie', () => {
   const measured = attempts => {
     const state = replayDarts(40, 2, { starter: 0, visits: [

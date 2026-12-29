@@ -106,7 +106,8 @@ function statisticsView({ element, section, widget, playerButton, participant, s
         ['Höchste Aufnahme', count(darts?.highScore)],
         ['180er', count(darts?.bands[0])],
         ['Aufnahmen 100+', count(darts?.scores100)],
-        ['Aufnahmen bis 26', count(darts?.scores26OrLess)]
+        ['Aufnahmen bis 26', count(darts?.scores26OrLess)],
+        ['Trebleless Visits', formatDartTreblelessVisits(darts?.treblelessVisits, darts)]
       ], distribution),
       facts('Finishing', [
         ['Höchstes Checkout', count(darts?.highestCheckout || null)],

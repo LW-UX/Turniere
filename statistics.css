@@ -82,7 +82,11 @@
 .stat-ranking-more { display: grid; grid-template-rows: 1fr; }
 .stat-ranking-more[inert] { grid-template-rows: 0fr; }
 .stat-ranking-clip { min-height: 0; overflow: hidden; }
-.stat-ranking-clip .mini-rank-list { padding-top: .65rem; }
+.stat-ranking-clip .mini-rank-list {
+  margin-top: .65rem;
+  border-top: 1px solid var(--border);
+  padding-top: .65rem;
+}
 @media (prefers-reduced-motion: no-preference) {
   .stat-ranking-more { transition: grid-template-rows .25s ease; }
 }
@@ -123,7 +127,8 @@
   letter-spacing: var(--heading-letter-spacing);
   white-space: nowrap;
 }
-.dart-stats-distribution { border-top: 1px solid var(--border); padding-top: .35rem; }
+.dart-stats-distribution { border-top: 1px solid transparent; padding-top: .35rem; }
+.dart-stats-distribution[open] { border-top-color: var(--border); }
 .dart-stats-distribution summary { display: inline-block; list-style: none; cursor: var(--cursor-pointer); font-weight: 500; }
 .dart-stats-distribution summary::-webkit-details-marker { display: none; }
 .dart-stats-distribution[open] summary { margin-bottom: .35rem; }
