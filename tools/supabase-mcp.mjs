@@ -144,6 +144,20 @@ if (command === 'provision-dart-pins') {
           and a.player_id is not null and b.player_id is not null
       ) as resolved_fixtures,
         (select count(*) from public.matches where tournament_id = 'dart-2027' and group_code = 'TEST') as test_fixtures,
+        (select count(*) from public.tournament_slots where tournament_id = 'dart-2027' and group_code = 'TEST') as test_slots,
+        (select count(*) from public.players where starts_with(id, 'dart-test-')) as test_players,
+        (select count(*) from dart_predictions.tips where tournament_id = 'dart-2027' and match_no in (91, 92, 93)) as test_tips,
+        (select count(*) from dart_predictions.live_runs where tournament_id = 'dart-2027' and match_no in (91, 92, 93)) as test_runs,
+        (select json_object_agg(s.slot, p.display_name order by s.slot)
+          from public.tournament_slots s join public.players p on p.id = s.player_id
+          where s.tournament_id = 'dart-2027' and s.group_code in ('A', 'B')) as drawn_slots,
+        (select count(*)
+          from public.matches m
+          join public.tournament_slots a on a.tournament_id = m.tournament_id and a.slot = m.slot_a
+          join public.tournament_slots b on b.tournament_id = m.tournament_id and b.slot = m.slot_b
+          where m.tournament_id = 'dart-2027' and m.group_code in ('A', 'B')
+            and a.player_id is not null and b.player_id is not null and m.legs_a is null
+            and (m.prediction_closes_at is null or m.prediction_closes_at > now())) as open_group_fixtures,
         coalesce(has_function_privilege('anon', to_regprocedure('public.dart_live_snapshot(text,text)'), 'EXECUTE'), false) as viewer_can_read_score,
         coalesce(has_table_privilege('anon', to_regclass('dart_predictions.live_runs'), 'SELECT'), false) as viewer_can_read_visits,
         exists (select 1 from information_schema.columns where table_schema = 'dart_predictions'

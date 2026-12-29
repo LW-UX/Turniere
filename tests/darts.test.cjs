@@ -18,18 +18,18 @@ const snapshot = value => JSON.parse(JSON.stringify(value));
 const visit = total => ({ total });
 const finish = (total, checkoutDarts) => ({ total, checkoutDarts });
 
-test('Der Livestand veröffentlicht nach 15 Sekunden nur die korrigierte Aufnahme', () => {
+test('Der Livestand veröffentlicht nach 10 Sekunden nur die korrigierte Aufnahme', () => {
   const replay = visits => replayDarts(301, 2, { starter: 0, visits });
   const initial = { session: {}, state: replay([]) };
   const first = replay([visit(26)]);
   const pending = { state: first, session: { live: scheduleDartLiveScore(initial, first, 1000) } };
-  assert.deepEqual(snapshot(publishedDartScore(pending, 15999).rest), [301, 301]);
+  assert.deepEqual(snapshot(publishedDartScore(pending, 10999).rest), [301, 301]);
 
   const adjusted = replay([visit(100)]);
   const corrected = { state: adjusted, session: { live: scheduleDartLiveScore(pending, adjusted, 5000) } };
-  assert.deepEqual(snapshot(publishedDartScore(corrected, 19999).rest), [301, 301]);
-  assert.deepEqual(snapshot(publishedDartScore(corrected, 20000).rest), [201, 301]);
-  assert.equal(publishedDartScore(corrected, 20000).active, 1);
+  assert.deepEqual(snapshot(publishedDartScore(corrected, 14999).rest), [301, 301]);
+  assert.deepEqual(snapshot(publishedDartScore(corrected, 15000).rest), [201, 301]);
+  assert.equal(publishedDartScore(corrected, 15000).active, 1);
   assert.equal(scheduleDartLiveScore(corrected, initial.state, 7000), undefined);
 });
 
@@ -139,20 +139,17 @@ test('Scoring-Kennzahlen prüfen den Rest vor der Aufnahme und lassen erfolgreic
   assert.equal(leg.visits.at(-3).before, 101);
   assert.equal(leg.visits.at(-1).before, 100);
   assert.equal(stats.scores26OrLess, 2);
-  assert.equal(stats.treblelessVisits, 2);
-  assert.equal(stats.treblelessEstimates, 2);
-  assert.equal(dartStats([leg], 1).treblelessVisits, 5);
 
   const { legs } = replayDarts(110, 1, { starter: 0, visits: [
     { fields: ['D25', 'D25', 'D5'] }
   ] });
   const finishStats = dartStats(legs, 0);
   assert.equal(finishStats.checkouts100, 1);
-  assert.equal(finishStats.treblelessVisits, 0);
-  assert.equal(combineDartStats([stats, stats]).treblelessVisits, 4);
-  const olderStats = { ...stats, treblelessVisits: undefined };
+  assert.equal(finishStats.scores26OrLess, 0);
+  assert.equal(combineDartStats([stats, stats]).scores26OrLess, 4);
+  const { scores26OrLessScoringOnly, ...olderStats } = stats;
   assert.equal(combineDartStats([stats, olderStats]).scores26OrLess, null);
-  assert.equal(combineDartStats([stats, olderStats]).treblelessVisits, null);
+  assert.equal(combineDartStats([stats, { ...olderStats, treblelessVisits: 0 }]).scores26OrLess, 4);
 });
 
 test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen je Partie', () => {

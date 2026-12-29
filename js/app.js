@@ -29,14 +29,13 @@
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
     setPageTitle, linkTo });
-  let liveData, liveWarning, liveRounds, livePreview, pendingDartRender = false;
+  let liveData, liveWarning, updatePlaybillScore, playbillScoreTimer, pendingDartRender = false;
   const canConnectDarts = /^https?:$/.test(location.protocol);
   const darts = dartsView({
     element,
     saveShared: (...args) => liveConnection.save(...args),
     onChange: event => event.dartOnline ? void liveConnection.refresh() : render(false)
   });
-  const renderLiveScore = dartLiveView(document.querySelector('[data-dart-live-score]'));
   const dartActionIcon = document.querySelector('#dart-action-icon');
 
   function element(tag, text, className) {
@@ -71,10 +70,10 @@
     if (event.dartOut !== 'double') return null;
     const played = isPlayed(match);
     if (!played && canConnectDarts && !event.dartPreview && !match.fixture?.players.every(Boolean)) return null;
-    if (!played && !match.dart && (event.dartMatchRunning || event.dartStorageUnavailable
+    if (!played && !match.dart && !match.onlineLive && (event.dartMatchRunning || event.dartStorageUnavailable
       || !match.test && !match.pairing.slice(0, 2).every(name => participantKnown(event, name)))) return null;
     const needsLogin = !played && event.dartOnline && !event.dartOnline.canWrite;
-    const label = played ? 'Wurfstatistik' : needsLogin ? 'Zum Zählen anmelden'
+    const label = played ? 'Partiedetails' : needsLogin ? 'Zum Zählen anmelden'
       : match.dart ? 'Weiterzählen' : event.dartPreview ? 'Lokal testen' : 'Dartzähler';
     const control = element('button', undefined, 'secondary-button dart-match-action' + (prominent && !played ? ' dart-primary' : ''));
     control.append(dartActionIcon.content.cloneNode(true));
@@ -89,7 +88,7 @@
   function matchStatisticsButton(event, match, score, className) {
     if (event.dartOut !== 'double') return element('span', score, className);
     const control = element('button', score, className + ' dart-statistics-action');
-    return bindDartAction(control, event, match, 'Wurfstatistik');
+    return bindDartAction(control, event, match, 'Partiedetails');
   }
 
   function bindDartAction(control, event, match, label) {
@@ -106,6 +105,7 @@
   function duel(event, match, current, vertical = false) {
     const played = isPlayed(match);
     const card = element('article', undefined, 'match-card ' + (vertical ? 'tree-card' : 'mc'));
+    card.classList.toggle('dart-match-row', !vertical && event.dartOut === 'double');
     card.classList.toggle('is-played', played);
     card.classList.toggle('is-current', match === current);
     card.classList.toggle('is-live', !!(match.dart || match.onlineLive) && !played);
@@ -291,9 +291,14 @@
     const semis = rounds.find(round => round.phase === 'semifinal').matches;
     const { match, title } = slot;
     const round = rounds.find(round => round.matches.includes(match));
-    ribbon.textContent = title + '  /  ' + matchLabel(match);
-    for (const name of match.pairing.slice(0, 2)) {
-      if (center.childElementCount) center.append(element('span', 'vs.', 'versus'));
+    const shared = event.dartOnline?.live;
+    const local = event.dartOnline ? null : match.dart;
+    const showScore = local || (shared && shared.id === match.fixture?.id);
+    const label = matchLabel(match);
+    ribbon.textContent = title + '  /  ' + label;
+    banner.classList.toggle('arena--live', !!showScore);
+    const sides = match.pairing.slice(0, 2).map((name, i) => {
+      if (i) center.append(element('span', 'vs.', 'versus'));
       const side = element('div', undefined, 'contender');
       const group = rounds.find(r => r.names?.includes(name));
       const semi = semis.find(m => isPlayed(m) && m.pairing.slice(0, 2).includes(name));
@@ -302,28 +307,59 @@
       if (semi) {
         const [a, b, x, y] = semi.pairing;
         const score = name === a ? x + ':' + y : y + ':' + x;
-        side.append(player, element('div', score + ' gegen ' + (name === a ? b : a), 'bill-stat'));
+        side.append(player);
+        if (!showScore) side.append(element('div', score + ' gegen ' + (name === a ? b : a), 'bill-stat'));
       } else if (group) {
         const rows = groupStandings(group);
         const row = rows.find(row => row.name === name);
         const place = rows.some(row => row.played) ? '  ·  Platz ' + row.rank : '';
-        side.append(element('div', group.title + place, 'bill-group'), player,
-          element('div', row.points + (row.points === 1 ? ' Punkt' : ' Punkte'), 'bill-stat'));
+        side.append(element('div', group.title + place, 'bill-group'), player);
+        if (!showScore) side.append(element('div', row.points + (row.points === 1 ? ' Punkt' : ' Punkte'), 'bill-stat'));
       } else {
         side.append(player);
       }
       center.append(side);
-    }
+      return side;
+    });
     const captions = {
       group: 'Platz 1 und 2 führen ins Halbfinale.',
       semifinal: 'Der Sieger kommt ins Finale, der Verlierer spielt um Platz 3.',
       final: 'Wer drei Legs gewinnt, ist Weltmeister.'
     };
-    caption.textContent = round.phase === 'placement'
+    const captionText = element('span', round?.phase === 'placement'
       ? 'Wer zwei Legs gewinnt, holt ' + match.label.replace('Spiel um ', '') + '.'
-      : captions[round.phase];
-    if (match.dart) {
-      caption.textContent = match.dart.state.finished ? 'Ergebnis bestätigen' : 'Legs ' + match.dart.state.score.join(':');
+      : captions[round?.phase]);
+    caption.append(captionText);
+    if (showScore) {
+      const scores = sides.map(side => {
+        const rest = element('strong', undefined, 'score arena-rest');
+        const turn = element('span', 'Am Wurf', 'arena-turn');
+        side.append(rest, element('span', 'Restpunkte', 'arena-rest-label'), turn);
+        rest.setAttribute('aria-live', 'polite');
+        return { rest, turn };
+      });
+      captionText.setAttribute('aria-live', 'polite');
+      let previousScore;
+      updatePlaybillScore = () => {
+        const now = Date.now();
+        const stand = local ? publishedDartScore(local, now) : liveData?.live;
+        if (!stand || !local && stand.id !== match.fixture.id) return;
+        const signature = JSON.stringify([stand.rest, stand.legs, stand.leg, stand.active, stand.finished]);
+        if (signature !== previousScore) {
+          previousScore = signature;
+          ribbon.textContent = (stand.finished ? 'Endstand' : 'Live') + '  /  ' + label;
+          scores.forEach(({ rest, turn }, i) => {
+            rest.textContent = stand.rest[i];
+            turn.classList.toggle('arena-turn--active', stand.active === i);
+            rest.classList.toggle('arena-rest--active', stand.active === i);
+          });
+          const confirm = !stand.finished && stand.active == null && match.dart?.state.finished;
+          captionText.textContent = 'Leg ' + stand.leg + '  ·  Legs ' + stand.legs.join(':')
+            + (confirm ? '  ·  Ergebnis bestätigen' : '');
+        }
+        const publishAt = local?.session.live?.publishAt;
+        if (publishAt > now) playbillScoreTimer = setTimeout(drawLiveScore, publishAt - now);
+      };
     }
     const action = dartAction(event, match, true);
     if (action) caption.append(action);
@@ -335,13 +371,13 @@
     return banner;
   }
 
-  function stage(event, rounds, slots, active) {
+  function stage(event, rounds, slots, featured) {
     const block = element('div', undefined, 'stage');
-    block.append(playbill(event, rounds, active));
-    if (!active) return block;
+    block.append(playbill(event, rounds, featured));
+    if (!featured) return block;
     const strip = element('div', undefined, 'queue');
-    for (const { title, match, current } of slots) {
-      if (current) continue;
+    for (const { title, match } of slots) {
+      if (match === featured.match) continue;
       const item = duel(event, match);
       item.querySelector('.match-meta').replaceChildren(element('span', title), element('span', matchLabel(match)));
       strip.append(item);
@@ -406,12 +442,15 @@
     const active = slots.find(slot => slot.current);
     const tests = dartTestMatches(event);
     const activeTest = tests.find(match => match.onlineLive);
+    const shared = event.dartOnline?.live;
+    const liveMatch = shared && [...matchesInOrder(rounds), ...tests].find(match => match.fixture?.id === shared.id);
+    const featured = liveMatch ? { match: liveMatch, title: shared.finished ? 'Endstand' : 'Live' } : active;
     if (active?.match.dart || active?.match.onlineLive || activeTest) event = { ...event, dartMatchRunning: true };
     const groups = rounds.filter(round => round.phase === 'group')
       .map(round => groupSection(event, round, active?.match));
     const finals = finalSection(event, rounds, active?.match);
     if (tests.length) content.append(section('Testpartien', matchList(event, tests, activeTest)));
-    content.append(stage(event, rounds, slots, active));
+    content.append(stage(event, rounds, slots, featured));
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
     if (event.dartOnline && !event.dartOnline.canWrite) {
       const login = element('a', 'Zum Zählen anmelden', 'hint');
@@ -569,15 +608,16 @@
   }
 
   function drawLiveScore() {
-    renderLiveScore(liveData && !livePreview ? null : liveRounds, liveRounds && liveData?.live);
+    clearTimeout(playbillScoreTimer);
+    updatePlaybillScore?.();
   }
 
   function render(scroll = true) {
     pendingDartRender = false;
     const section = page === 'tippabgabe' ? 'tippspiel' : page;
     const current = nav.find(a => a.dataset.section === section) || nav[0];
-    livePreview = section === 'spielplan' && selected === upcoming && liveData
-      && !liveData.fixtures.some(match => match.players.every(Boolean));
+    const livePreview = section === 'spielplan' && selected === upcoming && liveData
+      && !liveData.live && !liveData.fixtures.some(match => match.players.every(Boolean));
     const event = livePreview ? { ...dartEvent(selected), dartPreview: true } : readSeason(selected);
     linkTo(logo, 'spielplan');
     for (const a of nav) {
@@ -591,8 +631,7 @@
     document.querySelector('#name').textContent = '';
     content.replaceChildren();
     const rounds = displayRounds(event);
-    liveRounds = section === 'spielplan' && selected === upcoming ? rounds : null;
-    drawLiveScore();
+    updatePlaybillScore = undefined;
     renderHeader(event, current, rounds);
     if (section === 'statistik') renderStatistics();
     else if (section === 'profil') account.render(content, event);
@@ -607,6 +646,7 @@
       }
       predictions.render(content, event, rounds, entry);
     } else renderSchedule(event, rounds);
+    drawLiveScore();
     if (scroll) window.scrollTo(0, 0);
   }
 

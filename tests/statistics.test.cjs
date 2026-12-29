@@ -94,4 +94,7 @@ test('All-Time zählt Partien einmal, gewichtet Quoten und trennt Siegesserien n
   const a = stats.players.find(row => row.name === 'A');
   assert.deepEqual([a.winRate, a.legRate, a.closeRate], [3/5, 7/13, 2/3]);
   assert.deepEqual([a.shutouts, a.longest], [1, 2]);
+  assert.deepEqual(Object.fromEntries(a.scores), { '2:1': 2, '2:0': 1, '1:2': 1, '0:2': 1 });
+  const c = tournamentStats(second).players.find(row => row.name === 'C');
+  assert.deepEqual(Object.fromEntries(c.scores), { '2:1': 1 });
 });

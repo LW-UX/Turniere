@@ -27,16 +27,16 @@ function dartLiveView(panel) {
     const signature = JSON.stringify([label, names, stand]);
     if (signature !== previousStand) {
       previousStand = signature;
-      const heading = element('header', undefined, 'heading-row heading-row--center heading-row--between');
-      heading.append(element('h2', (stand.finished ? 'Endstand · ' : 'Live · ') + label),
+      const heading = element('span', undefined, 'heading-row heading-row--center heading-row--between');
+      heading.append(element('strong', (stand.finished ? 'Endstand · ' : 'Live · ') + label, 'dart-live-title'),
         element('span', 'Leg ' + stand.leg, 'hint'));
-      const score = element('div', undefined, 'dart-live-matchup');
-      const legs = element('div', undefined, 'dart-live-legs');
+      const score = element('span', undefined, 'dart-live-matchup');
+      const legs = element('span', undefined, 'dart-live-legs');
       legs.append(element('strong', stand.legs.join(':'), 'score'), element('span', 'Legs', 'hint'));
 
       const players = names.map((name, i) => {
         const active = stand.active === i;
-        const player = element('div', undefined, 'match-team dart-live-player');
+        const player = element('span', undefined, 'dart-live-player');
         player.classList.toggle('dart-live-player-active', active);
         const turn = element('span', active ? 'Am Wurf' : undefined, 'dart-live-turn');
         player.append(element('strong', name), element('span', stand.rest[i], 'score dart-live-rest'),

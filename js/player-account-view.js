@@ -54,7 +54,7 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     if (!viewer || !details?.isConnected) return;
     const row = tournamentStats(season).players.find(player => player.name === viewer.name);
     const fixtures = season.dartOnline?.fixtures.map(match => [match.names, match.legs]);
-    const key = JSON.stringify([season.id, row, fixtures]);
+    const key = JSON.stringify([season.id, row, row && [...row.scores], fixtures]);
     if (key === profileKey) return;
     profileKey = key;
     if (row) details.replaceChildren(...profileParts(season, row));

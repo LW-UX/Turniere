@@ -1,13 +1,14 @@
 .dart-live-score {
-  margin-bottom: 1rem;
-  padding: .8rem clamp(.75rem, 3vw, 1.25rem);
-  border-color: var(--border);
+  display: block;
+  margin-top: .65rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--border);
+  color: var(--text);
 }
-.dart-live-score--home { max-width: 32rem; }
-.dart-live-score h2 {
-  margin: 0;
+.tournament-link > span { flex: 1 1 auto; min-width: 0; }
+.dart-live-title {
   color: var(--accent);
-  font-size: 1.35rem;
+  font-size: var(--text-sm);
 }
 .dart-live-matchup {
   display: grid;
@@ -19,9 +20,28 @@
 .dart-live-player, .dart-live-legs { display: grid; gap: .2rem; }
 .dart-live-player:last-child { text-align: right; }
 .dart-live-legs { text-align: center; padding-inline: .5rem; border-inline: 1px solid var(--border); }
-.dart-live-rest { font-size: clamp(2.35rem, 8vw, 3.6rem); letter-spacing: normal; }
+.dart-live-rest { font-size: 2rem; letter-spacing: normal; }
 .dart-live-player-active :is(.dart-live-rest, .dart-live-turn) { color: var(--accent); }
 .dart-live-turn { min-height: 1.25em; font-size: var(--text-sm); }
+
+.arena-rest {
+  display: block;
+  margin-top: .25rem;
+  font-size: clamp(2rem, 5cqi, 3.3rem);
+  letter-spacing: normal;
+}
+.arena-rest-label, .arena-turn { display: block; font-size: var(--text-sm); }
+.arena-turn { visibility: hidden; font-weight: 600; }
+.arena-turn--active { visibility: visible; }
+.arena-turn--active, .arena-rest--active { color: var(--accent); }
+@media (width <= 768px) {
+  .arena--live .duel {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    padding-inline: .5rem;
+  }
+  .arena--live .contender { max-width: 100%; }
+  .arena--live .bill-name { font-size: clamp(1.75rem, 8cqi, 3.5rem); }
+}
 
 .dart-counter {
   --dialog-width: 648px;
@@ -179,15 +199,18 @@
 }
 .dart-input-display output {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: .35rem;
   max-width: 100%;
   font: 500 clamp(1.55rem, 6.6vw, 2.3rem)/1 var(--font-mono);
   white-space: nowrap;
 }
+.dart-input-display--fields { justify-items: stretch; padding-inline: .4rem; }
+.dart-input-display--fields output {
+  justify-content: flex-start;
+  gap: clamp(.6rem, 2.5vw, 1rem);
+}
 .dart-input-hits { font-size: clamp(.72rem, 3.65vw, 1.05rem); }
-.dart-input-bust .dart-input-score { color: var(--negativ); }
 
 .dart-keys { display: grid; gap: var(--dart-gap); }
 .dart-keys-sum { grid-template-columns: .85fr repeat(3, minmax(0, 1fr)) .85fr; }
@@ -209,7 +232,7 @@
   inset-inline-end: calc(100% + .16em);
   inset-block-start: 50%;
   transform: translateY(-50%);
-  color: var(--accent);
+  color: var(--text);
   font-size: .55em;
 }
 .dart-keys :is([data-dart-key="clear"], [data-dart-key="submit"]), .dart-extra-keys button {
@@ -225,6 +248,42 @@
 .dart-confirmation { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .65rem .15rem; }
 .dart-confirmation h3, .dart-confirmation p { width: 100%; }
 .dart-confirmation p { margin-block: 0 .4rem; }
+.dart-confirmation--attempts {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.15rem;
+  padding-block: 1.5rem;
+  text-align: center;
+}
+.dart-attempt-options {
+  display: flex;
+  justify-content: center;
+  gap: var(--dart-gap);
+  width: min(100%, 30rem);
+}
+.dart-attempt-options button {
+  flex: 0 1 calc((100% - 3 * var(--dart-gap)) / 4);
+  min-width: 0;
+  min-height: clamp(56px, 9dvh, 76px);
+  border-radius: var(--container-radius-sm);
+  padding-inline: .2rem;
+  font-size: clamp(1rem, 3.8vw, 1.3rem);
+  white-space: nowrap;
+}
+.dart-confirmation--attempts .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: .65rem;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.dart-confirmation--attempts .text-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
 
 .dart-stat-comparison {
   width: 100%;
@@ -237,6 +296,12 @@
   color: var(--dim);
   font-size: var(--text-sm);
   font-weight: 600;
+}
+.dart-stat-comparison caption h3 { font: inherit; letter-spacing: normal; text-transform: none; }
+.dart-stat-comparison + .dart-stat-comparison caption {
+  border-top: 1px solid var(--border);
+  margin-top: .5rem;
+  padding-top: 1rem;
 }
 .dart-stat-column-label {
   position: absolute;
@@ -271,18 +336,65 @@
 .dart-stat-tracks .stat-track.is-leading { --stat-track-color: var(--accent); }
 .dart-stat-comparison tr[aria-hidden] td { padding: 0 0 .35rem; }
 
-.dart-body .dart-summary-table { table-layout: fixed; margin-top: .35rem; }
-.dart-summary-table th:first-child { width: 47%; }
-.dart-body .dart-summary-table th, .dart-body .dart-summary-table td {
-  padding: .4rem .3rem;
-  overflow-wrap: anywhere;
-}
-.dart-summary-table :is(th, td):not(:first-child) { text-align: right; }
-.dart-summary-table tbody th { color: var(--dim); font-weight: 400; text-align: left; }
 .dart-leg-history { border-block-start: 1px solid var(--border); padding-block-start: .55rem; }
 .dart-leg-history summary { cursor: var(--cursor-pointer); font-weight: 600; }
 .dart-leg-history ol { padding-inline-start: 1.3rem; color: var(--dim); font-size: .86rem; }
 .dart-leg-history li + li { margin-top: .3rem; }
+
+.dart-summary-tabs { width: 100%; }
+.dart-summary-tabs button { flex: 1 1 0; min-height: 44px; }
+.dart-summary-panel { display: grid; gap: .75rem; min-width: 0; }
+.dart-summary-panel > .hint { margin: 0; padding-block: .5rem; }
+.dart-history-leg {
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  padding: .8rem 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.dart-history-leg h3 { font: 600 var(--text-sm) var(--font-body); }
+.dart-history-score { font-size: 2rem; }
+.dart-history-score strong, .dart-history-rest strong { color: var(--accent); }
+.dart-history-leg p { margin: 0; overflow-wrap: anywhere; }
+.dart-history-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+  list-style: none;
+  margin: .35rem 0;
+  padding: 0;
+}
+.dart-history-visit {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--container-radius-sm);
+  background: var(--surface);
+}
+.dart-history-rest { font: .9rem var(--font-mono); }
+.dart-history-badge {
+  padding: .1rem .3rem;
+  border-radius: .2rem;
+  background: var(--surface2);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.dart-history-badge.is-highlight { background: var(--menu-selection-bg); color: var(--accent); }
+.dart-history-leg .dart-leg-history { width: 100%; text-align: left; }
+.dart-history-leg .dart-leg-history summary { color: var(--dim); font-size: var(--text-sm); }
+.dart-history-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .dart-match-action.secondary-button {
   display: grid;
@@ -307,8 +419,8 @@
   text-underline-offset: .15em;
 }
 .dart-statistics-action { border-radius: .2rem; }
-.mc:has(> .dart-match-action) {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) clamp(1.35rem, 8cqi, 2.4rem) minmax(0, 1fr) auto;
+.mc.dart-match-row {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) clamp(1.35rem, 8cqi, 2.4rem) minmax(0, 1fr) 38px;
   column-gap: .35rem;
 }
 .mc > .dart-match-action { justify-self: end; }
@@ -322,8 +434,8 @@
 }
 .tree-card-header:has(> .dart-match-action) { gap: .4rem; justify-content: space-between; }
 @media (width > 768px) {
-  .queue .mc:has(> .dart-match-action) {
-    grid-template-columns: minmax(0, 1fr) 1.55rem minmax(0, 1fr) auto;
+  .queue .dart-match-row {
+    grid-template-columns: minmax(0, 1fr) 1.55rem minmax(0, 1fr) 38px;
   }
 }
 @media (max-width: 600px) {
@@ -337,6 +449,13 @@
   }
   .dart-counter .player-profile-hero { padding-top: max(.7rem, env(safe-area-inset-top)); }
   .dart-body { padding-bottom: max(.65rem, env(safe-area-inset-bottom)); }
+  .dart-counter[open]:has(.dart-confirmation--attempts) {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  .dart-live-body:has(.dart-confirmation--attempts) {
+    grid-template-rows: auto auto 1fr;
+  }
   :is(.dart-starter-selection, .dart-setting-group > .dart-toggle) {
     width: 100%;
     flex-wrap: nowrap;

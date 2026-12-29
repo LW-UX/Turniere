@@ -26,10 +26,14 @@ function tournamentStats(event) {
 
   const players = totals.map((row, i) => {
     const form = [];
+    const scores = new Map();
     let streak = 0, longest = 0, shutouts = 0, close = 0, closeWins = 0;
     for (const [a, b, x, y] of pairings) {
       if (row.name !== a && row.name !== b) continue;
-      const win = row.name === a ? x > y : y > x;
+      const [won, lost] = row.name === a ? [x, y] : [y, x];
+      const score = won + ':' + lost;
+      scores.set(score, (scores.get(score) ?? 0) + 1);
+      const win = won > lost;
       form.push(win ? 'S' : 'N');
       streak = win ? streak + 1 : 0;
       longest = Math.max(longest, streak);
@@ -50,7 +54,7 @@ function tournamentStats(event) {
       if (side.legsAgainstThrow != null) legsWithThrowData += x + y;
     }
     return {
-      ...row, rank, legsWithThrowData,
+      ...row, rank, scores, legsWithThrowData,
       ...(parts.length ? { darts: combineDartStats(parts), dartMatches: parts.length } : {}),
       semifinal: semifinalists.has(row.name),
       form: form.slice(-5), longest, shutouts, close, closeWins,
@@ -104,7 +108,7 @@ function allTimeStats(events) {
       const career = careers.get(row.name) ?? {
         name: row.name, titles: 0, finals: 0, semifinals: 0, podiums: 0, played: 0, wins: 0,
         won: 0, lost: 0, diff: 0, close: 0, closeWins: 0, shutouts: 0, longest: 0,
-        legsWithThrowData: 0, history: [], form: []
+        legsWithThrowData: 0, history: [], form: [], scores: new Map()
       };
       if (row.rank === 1) career.titles++;
       if (row.rank <= 2) career.finals++;
@@ -112,6 +116,9 @@ function allTimeStats(events) {
       if (row.rank <= 3) career.podiums++;
       for (const key of ['played', 'wins', 'won', 'lost', 'diff', 'close', 'closeWins', 'shutouts', 'legsWithThrowData']) {
         career[key] += row[key];
+      }
+      for (const [score, count] of row.scores) {
+        career.scores.set(score, (career.scores.get(score) ?? 0) + count);
       }
       career.longest = Math.max(career.longest, row.longest);
       career.form = [...career.form, ...row.form].slice(-5);

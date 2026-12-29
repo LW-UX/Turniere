@@ -125,15 +125,15 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
   }
 }
 
-.prediction-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .85rem; }
-.prediction-entry { padding: .85rem; border: 1px solid var(--border); }
+.prediction-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: .85rem; }
+.prediction-entry { container-type: inline-size; padding: .85rem; border: 1px solid var(--border); }
 .prediction-entry.is-current { border-color: var(--accent); }
 .prediction-entry .match-meta { margin: 0; letter-spacing: .08em; }
 .prediction-entry .score-counter-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content auto max-content minmax(0, 1fr);
   align-items: center;
-  gap: .25rem;
+  gap: .4rem;
   margin: .85rem 0;
   color: var(--dim);
   font-family: var(--font-mono);
@@ -143,14 +143,14 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font: 600 var(--text-sm) var(--font-body);
+  font: 600 var(--text-base) var(--font-body);
   color: var(--text);
   text-align: left;
 }
 .prediction-counter-name:last-child { text-align: right; }
 .score-counter-field {
   display: inline-grid;
-  grid-template-columns: 1.375rem .875rem 1.375rem;
+  grid-template-columns: 1.75rem 2rem 1.75rem;
   align-items: center;
   overflow: hidden;
   border-radius: var(--control-radius);
@@ -190,6 +190,16 @@ table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-ta
 .prediction-entry button:disabled { opacity: .5; cursor: default; }
 .prediction-save-status { line-height: 1.25; }
 .prediction-save-status.is-saved { color: var(--positiv); }
+
+@container (width < 22rem) {
+  .prediction-entry .score-counter-pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .prediction-counter-name { grid-row: 1; text-align: center; }
+  .prediction-counter-name:last-child { grid-column: 3; text-align: center; }
+  .score-counter-field, .score-counter-separator { grid-row: 2; }
+  .score-counter-field { grid-template-columns: 30% 40% 30%; }
+}
 
 @media (width <= 768px) {
   .sh:has(#prediction-view-toggle:not([hidden])) { flex-wrap: wrap; }

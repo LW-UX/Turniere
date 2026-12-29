@@ -7,11 +7,11 @@ returns jsonb language sql immutable set search_path = '' as $$
     from jsonb_array_elements(shots) with ordinality shot
     cross join lateral jsonb_to_record(shot.value) as v(
       leg integer, player integer, starter integer, points integer, darts integer,
-      attempts integer, checkout boolean, bust boolean, scoring boolean, trebleless boolean, estimated_trebleless boolean
+      attempts integer, checkout boolean, scoring boolean
     )
   ), summary as (
     select coalesce(leg, 0) as leg, player, jsonb_build_object(
-      'points', sum(points), 'darts', sum(darts), 'visits', count(*), 'busts', count(*) filter (where bust),
+      'points', sum(points), 'darts', sum(darts), 'visits', count(*),
       'firstNinePoints', sum(points) filter (where turn <= 3), 'firstNineDarts', sum(darts) filter (where turn <= 3),
       'highScore', max(points), 'checkouts', count(*) filter (where checkout), 'checkoutPoints', coalesce(sum(points) filter (where checkout), 0),
       'checkouts100', count(*) filter (where checkout and points >= 100),
@@ -20,8 +20,7 @@ returns jsonb language sql immutable set search_path = '' as $$
       'legsAgainstThrow', count(*) filter (where checkout and player <> starter),
       'scores100', count(*) filter (where points >= 100), 'scores140', count(*) filter (where points >= 140),
       'scores26OrLess', count(*) filter (where scoring and points <= 26),
-      'treblelessVisits', count(*) filter (where scoring and trebleless),
-      'treblelessEstimates', count(*) filter (where scoring and estimated_trebleless),
+      'scores26OrLessScoringOnly', true,
       'bands', array[count(*) filter (where points = 180), count(*) filter (where points between 160 and 179),
         count(*) filter (where points between 140 and 159), count(*) filter (where points between 100 and 139),
         count(*) filter (where points between 60 and 99), count(*) filter (where points between 1 and 59),
@@ -48,7 +47,6 @@ declare
   thrown integer;
   checkout boolean;
   bust boolean;
-  trebleless boolean;
   rest integer[] := array[start_points, start_points];
   leg_number integer := 1;
   leg_starter integer := starter;
@@ -58,27 +56,23 @@ begin
   for visit in select value from jsonb_array_elements(visits) loop
     if visit ? 'fields' then
       total := 0;
-      trebleless := true;
       thrown := jsonb_array_length(visit->'fields');
       for field in select jsonb_array_elements_text(visit->'fields') loop
         ring := left(field, 1);
-        trebleless := trebleless and field !~ '^T(1[7-9]|20)$';
         total := total + case ring when 'M' then 0
           else substring(field, 2)::integer * case ring when 'D' then 2 when 'T' then 3 else 1 end end;
       end loop;
       checkout := ring = 'D' and total = rest[active + 1];
     else
       total := (visit->>'total')::integer;
-      trebleless := total <= 60;
       checkout := visit ? 'checkoutDarts';
       thrown := (visit->>'checkoutDarts')::integer;
     end if;
     bust := rest[active + 1] - total < 2 and not checkout;
     shots := shots || jsonb_build_object('leg', leg_number, 'player', active, 'starter', leg_starter,
       'points', case when bust then 0 else total end, 'darts', case when checkout then thrown else 3 end,
-      'attempts', (visit->>'doubleAttempts')::integer, 'checkout', checkout, 'bust', bust,
-      'scoring', rest[active + 1] > 100 and not checkout, 'trebleless', trebleless,
-      'estimated_trebleless', not (visit ? 'fields'));
+      'attempts', (visit->>'doubleAttempts')::integer, 'checkout', checkout,
+      'scoring', rest[active + 1] > 100 and not checkout);
     if checkout then
       rest := array[start_points, start_points];
       leg_number := leg_number + 1;

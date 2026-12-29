@@ -222,7 +222,7 @@ tbody button:focus-visible { color: var(--accent); }
   overscroll-behavior: contain;
 }
 .dialog::backdrop { background: var(--backdrop); }
-.player-profile-dialog { --dialog-width: 440px; --player-profile-shell-padding: clamp(1rem, 5vw, 1.5rem); }
+.player-profile-dialog { --dialog-width: 880px; --player-profile-shell-padding: clamp(1rem, 5vw, 1.5rem); }
 .player-profile-hero {
   position: sticky;
   top: 0;
@@ -238,6 +238,7 @@ tbody button:focus-visible { color: var(--accent); }
 .player-profile-dialog .player-profile-identity h2 { font-size: calc(var(--text-heading) * 1.25); }
 .player-profile-meta { margin-top: .25rem; }
 .player-profile-content {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
