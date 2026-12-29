@@ -1,7 +1,8 @@
 .prediction-page { min-width: 0; }
 .prediction-page > .hint { margin: 0 0 .85rem; }
 .prediction-page > .widget-group:not(:last-child) { margin-block-end: var(--section-gap); }
-.prediction-upcoming { margin-bottom: .85rem; }
+.prediction-upcoming { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.prediction-upcoming:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .18em; }
 .prediction-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.25rem; }
 .prediction-toolbar label { display: flex; align-items: center; gap: .6rem; font-size: var(--text-sm); }
 .prediction-toolbar .hint { margin: 0; }
@@ -51,7 +52,7 @@ table.rt.prediction-table .prediction-table-account {
   color: var(--text);
   font-weight: 700;
 }
-table.rt.prediction-table .prediction-table-total { padding-inline: 4px; }
+table.rt.prediction-table .prediction-table-total { padding-inline: 4px 8px; }
 table.rt.prediction-table tbody .prediction-table-account {
   font-size: var(--text-sm);
   letter-spacing: 0;

@@ -15,10 +15,6 @@ function tournamentStats(event) {
       : match.fixture?.statistics?.match;
     return stats ? [{ match, stats }] : [];
   });
-  const breakMatches = measuredGames.flatMap(({ match, stats }) => {
-    const breaks = stats.map(side => side?.legsAgainstThrow ?? null);
-    return breaks.some(value => value > 0) ? [{ event, match, breaks }] : [];
-  });
   let legs = 0;
   let deciders = 0;
   for (const { pairing: [, , a, b] } of games) {
@@ -61,7 +57,7 @@ function tournamentStats(event) {
       ...rates(row, close, closeWins)
     };
   });
-  return { players, played: games.length, legs, deciders, scores, dartMatches: measuredGames.length, breakMatches };
+  return { players, played: games.length, legs, deciders, scores, dartMatches: measuredGames.length };
 }
 
 function rates(row, close, closeWins) {
@@ -82,10 +78,9 @@ function leaders(players, key, ascending = false) {
   });
 }
 
-function topThree(players, key, ascending = false) {
+function rankGroups(players, key, ascending = false) {
   const places = new Map();
   for (const row of leaders(players, key, ascending)) {
-    if (row.position > 3) break;
     if (!places.has(row.position)) places.set(row.position, []);
     places.get(row.position).push(row);
   }
@@ -94,7 +89,6 @@ function topThree(players, key, ascending = false) {
 
 function allTimeStats(events) {
   const scores = new Map();
-  const breakMatches = [];
   let played = 0, legs = 0, deciders = 0, dartMatches = 0;
   const careers = new Map();
   const chronological = [...events].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
@@ -105,7 +99,6 @@ function allTimeStats(events) {
     legs += stats.legs;
     deciders += stats.deciders;
     dartMatches += stats.dartMatches;
-    breakMatches.push(...stats.breakMatches);
     for (const [score, count] of stats.scores) scores.set(score, (scores.get(score) ?? 0) + count);
     for (const row of stats.players) {
       const career = careers.get(row.name) ?? {
@@ -138,5 +131,5 @@ function allTimeStats(events) {
     if (i && compare(rows[i - 1], row)) rank = i + 1;
     return { ...row, rank, entries: row.history.length, ...rates(row, row.close, row.closeWins) };
   });
-  return { players, played, legs, deciders, scores, dartMatches, breakMatches };
+  return { players, played, legs, deciders, scores, dartMatches };
 }

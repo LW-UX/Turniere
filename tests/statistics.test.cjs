@@ -5,8 +5,8 @@ const { runInNewContext } = require('node:vm');
 
 const source = ['seasons', 'ranking', 'statistics'].map(file =>
   readFileSync(require.resolve('../js/' + file + '.js'), 'utf8')).join('\n');
-const { archive, upcoming, tournamentStats, leaders, topThree, allTimeStats, sortedRows } = runInNewContext(
-  source + '\n({ archive, upcoming, tournamentStats, leaders, topThree, allTimeStats, sortedRows })'
+const { archive, upcoming, tournamentStats, leaders, rankGroups, allTimeStats, sortedRows } = runInNewContext(
+  source + '\n({ archive, upcoming, tournamentStats, leaders, rankGroups, allTimeStats, sortedRows })'
 );
 
 test('WM 2026 zählt Partien und Legs jeweils einmal, unabhängig vom Anwurf oder der Spielerseite', () => {
@@ -60,13 +60,15 @@ test('Ewige Tabelle fasst nur abgeschlossene Ausgaben zusammen und vergibt getei
   assert.deepEqual([rows[0].played, rows[0].wins, rows[0].won, rows[0].lost, rows[0].diff], [2,1,3,3,0]);
 });
 
-test('Top 3 enthalten alle geteilten dritten Plätze, aber keine weiteren Ränge', () => {
+test('Ranglisten gruppieren Gleichstände über die Top 3 hinaus', () => {
   const { players } = tournamentStats(archive);
-  const names = key => Array.from(topThree(players, key), ([rank, rows]) =>
+  const names = key => Array.from(rankGroups(players, key), ([rank, rows]) =>
     [rank, Array.from(rows, row => row.name)]);
-  assert.deepEqual(names('won'), [[1, ['Niggl']], [2, ['Ele']], [3, ['Jona', 'Nick']]]);
-  assert.deepEqual(names('closeRate'), [[1, ['Nick', 'Sarhani']], [3, ['Ele', 'Niggl']]]);
-  assert.equal(topThree(tournamentStats(upcoming).players, 'wins').size, 0);
+  assert.deepEqual(names('won').slice(0, 3), [[1, ['Niggl']], [2, ['Ele']], [3, ['Jona', 'Nick']]]);
+  assert.equal(names('won')[3][0], 5);
+  assert.equal(names('won').flatMap(([, names]) => names).length, players.length);
+  assert.deepEqual(names('closeRate').filter(([rank]) => rank <= 3), [[1, ['Nick', 'Sarhani']], [3, ['Ele', 'Niggl']]]);
+  assert.equal(rankGroups(tournamentStats(upcoming).players, 'wins').size, 0);
 });
 
 test('Sortieren der ewigen Tabelle erhält die regulären Plätze und verwendet Zahlenwerte', () => {

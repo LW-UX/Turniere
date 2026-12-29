@@ -130,8 +130,6 @@ main { padding-block: 1.75rem 7rem; }
 .table-note { font-size: var(--text-xs); }
 h3 {
   margin: 0 0 .75rem;
-}
-h3, .player-profile-name {
   font: 600 var(--text-sm) var(--font-body);
   letter-spacing: .1rem;
   color: var(--dim);
@@ -237,6 +235,7 @@ tbody button:focus-visible { color: var(--accent); }
   margin: 0;
   overflow-wrap: anywhere;
 }
+.player-profile-dialog .player-profile-identity h2 { font-size: calc(var(--text-heading) * 1.25); }
 .player-profile-meta { margin-top: .25rem; }
 .player-profile-content {
   display: grid;
@@ -352,6 +351,7 @@ tbody button:focus-visible { color: var(--accent); }
   color: var(--accent);
 }
 .season-picker.open .secondary-button--dropdown::after,
+button.stat-ranking-toggle[aria-expanded='true']::after,
 details[open] > summary.secondary-button--dropdown::after { transform: translateY(-35%) rotate(225deg); }
 .season-picker { justify-self: end; }
 .picker-menu {
@@ -407,7 +407,7 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
 
 /* Spielplan */
 .sh { align-items: center; margin-bottom: 1.5rem; }
-.page-title { font-size: clamp(2rem, 4vw, 2.65rem); }
+.page-title { font-size: clamp(2rem, 4vw, 2.65rem); overflow-wrap: anywhere; }
 .sh-meta { margin-left: auto; line-height: 1.25; font-size: var(--text-sm); color: var(--dim); }
 .phase, .ribbon, .bill-group, .tree-card .match-meta, .queue .match-meta {
   text-transform: uppercase;

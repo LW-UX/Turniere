@@ -148,7 +148,7 @@ test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen 
   assert.equal(row.darts.highestCheckout, 40);
 });
 
-test('Legs gegen den Anwurf zählen pro Spieler und Partie und bleiben bei fehlenden Wurfdaten offen', () => {
+test('Legs gegen den Anwurf zählen pro Spieler nur aus regulären Partien mit Anwurfdaten', () => {
   const checkout = finish(40, 1);
   const breaks = replayDarts(40, 2, { starter: 0, visits: [visit(0), checkout, visit(0), checkout, visit(0), checkout] });
   const holds = replayDarts(40, 2, { starter: 0, visits: [checkout, checkout, checkout] });
@@ -161,7 +161,8 @@ test('Legs gegen den Anwurf zählen pro Spieler und Partie und bleiben bei fehle
   ];
   const stats = tournamentStats(dartEvent(upcoming, { slots: {}, fixtures }));
   const row = name => stats.players.find(player => player.name === 'Spieler ' + name);
-  assert.deepEqual(snapshot(stats.breakMatches.map(({ match, breaks }) => [match.number, breaks])), [[1, [1, 2]]]);
+  assert.equal(stats.played, 3);
+  assert.equal(stats.dartMatches, 2);
   assert.equal(row(1).won + row(1).lost, 5);
   assert.equal(row(1).legsWithThrowData, 3);
   assert.equal(row(1).darts.legsAgainstThrow, 1);
@@ -200,8 +201,6 @@ test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Ausgaben und wah
   assert.equal(nick.darts.bestLeg, 1);
   assert.equal(nick.darts.legsAgainstThrow, 2);
   assert.equal(nick.legsWithThrowData, 4);
-  assert.deepEqual(snapshot(stats.breakMatches.map(({ event, match, breaks }) => [event.id, match.number, breaks])),
-    [['dart-2027', 1, [1, 0]], ['dart-2028', 1, [1, 0]]]);
   assert.equal(stats.players.find(row => row.name === 'Niggl').darts, undefined);
 });
 
@@ -244,7 +243,8 @@ test('Der Partiestart schließt Tipps vor der ersten Aufnahme und erst die Best�
   const stats = tournamentStats(event);
   assert.equal(stats.played, 1);
   assert.equal(stats.players.find(row => row.name === 'Spieler 1').darts.points, 602);
-  assert.deepEqual(snapshot(stats.breakMatches.map(({ match, breaks }) => [match.number, breaks])), [[1, [1, 0]]]);
+  assert.equal(stats.players.find(row => row.name === 'Spieler 1').darts.legsAgainstThrow, 1);
+  assert.equal(stats.players.find(row => row.name === 'Spieler 1').legsWithThrowData, 2);
   session.names = ['Alte Paarung', 'Spieler 2'];
   assert.equal(tournamentStats(event).played, 0);
   assert.equal(predictionClosed(readMatch()), false);

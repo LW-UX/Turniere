@@ -3,25 +3,32 @@
   const toggle = picker.querySelector('[data-season-toggle]');
   const menu = picker.querySelector('#season-menu');
   const seasons = [upcoming, archive];
-  const initialPage = location.hash.split('/')[0];
-  const liveOnLoad = matchesInOrder(scheduleFor(dartEvent(upcoming))).some(match => match.dart && !isPlayed(match));
-  let selected = liveOnLoad || ['#tipptabelle', '#tippen', '#profil'].includes(initialPage) ? upcoming : archive;
+  const base = new URL(location.protocol === 'file:' ? './index.html' : './', location.href);
+  const assetBase = document.createElement('base');
+  assetBase.href = new URL('./', base).href;
+  document.head.prepend(assetBase);
+  const initialRoute = dartRoute(base);
+  let page = initialRoute.page;
+  let selected = initialRoute.archived ? archive : upcoming;
   const statsToggle = document.querySelector('#statistics-mode-toggle');
   const predictionToggle = document.querySelector('#prediction-view-toggle');
+  const predictionLinks = [...predictionToggle.querySelectorAll('a')];
+  const pageTitle = document.querySelector('.page-title');
+  const profileTitleAction = document.querySelector('#profile-title-action');
   let statisticsMode = 'season';
   const nav = [...document.querySelectorAll('.site-nav a')];
+  const logo = document.querySelector('.app-bar-logo');
   const content = document.querySelector('#content');
   const dialog = document.querySelector('.player-profile-dialog');
   const counterDialog = document.querySelector('#dart-counter');
   const profile = document.querySelector('#profile');
   const statistics = statisticsView({ element, section, widget, playerButton, participant, showProfile, table, matchStatisticsButton });
   const accountApi = predictionApi();
-  const predictions = predictionView({ element, participant, api: accountApi, showUpcoming: () => selectSeason(upcoming) });
+  const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
-    useUpcoming: () => setSeason(upcoming) });
+    setPageTitle, linkTo });
   let liveData, liveWarning, liveRounds, livePreview, pendingDartRender = false;
   const canConnectDarts = /^https?:$/.test(location.protocol);
-  let followLiveSeason = selected === archive && ['', '#partien'].includes(initialPage);
   const darts = dartsView({
     element,
     saveShared: (...args) => liveConnection.save(...args),
@@ -68,11 +75,11 @@
     const label = played ? 'Wurfstatistik' : needsLogin ? 'Zum Zählen anmelden'
       : match.dart ? 'Weiterzählen' : event.dartPreview ? 'Lokal testen' : 'Dartzähler';
     const control = element('button', undefined, 'secondary-button dart-match-action' + (prominent && !played ? ' dart-primary' : ''));
-    control.append(element('span', label, 'dart-action-label'), dartActionIcon.content.cloneNode(true));
+    control.append(dartActionIcon.content.cloneNode(true));
     bindDartAction(control, event, match, label);
     if (needsLogin) {
       control.removeAttribute('aria-haspopup');
-      control.onclick = () => { location.hash = '#profil'; };
+      control.onclick = () => navigate('profil');
     }
     return control;
   }
@@ -227,7 +234,8 @@
             cell.classList.add(value > 0 ? 'pos' : value < 0 ? 'neg' : 'neu');
             value = !row.played ? '—' : value > 0 ? '+' + value : value;
           }
-          cell.textContent = value;
+          if (careerProfile && value === '—') cell.append(element('span', value, 'stat-placeholder'));
+          else cell.textContent = value;
           tr.append(cell);
         }
       }
@@ -405,8 +413,7 @@
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
     if (event.dartOnline && !event.dartOnline.canWrite) {
       const login = element('a', 'Zum Zählen anmelden', 'hint');
-      login.href = '#profil';
-      content.append(login);
+      content.append(linkTo(login, 'profil'));
     }
     if (rounds[0].phase === 'group') {
       content.append(...groups, finals);
@@ -428,16 +435,35 @@
     if (open) menu.querySelector('.active').focus({ preventScroll: true });
   }
 
-  function setSeason(season) {
-    followLiveSeason = false;
-    if (season === selected) return false;
+  function showRoute(route) {
+    const season = route.archived ? archive : upcoming;
+    if (page === route.page && selected === season) return;
+    if (season !== selected) statisticsMode = 'season';
+    page = route.page;
     selected = season;
-    statisticsMode = 'season';
-    return true;
+    render();
   }
 
-  function selectSeason(season) {
-    if (setSeason(season)) render();
+  function navigate(target, season = selected) {
+    const route = { page: target, archived: season === archive };
+    const url = dartPageUrl(base, route);
+    if (url.href !== location.href) history.pushState(null, '', url.href);
+    showRoute(route);
+  }
+
+  function linkTo(link, target, season = selected) {
+    link.href = dartPageUrl(base, { page: target, archived: season === archive }).href;
+    link.onclick = e => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      navigate(target, season);
+    };
+    return link;
+  }
+
+  function normalizeRoute(route) {
+    const url = dartPageUrl(base, route);
+    if (url.href !== location.href) history.replaceState(history.state, '', url.href);
   }
 
   const options = seasons.map(season => {
@@ -446,7 +472,7 @@
     option.addEventListener('click', () => {
       setMenuOpen(false);
       toggle.focus({ preventScroll: true });
-      selectSeason(season);
+      navigate(page, season);
     });
     menu.append(option);
     return option;
@@ -495,10 +521,11 @@
     renderStatistics();
   });
 
-  predictionToggle.addEventListener('click', event => {
-    const view = event.target.closest('button')?.dataset.predictionView;
-    if (view) location.hash = view;
-  });
+  function setPageTitle(title, action) {
+    pageTitle.textContent = title;
+    profileTitleAction.replaceChildren(...(action ? [action] : []));
+    profileTitleAction.hidden = !action;
+  }
 
   function renderHeader(event, current, rounds) {
     setMenuOpen(false);
@@ -510,19 +537,19 @@
     });
 
     const title = current.textContent.trim();
-    document.querySelector('.page-title').textContent = title;
+    setPageTitle(title);
     const matches = matchesInOrder(rounds);
     const played = matches.filter(isPlayed).length;
     const next = matchWindow(rounds).find(slot => slot.current)?.match;
     const phase = rounds.find(round => round.matches.includes(next))?.phase;
     const phases = { group: 'Vorrunde', semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
-    const schedule = current.hash === '#partien';
+    const schedule = current.dataset.section === 'spielplan';
     document.querySelector('.phase').textContent = schedule ? phases[phase] ?? 'Endstand' : '';
     const progress = document.querySelector('.sh .sh-meta');
     progress.textContent = played + ' von ' + matches.length + ' Partien';
     progress.hidden = !schedule;
-    statsToggle.hidden = current.hash !== '#statistik';
-    predictionToggle.hidden = current.hash !== '#tipptabelle';
+    statsToggle.hidden = current.dataset.section !== 'statistik';
+    predictionToggle.hidden = current.dataset.section !== 'tippspiel';
     document.title = title + ' · Kapuziner-Dart-WM · ' + event.title;
   }
 
@@ -536,13 +563,14 @@
 
   function render(scroll = true) {
     pendingDartRender = false;
-    const page = location.hash.split('/')[0];
-    const section = page === '#tippen' ? '#tipptabelle' : page;
-    const current = nav.find(a => a.hash === section) || nav[0];
-    livePreview = current.hash === '#partien' && selected === upcoming && liveData
+    const section = page === 'tippabgabe' ? 'tippspiel' : page;
+    const current = nav.find(a => a.dataset.section === section) || nav[0];
+    livePreview = section === 'spielplan' && selected === upcoming && liveData
       && !liveData.fixtures.some(match => match.players.every(Boolean));
     const event = livePreview ? { ...dartEvent(selected), dartPreview: true } : readSeason(selected);
+    linkTo(logo, 'spielplan');
     for (const a of nav) {
+      linkTo(a, a.dataset.section);
       a.classList.toggle('active', a === current);
       if (a === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -552,36 +580,42 @@
     document.querySelector('#name').textContent = '';
     content.replaceChildren();
     const rounds = displayRounds(event);
-    liveRounds = current.hash === '#partien' && selected === upcoming ? rounds : null;
+    liveRounds = section === 'spielplan' && selected === upcoming ? rounds : null;
     drawLiveScore();
     renderHeader(event, current, rounds);
-    if (current.hash === '#statistik') renderStatistics();
-    else if (current.hash === '#profil') account.render(content, event);
-    else if (current.hash === '#tipptabelle') {
-      const entry = page === '#tippen';
-      for (const button of predictionToggle.querySelectorAll('button')) {
-        const active = button.dataset.predictionView === page;
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
+    if (section === 'statistik') renderStatistics();
+    else if (section === 'profil') account.render(content, event);
+    else if (section === 'tippspiel') {
+      const entry = page === 'tippabgabe';
+      for (const link of predictionLinks) {
+        const active = link.dataset.section === page;
+        linkTo(link, link.dataset.section);
+        link.classList.toggle('active', active);
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
       }
       predictions.render(content, event, rounds, entry);
     } else renderSchedule(event, rounds);
     if (scroll) window.scrollTo(0, 0);
   }
 
-  window.addEventListener('hashchange', () => {
-    if (location.hash.split('/')[0] === '#profil' && followLiveSeason) setSeason(upcoming);
-    render();
-  });
+  function readLocation() {
+    const route = dartRoute(base);
+    normalizeRoute(route);
+    showRoute(route);
+  }
+
+  window.addEventListener('popstate', readLocation);
+  window.addEventListener('hashchange', readLocation);
   window.addEventListener('storage', e => {
-    const accountVisible = location.hash.split('/')[0] === '#profil';
+    const accountVisible = page === 'profil';
     const sessionVisible = accountVisible || !predictionToggle.hidden;
     if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) render(false);
   });
   function flushDartRender() {
     if (!pendingDartRender || counterDialog.open || dialog.open || selected !== upcoming) return;
     pendingDartRender = false;
-    if (location.hash.split('/')[0] === '#profil') account.update(readSeason(selected));
+    if (page === 'profil') account.update(readSeason(selected));
     else render(false);
   }
 
@@ -593,13 +627,10 @@
       JSON.stringify([liveData?.slots, liveData?.fixtures, liveData?.canWrite, liveData?.live?.id]);
     liveData = data;
     liveWarning = warning;
-    if (followLiveSeason && data?.live && !data.live.finished) {
-      selectSeason(upcoming);
-    } else {
-      if (changed) pendingDartRender = true;
-      flushDartRender();
-      drawLiveScore();
-    }
+    if (changed) pendingDartRender = true;
+    flushDartRender();
+    drawLiveScore();
   }, () => accountApi?.tokenFor(upcoming.id) ?? null);
+  normalizeRoute(initialRoute);
   render();
 })();

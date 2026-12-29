@@ -71,7 +71,7 @@ function testPredictionMatches(remoteMatches) {
   });
 }
 
-function predictionView({ element, participant, showUpcoming, api }) {
+function predictionView({ element, participant, linkTo, api }) {
   const scoreText = score => score.join(':');
   const playerKey = event => `turniere:predictions:${event.id}:player`;
   const tipKey = (event, name, match) => `turniere:predictions:${event.id}:tip:` +
@@ -425,9 +425,8 @@ function predictionView({ element, participant, showUpcoming, api }) {
     page.replaceChildren();
     if (entry && viewer) {
       const session = element('a', 'Angemeldet als ' + viewer.name, 'hint');
-      session.href = '#profil';
       const bar = element('div', undefined, 'prediction-toolbar');
-      bar.append(session);
+      bar.append(linkTo(session, 'profil'));
       page.append(bar);
     }
     if (!entry) {
@@ -442,8 +441,7 @@ function predictionView({ element, participant, showUpcoming, api }) {
     }
     if (!viewer) {
       const login = element('a', 'Anmelden', 'secondary-button prediction-login-link');
-      login.href = '#profil';
-      page.append(login);
+      page.append(linkTo(login, 'profil'));
       return;
     }
     if (tests.length) {
@@ -498,10 +496,8 @@ function predictionView({ element, participant, showUpcoming, api }) {
       content.append(page);
     }
     if (event.id === archive.id) {
-      const button = element('button', 'Zur ' + upcoming.title, 'secondary-button prediction-upcoming');
-      button.type = 'button';
-      button.onclick = showUpcoming;
-      content.querySelector('.prediction-page').firstElementChild.after(button);
+      const link = element('a', 'Zur ' + upcoming.title, 'prediction-upcoming');
+      content.querySelector('.prediction-page > .hint').append('\u00a0', linkTo(link, entry ? 'tippabgabe' : 'tippspiel', upcoming));
     }
   }
 

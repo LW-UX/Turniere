@@ -284,8 +284,23 @@
 .dart-leg-history ol { padding-inline-start: 1.3rem; color: var(--dim); font-size: .86rem; }
 .dart-leg-history li + li { margin-top: .3rem; }
 
-.dart-match-action.secondary-button { min-height: 32px; padding: .22rem .55rem; font-size: .75rem; }
-.dart-action-icon { display: none; }
+.dart-match-action.secondary-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+}
+.dart-action-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .has-dart-statistics { cursor: var(--cursor-pointer); }
 .has-dart-statistics:is(:hover, :focus-within) .dart-statistics-action {
   text-decoration: underline;
@@ -309,26 +324,6 @@
 @media (width > 768px) {
   .queue .mc:has(> .dart-match-action) {
     grid-template-columns: minmax(0, 1fr) 1.55rem minmax(0, 1fr) auto;
-  }
-}
-@media (width <= 768px) {
-  .dart-match-action.secondary-button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    min-height: 38px;
-    padding: 0;
-  }
-  .dart-action-label { display: none; }
-  .dart-action-icon {
-    display: block;
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 }
 @media (max-width: 600px) {

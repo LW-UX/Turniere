@@ -1,6 +1,6 @@
 # Turniere
 
-Die Turnierübersicht liegt unter `/turniere/`. Die Kapuziner-Dart-WM hat den festen Pfad `/turniere/kapuziner-dart-wm/` und enthält die Ausgaben 2026 und 2027. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht. Bisherige Direktlinks zur Dart-WM mit einer Sprungmarke wie `/turniere/#statistik` öffnen die entsprechende Ansicht unter dem neuen Pfad.
+Die Turnierübersicht liegt unter `/turniere/`. Unter `/turniere/kapuziner-dart-wm/` öffnet sich der Spielplan. Die weiteren Ansichten sind direkt über die Unterpfade `statistik/`, `tippspiel/`, `tippabgabe/` und `profil/` erreichbar. WM27 ist die Standardausgabe. Für WM26 steht `?saison=2026` hinter dem jeweiligen Pfad. Bisherige Sprungmarken wie `/turniere/#statistik` führen zur entsprechenden Ansicht. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht.
 
 Die lokale Vorschau startet über `index.html`. Für die direkte Vorschau der Dart-WM lässt sich auch `kapuziner-dart-wm/index.html` öffnen. Die Dart-WM nutzt das OG-Design mit Bebas Neue, DM Sans und DM Mono, die animierte Navigation, eine Rangliste, Partien und Spielerprofile.
 
@@ -10,6 +10,8 @@ Vor neuen Oberflächenelementen zuerst im Projekt und im OG-Design der PadelLiga
 
 Hier enthält `branding/og-design.css` die verwendeten Markenwerte. In `style.css` liegen die gemeinsamen Bausteine für Navigation, Überschriften, Widgets, Partiekarten, Tabellen und Dialoge. Die Partiekarten nutzen das kompakte Raster für Einzelduelle. `statistics.css` ergänzt die Statistikansichten mit Mini-Ranglisten, Formanzeigen und Profilwerten.
 
+Die Kapuziner-Dart-WM verwendet zwei limettengrüne Dartpfeile als Favicon und Homescreen-Symbol. Die PNG-Dateien und das Web-App-Manifest liegen im Turnierordner `kapuziner-dart-wm/`. Das Manifest gibt keine feste Startadresse vor. Beim Hinzufügen zum Homescreen dient die geöffnete Turnierseite als Startadresse, sofern der Browser diesen Standard unterstützt.
+
 ## Umfang
 
 Das Repository Turniere ist unabhängig von der PadelLiga. Saisonwechsel, Teilnehmer und Ergebnisse gehören zum jeweiligen Turnier.
@@ -18,7 +20,7 @@ Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet dire
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. Gruppentabellen mit Punktwertung sind standardmäßig nach Punkten sortiert. Die archivierten Tabellen öffnen in der Reihenfolge des Spielzettels, die ewige Tabelle nach ihrer Gesamtwertung. Ein Klick auf eine Wertungsspalte sortiert absteigend, ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
-Die lokale Seite verwendet `js/seasons.js`. Auf dem Spielplan und in der Statistik öffnet sich zuerst die abgeschlossene Ausgabe. Bei einer laufenden Partie oder einem direkten Link zum Tippspiel oder Profil öffnet sich die geplante Ausgabe. Sie zeigt den vorläufigen Modus mit Beispielgruppen.
+Die lokale Seite verwendet `js/seasons.js`. Beim direkten Öffnen der HTML-Datei steht die Ansicht im Parameter `seite`, damit die Adresse auf dieselbe Datei verweist. WM27 zeigt bis zur Auslosung den Modus mit Beispielgruppen.
 
 ## Spielplan
 
@@ -34,9 +36,9 @@ Vorrundenkarten zeigen als Bezeichnung nur die laufende Partienummer. Offene Paa
 
 ## Dartzähler
 
-Für 2027 öffnet „Dartzähler“ bei einer feststehenden Paarung die Anwurfauswahl. „Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. „Weiterzählen“ öffnet den im Browser gespeicherten Stand erneut.
+Für 2027 öffnet ein Klick auf das Rechner-Symbol bei einer feststehenden Paarung die Anwurfauswahl. „Partie starten“ sperrt die Tippabgabe und markiert die Partie im Banner als laufend. Es läuft jeweils eine Partie. Der Anwurf lässt sich bis zur ersten Aufnahme wechseln und wechselt danach von Leg zu Leg. Bei einer laufenden Partie öffnet das Symbol den im Browser gespeicherten Stand erneut.
 
-Der Button steht am rechten Ende der jeweiligen Zeile. Bis einschließlich 768 Pixel Breite zeigt er ein Rechner-Symbol, auf größeren Bildschirmen die Beschriftung.
+Der Button mit dem Rechner-Symbol steht auf allen Bildschirmbreiten am rechten Ende der jeweiligen Zeile.
 
 Bis zur ersten ausgelosten Paarung lassen sich die Beispielpartien über den Rechner in den Zeilen oder im Spielbanner lokal testen. Der Teststand wird im Browser gespeichert. Für den gemeinsamen Liveticker öffnet derselbe Button bei einer feststehenden Paarung den Dartzähler oder bei fehlender Anmeldung das Profil.
 
@@ -62,15 +64,15 @@ Nach dem letzten Gewinnleg zeigt der Zähler das Ergebnis, die Statistiken der g
 
 Ab WM27 öffnet ein Klick auf eine abgeschlossene Partie im Spielplan oder im Spielverlauf die Partiedetails. Oben steht das Legergebnis. Darunter vergleichen gespiegelte Balken den 3-Dart-Average, die Aufnahmen mit 180, 140+, 100+ und bis 26 Punkten sowie Checkout-Quote, Checkouts ab 100 und höchstes Checkout. Die Checkout-Quote zeigt auch erfolgreiche Doppel und Versuche. Bei Partien ohne Wurfdaten erscheint das Legergebnis mit einem Hinweis.
 
-Der Umschalter rechts neben „Statistik“ startet bei „Saison“. Nach einem Saisonwechsel oder Neuladen gilt wieder die Saisonansicht. „All-Time“ fasst alle abgeschlossenen Ausgaben zusammen und zeigt am Ende die ewige Tabelle. Die Quoten ergeben sich aus den jeweiligen Gesamtzahlen. Die längste Siegesserie zählt innerhalb einer Ausgabe. Namen in den Top 3 öffnen je nach Ansicht das Saisonprofil oder die Karrierebilanz.
+Der Umschalter rechts neben „Statistik“ startet bei „Saison“. Nach einem Saisonwechsel oder Neuladen gilt wieder die Saisonansicht. „All-Time“ fasst alle abgeschlossenen Ausgaben zusammen und zeigt am Ende die ewige Tabelle. Die Quoten ergeben sich aus den jeweiligen Gesamtzahlen. Die längste Siegesserie zählt innerhalb einer Ausgabe. Die Ranglisten zeigen zuerst die Top 3. Ein Chevron an der Überschrift klappt weitere Spieler mit einem Wert in der jeweiligen Kategorie auf. Namen öffnen je nach Ansicht das Saisonprofil oder die Karrierebilanz.
 
-Beide Ansichten zeigen die Übersicht und die Top-3-Kategorien zu Spiel- und Legergebnissen. Die Wurfstatistik, die zugehörigen Top 3 und „Legs gegen den Anwurf“ erscheinen ab WM27 sowie in All-Time. Sichtbare Statistikbereiche zeigen bei fehlenden Werten einen Gedankenstrich. Die Übersicht und die Ranglisten stehen in Reihen mit bis zu drei Widgets. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
+Die erste Reihe zeigt Legs pro Partie, Entscheidungslegs und Ergebnisse. Darauf folgen die Spiel- und Legbilanz und ab WM27 sowie in All-Time die Wurfstatistik. Sichtbare Statistikbereiche zeigen bei fehlenden Werten einen Gedankenstrich. Die Übersicht und die Ranglisten stehen in Reihen mit bis zu drei Widgets. Zwischen den Reihen und innerhalb jeder Reihe gilt `--section-gap`. Bis einschließlich 768 Pixel Breite stehen alle Widgets untereinander. Balken zeigen Quoten und Siegmarken die Länge der Serien. Gleichplatzierte stehen zusammen in einer Zeile, auch bei geteiltem Platz drei.
 
 Die Übersicht zählt abgeschlossene Partien und Legs. Ergebnisse werden aus Sicht des Siegers zusammengefasst. Ein 2:1 im Best of 3 und ein 3:2 im Best of 5 zählen als Partien mit Entscheidungsleg. Wurfdaten liefern zusätzlich Rankings für 3-Dart-Average, First Nine Average, höchstes Checkout, Checkout-Quote, schnellstes Leg und 180er. Für 2026 sind die Legergebnisse vom Spielzettel vorhanden. Ohne Wurfdaten weist die Seite die Kennzahlen als fehlend aus.
 
-„Legs gegen den Anwurf“ zeigt je Spieler die erfassten Siege gegen den Anwurf im Verhältnis zu allen gespielten Legs. Prozentwert und Balken erscheinen bei vollständigen Anwurfdaten. Darunter stehen die Partien mit mindestens einem solchen Leg, der jeweilige Spieler mit seiner Anzahl und das anklickbare Legergebnis. Supabase liefert die nötigen Zähler pro Spieler, Partie und Leg. Lokal zählt die Seite dieselben Legs aus dem bestätigten Aufnahmeverlauf.
+Die Wurfstatistik beginnt mit Scoring, Finishing und „Legs gegen den Anwurf“ in einer Reihe. Darunter stehen die Ranglisten für 3-Dart-Average, First Nine Average und 180er, gefolgt von höchstem Checkout, Checkout-Quote und schnellstem Leg. Scoring und Finishing zeigen die Gesamtwerte der Liga. „Legs gegen den Anwurf“ listet Spieler mit mindestens einem gegen den Anwurf gewonnenen Leg. Ein Balken unter dem Namen zeigt den Anteil an ihren Legs mit Anwurfdaten. Bis zum ersten Gewinn gegen den Anwurf steht dort ein Gedankenstrich. Die Spielerprofile zeigen die jeweiligen persönlichen Kennzahlen. Supabase liefert die nötigen Zähler pro Spieler, Partie und Leg. Lokal zählt die Seite dieselben Legs aus dem bestätigten Aufnahmeverlauf.
 
-Saison- und Karriereprofile öffnen sich als einspaltiger OG-Dialog mit maximal 440 Pixeln Breite und ohne äußeren Rahmen. Der Name ist im Stil einer kleinen OG-Unterüberschrift gesetzt. Der Kopf mit Name, Saison oder Karriere und Platz bleibt beim Scrollen sichtbar. Im Spielverlauf steht das Ergebnis aus Sicht des geöffneten Spielers. Ein Klick auf den Gegner wechselt das Profil.
+Saison- und Karriereprofile öffnen sich als einspaltiger OG-Dialog mit maximal 440 Pixeln Breite und ohne äußeren Rahmen. Der Kopf mit groß gesetztem Namen, Saison oder Karriere und Platz bleibt beim Scrollen sichtbar. Im Spielverlauf steht das Ergebnis aus Sicht des geöffneten Spielers. Ein Klick auf den Gegner wechselt das Profil.
 
 Saison- und Karriereprofile zeigen die Spiel- und Legbilanz, Quoten, Siege zu null, die längste Siegesserie und die letzten fünf Partien. Die Wurfstatistik erscheint in Saisonprofilen ab WM27 und in Karriereprofilen. Sie verwendet dieselben Kennzahlen wie auf der Statistikseite für den jeweiligen Spieler und bietet die Punktebereiche als aufklappbare Aufnahmeverteilung. Quoten ohne gespielte Partien oder Entscheidungslegs bleiben offen. Bei Gleichstand teilen sich alle Betroffenen den Rang oder Rekord.
 
@@ -82,9 +84,9 @@ Die Dartstatistik berechnet diese Kennzahlen aus den Aufnahmen und den bestätig
 
 | Bereich | Kennzahlen |
 | --- | --- |
-| Scoring | 3-Dart-Average, First Nine Average, höchste Aufnahme, Anzahl der 180er und der Aufnahmen mit 140+, 100+ und 26 oder weniger Punkten |
+| Scoring | 3-Dart-Average, First Nine Average, höchste Aufnahme, Anzahl der 180er und der Aufnahmen mit 100+ und 26 oder weniger Punkten |
 | Finishing | Höchstes Checkout, Checkout-Quote, Checkouts ab 100 und schnellstes gewonnenes Leg nach Darts |
-| Legs gegen den Anwurf | Anzahl pro Spieler, gespielte Legs und zugehörige Partien |
+| Legs gegen den Anwurf | Anzahl, Legs mit Anwurfdaten und Anteil |
 
 Die Zähler für 100+ und 140+ sind kumulativ. Eine 180 erhöht beide Zähler. Bei 26 oder weniger zählt der gewertete Aufnahmescore einschließlich null. Ein Leg gegen den Anwurf gewinnt der Spieler, der im Leg als Zweiter angetreten ist.
 
@@ -94,7 +96,7 @@ Die Checkout-Quote teilt die erfolgreichen Checkouts durch alle Darts, die auf e
 
 Unter „Profil“ wählen Teilnehmer von 2027 ihren Namen und melden sich mit ihrem festen vierstelligen Code an. Nach fünf Fehlversuchen ist die Anmeldung für den Namen 15 Minuten gesperrt. Der Browser speichert die Sitzung für bis zu 90 Tage. Nach einer Abmeldung, nach Ablauf oder auf einem anderen Gerät verwendet der Spieler denselben Code.
 
-Das persönliche Profil setzt den Namen im Stil einer kleinen OG-Unterüberschrift. Es zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
+Nach der Anmeldung steht der Name als Seitentitel mit „Abmelden“ in derselben Zeile. Das persönliche Profil zeigt die Spielbilanz, Legbilanz, Wurfstatistik und den Spielverlauf der ausgewählten Ausgabe mit denselben Bausteinen wie die Spielerprofile. Die Links zur Tippabgabe und zum Liveticker führen zur Ausgabe 2027. Anmeldung, Tippabgabe und Dartzähler verwenden dieselbe Sitzung. Die Anmeldung steht auf der über HTTP(S) geöffneten Website zur Verfügung. Beim direkten Öffnen der Datei bleiben die lokalen Tipps und der lokale Dartzähler verfügbar.
 
 ## Tippspiel
 
