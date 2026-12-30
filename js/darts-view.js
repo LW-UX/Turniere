@@ -297,7 +297,6 @@ function dartsView({ element, onChange, saveShared }) {
       const active = i === state.active;
       const player = element('section', undefined, 'dart-board' + (active ? ' dart-board-active' : ''));
       const label = element('h3', name, 'dart-player');
-      label.append(element('span', dartNicknames.get(name), 'player-nickname'));
       label.append(element('small', active ? 'Am Wurf' : ' ', 'dart-turn'));
       const visits = currentLeg.visits.filter(visit => visit.player === i);
       const leg = dartStats([currentLeg], i);
@@ -618,7 +617,8 @@ function dartsView({ element, onChange, saveShared }) {
     );
     const players = names.map(name => {
       const side = element('div', undefined, 'dart-matchup-player');
-      side.append(element('span', name, 'bill-name'), element('span', dartNicknames.get(name), 'player-nickname'));
+      side.append(element('span', name, 'bill-name'));
+      if (detailsOnly) side.append(element('span', dartNicknames.get(name), 'player-nickname'));
       return side;
     });
     score.append(players[0], result, players[1]);

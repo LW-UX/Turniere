@@ -33,7 +33,7 @@
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
     setPageTitle, linkTo });
   let liveData, liveWarning, updatePlaybillScore, playbillScoreTimer, pendingDartRender = false;
-  const canConnectDarts = /^https?:$/.test(location.protocol);
+  const localFile = location.protocol === 'file:';
   const darts = dartsView({
     element,
     saveShared: (...args) => liveConnection.save(...args),
@@ -79,7 +79,8 @@
   function dartAction(event, match, prominent = false) {
     if (event.dartOut !== 'double') return null;
     const played = isPlayed(match);
-    if (!played && canConnectDarts && !event.dartPreview && !match.fixture?.players.every(Boolean)) return null;
+    if (!played && localFile && event.dartOnline) return null;
+    if (!played && !localFile && !event.dartPreview && !match.fixture?.players.every(Boolean)) return null;
     if (!played && !match.dart && !match.onlineLive && (event.dartMatchRunning || event.dartStorageUnavailable
       || !match.test && !match.pairing.slice(0, 2).every(name => participantKnown(event, name)))) return null;
     const needsLogin = !played && event.dartOnline && !event.dartOnline.canWrite;
@@ -318,6 +319,16 @@
     return document.querySelector('#winner-trophy').content.cloneNode(true);
   }
 
+  function playbillPlayer(event, name) {
+    const identity = element('div');
+    const player = element('div', undefined, 'bill-name');
+    player.append(participant(event, name));
+    identity.append(player);
+    const nickname = dartNicknames.get(name);
+    if (nickname) identity.append(element('span', nickname, 'player-nickname'));
+    return identity;
+  }
+
   function playbill(event, rounds, slot) {
     const banner = element('section', undefined, 'arena');
     const ribbon = element('h2', undefined, 'ribbon');
@@ -335,10 +346,8 @@
         caption.textContent = 'Platzierung noch offen';
         return banner;
       }
-      const name = element('div', undefined, 'bill-name');
-      name.append(participant(event, winner));
       center.className = 'champion';
-      center.append(trophy(), name);
+      center.append(trophy(), playbillPlayer(event, winner));
       if (event.championPhoto) {
         banner.classList.add('arena--champion-photo');
         banner.style.setProperty('--champion-photo', `url("${event.championPhoto}")`);
@@ -358,6 +367,7 @@
     ribbon.textContent = title + '  /  ' + label;
     banner.classList.toggle('arena--live', !!showScore);
     const versus = matchStatisticsButton(event, match, 'vs.', 'versus');
+    versus.replaceChildren(element('span', 'vs.'));
     const legScore = element('div', undefined, 'arena-leg-score');
     const legCounts = [element('span', undefined, 'score'), element('span', undefined, 'score')];
     if (showScore) {
@@ -371,8 +381,7 @@
       const side = element('div', undefined, 'contender');
       const group = rounds.find(r => r.names?.includes(name));
       const semi = semis.find(m => isPlayed(m) && m.pairing.slice(0, 2).includes(name));
-      const player = element('div', undefined, 'bill-name');
-      player.append(participant(event, name));
+      const player = playbillPlayer(event, name);
       if (semi) {
         const [a, b, x, y] = semi.pairing;
         const score = name === a ? x + ':' + y : y + ':' + x;
@@ -535,7 +544,7 @@
     if (tests.length) content.append(section('Testpartien', matchList(event, tests, activeTest)));
     content.append(stage(event, rounds, slots, featured));
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
-    if (event.dartOnline && !event.dartOnline.canWrite) {
+    if (!localFile && event.dartOnline && !event.dartOnline.canWrite) {
       const login = element('a', 'Zum Zählen anmelden', 'hint');
       content.append(linkTo(login, 'profil'));
     }
@@ -701,8 +710,10 @@
     pendingDartRender = false;
     const section = page === 'tippabgabe' ? 'tippspiel' : page;
     const current = nav.find(a => a.dataset.section === section) || nav[0];
-    const livePreview = section === 'spielplan' && selected === upcoming && liveData
-      && !liveData.live && !liveData.fixtures.some(match => match.players.every(Boolean));
+    const showExampleGroups = liveData
+      ? !liveData.live && !liveData.fixtures.some(match => match.players.every(Boolean))
+      : localFile && (liveData === null || !!liveWarning);
+    const livePreview = section === 'spielplan' && selected === upcoming && showExampleGroups;
     const event = livePreview ? { ...dartEvent(selected), dartPreview: true } : readSeason(selected);
     linkTo(logo, 'spielplan');
     for (const a of nav) {
@@ -715,7 +726,7 @@
     profile.replaceChildren();
     document.querySelector('#name').textContent = '';
     content.replaceChildren();
-    const waitingForSchedule = section === 'spielplan' && selected === upcoming && canConnectDarts && !liveData;
+    const waitingForSchedule = section === 'spielplan' && selected === upcoming && !liveData && (!localFile || !livePreview);
     const rounds = waitingForSchedule ? null : displayRounds(event);
     updatePlaybillScore = undefined;
     renderHeader(event, current, rounds);
@@ -784,6 +795,7 @@
   counterDialog.addEventListener('close', flushDartRender);
   dialog.addEventListener('close', flushDartRender);
   const liveConnection = dartLiveConnection(upcoming, (data, warning) => {
+    if (localFile && data === null && !warning) warning = 'Der gemeinsame Spielplan ist gerade nicht erreichbar.';
     const changed = data === null && liveData === undefined || warning !== liveWarning ||
       JSON.stringify([data?.slots, data?.fixtures, data?.canWrite, data?.live?.id]) !==
       JSON.stringify([liveData?.slots, liveData?.fixtures, liveData?.canWrite, liveData?.live?.id]);

@@ -1,6 +1,6 @@
 function dartLiveConnection(event, onUpdate, accountToken = () => null) {
   const endpoint = 'https://xorbetoycdlxmilyqqvj.supabase.co/rest/v1/rpc/dart_live_';
-  const online = /^https?:$/.test(location.protocol);
+  const canReadSnapshot = /^(https?|file):$/.test(location.protocol);
   let snapshot, request = 0, loading = false;
 
   async function call(action, args = {}) {
@@ -36,7 +36,7 @@ function dartLiveConnection(event, onUpdate, accountToken = () => null) {
     });
   }
 
-  if (online) {
+  if (canReadSnapshot) {
     void refresh();
     setInterval(() => { if (!document.hidden && !loading) void refresh(); }, 3000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });

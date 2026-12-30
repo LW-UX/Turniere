@@ -477,6 +477,7 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
 .stage { container-type: inline-size; }
 .arena {
   --arena-image: url('branding/arena.webp');
+  --arena-name-size: clamp(3rem, 7cqi, 5rem);
   min-height: max(230px, 24cqi);
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -517,7 +518,7 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   padding: 1rem 5%;
 }
 .bill-name {
-  font: 400 clamp(3rem, 7cqi, 5rem)/1 var(--font-heading);
+  font: 400 var(--arena-name-size, 3rem)/1 var(--font-heading);
   text-transform: uppercase;
   letter-spacing: .02em;
   overflow-wrap: anywhere;
@@ -525,9 +526,14 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
 }
 .bill-name button { text-shadow: inherit; }
 .contender .bill-name { transform: skew(-5deg); margin: .4rem 0; }
+.arena .player-nickname {
+  margin-block: .2rem;
+  text-shadow: 0 2px 6px var(--bg);
+}
 .bill-group { color: var(--accent); }
 .bill-stat, .arena-caption { font-weight: 600; }
 .versus {
+  appearance: none;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -535,7 +541,10 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   border-radius: 50%;
   border: 1px solid #ffffff66;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
+.versus > span { text-box: trim-both ex alphabetic; }
 .arena-caption {
   width: 100%;
   padding: .55rem 1rem;

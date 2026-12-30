@@ -132,7 +132,7 @@
 .dart-stats-distribution summary { display: inline-block; list-style: none; cursor: var(--cursor-pointer); font-weight: 500; }
 .dart-stats-distribution summary::-webkit-details-marker { display: none; }
 .dart-stats-distribution[open] summary { margin-bottom: .35rem; }
-.profile-overview, .profile-darts {
+.profile-overview, .stats-grid.profile-darts {
   --profile-gap: clamp(.85rem, 2cqi, 1.5rem);
   display: grid;
   gap: var(--profile-gap);
@@ -144,8 +144,10 @@
   border-radius: var(--container-radius-base);
 }
 .profile-overview > :last-child { grid-column: span 2; }
+.profile-overview > :first-child { display: flex; flex-direction: column; }
 .player-profile-content h2 { font-size: 1.7rem; }
 .profile-overview .widget + .widget { margin-top: 1rem; }
+.player-profile-match-list { display: grid; flex: 1; }
 .player-profile-match {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -157,6 +159,11 @@
 .player-profile-match:last-child { padding-bottom: 0; }
 .player-profile-match + .player-profile-match { border-top: 1px solid var(--border); }
 .profile-opponent { display: grid; justify-items: start; font-weight: 500; }
+.player-profile-match-list:has(> :nth-child(5)) {
+  .player-profile-match { gap: .5rem; padding-block: .3rem; }
+  .profile-opponent { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .4rem; }
+  .form-chip { width: 1.45rem; height: 1.45rem; font-size: .75rem; }
+}
 .player-profile-match-date {
   color: var(--dim);
   font-size: .75rem;
@@ -171,6 +178,8 @@
 }
 .profile-rate {
   display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   justify-items: center;
   text-align: center;
   font-size: .875rem;
@@ -207,13 +216,13 @@
   text-align: center;
 }
 .profile-overview .player-profile-stat + .player-profile-stat { border-left: 1px solid var(--border); }
-.profile-darts { gap: clamp(1.5rem, 4cqi, 3rem); }
+.stats-grid.profile-darts { gap: clamp(1.5rem, 4cqi, 3rem); }
 .profile-darts h3 { font-size: .8rem; letter-spacing: .075em; }
 .profile-darts .stat-main { font-size: 3rem; }
 .profile-darts .player-profile-stat { border-top: 1px solid var(--surface2); }
 .profile-darts summary { font-size: .875rem; }
 @container (width < 46rem) {
-  .profile-overview, .profile-darts { grid-template-columns: minmax(0, 1fr); }
+  .profile-overview, .stats-grid.profile-darts { grid-template-columns: minmax(0, 1fr); }
   .profile-overview > :last-child { grid-column: auto; }
 }
 @container (width < 28rem) {

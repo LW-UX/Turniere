@@ -31,8 +31,8 @@
   align-items: center;
   gap: clamp(.3rem, 1.25cqi, .85rem);
 }
+.arena--live :is(.bill-name, .arena-leg-score .score) { font-size: var(--arena-name-size); }
 .arena-leg-score .score {
-  font-size: clamp(1.75rem, 4.5cqi, 3.35rem);
   letter-spacing: normal;
 }
 .arena-leg-score .versus { width: clamp(1.9rem, 5cqi, 3.35rem); }
@@ -47,9 +47,9 @@
 .arena-turn--active { visibility: visible; }
 .arena-turn--active, .arena-rest--active { color: var(--accent); }
 @media (width <= 768px) {
+  .arena--live { --arena-name-size: clamp(1.75rem, 8cqi, 3.5rem); }
   .arena--live .duel { column-gap: clamp(.55rem, 3cqi, 2rem); padding-inline: .5rem; }
   .arena--live .contender { max-width: 100%; }
-  .arena--live .bill-name { font-size: clamp(1.75rem, 8cqi, 3.5rem); }
 }
 
 .dart-counter {
@@ -131,11 +131,6 @@
 .dart-board .dart-player {
   font: 600 clamp(.91rem, 3.9vw, 1.17rem)/1.2 var(--font-body);
   overflow-wrap: anywhere;
-}
-.dart-player .player-nickname {
-  display: block;
-  min-height: 1.35em;
-  font-size: var(--text-xs);
 }
 .dart-turn {
   display: block;
