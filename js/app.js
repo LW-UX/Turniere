@@ -131,7 +131,7 @@
     if (match === current) card.setAttribute('aria-current', 'step');
     const meta = vertical ? matchStatisticsButton(event, match, matchLabel(match), 'match-meta')
       : element('div', matchLabel(match), 'match-meta');
-    const header = vertical ? element('div', undefined, 'tree-card-header heading-row heading-row--center heading-row--between') : null;
+    const header = vertical ? element('div', undefined, 'tree-card-header') : null;
     if (header) header.append(meta);
     card.append(header ?? meta);
     const [a, b, x, y] = match.pairing;

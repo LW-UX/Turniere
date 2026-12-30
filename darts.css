@@ -48,8 +48,23 @@
 .arena-turn--active, .arena-rest--active { color: var(--accent); }
 @media (width <= 768px) {
   .arena--live { --arena-name-size: clamp(1.75rem, 8cqi, 3.5rem); }
-  .arena--live .duel { column-gap: clamp(.55rem, 3cqi, 2rem); padding-inline: .5rem; }
-  .arena--live .contender { max-width: 100%; }
+  .arena--live .duel { grid-template-columns: 100%; }
+  .arena--live .contender {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .6rem;
+    width: 86%;
+    text-align: left;
+  }
+  .arena--live .bill-group { grid-area: 1 / 1; color: var(--dim); }
+  .arena--live .contender > div:not(.bill-group) { grid-area: 2 / 1 / 4; overflow-wrap: anywhere; }
+  .arena-rest, .arena-rest-label, .arena-turn { text-align: right; }
+  .arena-turn { grid-area: 1 / 2; }
+  .arena-rest { grid-area: 2 / 2; margin: 0; }
+  .arena-rest-label { grid-area: 3 / 2; color: var(--dim); }
+  .arena-leg-score { grid-template-columns: auto; justify-items: center; gap: .15rem; }
+  .arena--live .arena-leg-score .score { font-size: 1.4rem; }
 }
 
 .dart-counter {
@@ -489,7 +504,20 @@ span.dart-result-value { color: var(--dim); }
   align-items: center;
   gap: .55rem;
 }
-.tree-card-header:has(> .dart-match-action) { gap: .4rem; justify-content: space-between; }
+.tree-card { container-type: inline-size; }
+.tree-card-header:has(> .dart-match-action) {
+  grid-template-columns: var(--dart-match-action-size) minmax(0, 1fr) var(--dart-match-action-size);
+  align-content: center;
+}
+.tree-card-header:has(> .dart-match-action) .match-meta { grid-column: 2; margin: 0; }
+@container (width < 11rem) {
+  .tree-card-header:has(> .dart-match-action) {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: .3rem;
+  }
+  .tree-card-header:has(> .dart-match-action) .match-meta { grid-column: 1; }
+}
 @media (width > 768px) {
   .arena-caption:has(> .dart-match-action) {
     grid-template-columns: var(--dart-match-action-size) minmax(0, 1fr) var(--dart-match-action-size);
