@@ -446,9 +446,11 @@
     const block = element('div', undefined, 'stage');
     block.append(playbill(event, rounds, featured));
     const strip = element('div', undefined, 'queue');
-    for (const { title, match } of slots.slice(0, 3)) {
+    for (const { title, match, current } of slots.slice(0, 3)) {
       const item = duel(event, match, undefined, 'queue');
-      item.querySelector('.match-meta').replaceChildren(element('span', title), element('span', matchLabel(match)));
+      const meta = item.querySelector('.match-meta');
+      meta.replaceChildren(element('span', title), element('span', matchLabel(match)));
+      if (current) meta.setAttribute('aria-current', 'step');
       strip.append(item);
     }
     if (strip.childElementCount) block.append(strip);

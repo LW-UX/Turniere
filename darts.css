@@ -362,7 +362,7 @@ span.dart-result-value { color: var(--dim); }
   height: .45rem;
 }
 .dart-stat-tracks .stat-track:first-child { transform: scaleX(-1); }
-.dart-stat-tracks .stat-track.is-leading { --stat-track-color: var(--accent); }
+.dart-stat-tracks .stat-track.is-leading { --stat-track-color: var(--accent2); }
 .dart-stat-comparison tr[aria-hidden] td { padding: 0 0 .35rem; }
 
 :is(.dart-starter-selection, .dart-setting-group > .dart-toggle) {
@@ -483,7 +483,7 @@ span.dart-result-value { color: var(--dim); }
 .dart-statistics-action:not(.versus) { border-radius: .2rem; }
 .mc.dart-match-row {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) clamp(1.35rem, 8cqi, 2.4rem) minmax(0, 1fr) var(--dart-match-action-size);
-  column-gap: .35rem;
+  column-gap: var(--queue-match-gap, .35rem);
 }
 .mc > .dart-match-action { justify-self: end; }
 .mc.is-current:has(> .dart-match-action)::after { content: none; }
@@ -505,7 +505,7 @@ span.dart-result-value { color: var(--dim); }
     grid-template-areas:
       'meta meta meta meta meta'
       '. team-one score team-two action';
-    grid-template-columns: var(--dart-match-action-size) minmax(0, 1fr) 1.55rem minmax(0, 1fr) var(--dart-match-action-size);
+    grid-template-columns: var(--dart-match-action-size) minmax(0, 1fr) minmax(1.55rem, max-content) minmax(0, 1fr) var(--dart-match-action-size);
   }
   .queue .dart-match-row > .match-meta { grid-area: meta; }
   .queue .dart-match-row > .mc-team-1 { grid-area: team-one; }
