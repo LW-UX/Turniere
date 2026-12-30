@@ -1,3 +1,15 @@
+function dartLiveLabel(stand) {
+  if (stand.finished) return 'Endstand';
+  const label = document.createElement('span');
+  label.className = 'mc-score-live';
+  const dot = document.createElement('span');
+  dot.className = 'mc-score-live-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  dot.textContent = '●';
+  label.append(dot, 'Live');
+  return label;
+}
+
 function dartLiveMatchup(stand, names, element, showNicknames = false) {
   const score = element('span', undefined, 'dart-live-matchup');
   const legs = element('span', undefined, 'dart-live-legs');
@@ -8,8 +20,11 @@ function dartLiveMatchup(stand, names, element, showNicknames = false) {
     player.classList.toggle('dart-live-player-active', active);
     player.append(element('strong', name, showNicknames ? 'bill-name' : undefined));
     if (showNicknames) player.append(element('span', dartNicknames.get(name), 'player-nickname'));
-    player.append(element('span', stand.rest[i], 'score dart-live-rest'),
-      element('span', 'Restpunkte', 'hint'), element('span', active ? 'Am Wurf' : undefined, 'dart-live-turn'));
+    const rest = element('span', stand.rest[i], 'score dart-live-rest');
+    rest.setAttribute('aria-label', stand.rest[i] + ' Restpunkte');
+    player.append(rest);
+    if (!showNicknames) player.append(element('span', 'Restpunkte', 'hint'));
+    player.append(element('span', active ? 'Am Wurf' : undefined, 'dart-live-turn'));
     return player;
   });
   score.append(players[0], legs, players[1]);
@@ -46,8 +61,9 @@ function dartLiveView(panel) {
     if (signature !== previousStand) {
       previousStand = signature;
       const heading = element('span', undefined, 'heading-row heading-row--center heading-row--between');
-      heading.append(element('strong', (stand.finished ? 'Endstand · ' : 'Live · ') + label, 'dart-live-title'),
-        element('span', 'Leg ' + stand.leg, 'hint'));
+      const title = element('strong', undefined, 'dart-live-title');
+      title.append(dartLiveLabel(stand), ' · ' + label);
+      heading.append(title, element('span', 'Leg ' + stand.leg, 'hint'));
       panel.replaceChildren(heading, dartLiveMatchup(stand, names, element));
     }
     panel.hidden = false;

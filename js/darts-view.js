@@ -608,7 +608,9 @@ function dartsView({ element, onChange, saveShared }) {
     if (matchup.hidden) return;
     const names = session?.names ?? match.pairing.slice(0, 2);
     if (stand) {
-      matchup.replaceChildren(dartLiveMatchup(stand, names, element, true));
+      const status = element('h3', undefined, 'dart-live-status');
+      status.append(dartLiveLabel(stand), ' · Leg ' + stand.leg);
+      matchup.replaceChildren(status, dartLiveMatchup(stand, names, element, true));
       return;
     }
 
@@ -632,7 +634,6 @@ function dartsView({ element, onChange, saveShared }) {
   function renderMatchDetails(stand) {
     const names = match.pairing.slice(0, 2);
     if (stand) {
-      body.append(element('h3', 'Live · Leg ' + stand.leg));
       const stats = stand.statistics?.match?.map(side => side ? combineDartStats([side]) : null);
       if (stats?.some(Boolean)) body.append(...matchStats(names, stats));
       else body.append(element('p', 'Für diese Partie sind noch keine Live-Wurfstatistiken verfügbar.', 'hint'));

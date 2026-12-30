@@ -437,7 +437,7 @@
           } else {
             sides[starter].querySelector('.bill-name').append(marker);
           }
-          ribbon.textContent = (stand.finished ? 'Endstand' : 'Live') + '  /  ' + label;
+          ribbon.replaceChildren(dartLiveLabel(stand), '  /  ' + label);
           scores.forEach(({ rest, turn }, i) => {
             rest.textContent = stand.rest[i];
             rest.setAttribute('aria-label', stand.rest[i] + ' Restpunkte');

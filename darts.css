@@ -6,6 +6,17 @@
   color: var(--text);
 }
 .tournament-link > span { flex: 1 1 auto; min-width: 0; }
+.mc-score-live { color: var(--negativ); white-space: nowrap; }
+.mc-score-live-dot {
+  display: inline-block;
+  margin-right: .3rem;
+  font-size: .65em;
+  vertical-align: .12em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mc-score-live-dot { animation: live-pulse 1.15s ease-in-out infinite; }
+}
+@keyframes live-pulse { 50% { opacity: .25; } }
 .dart-live-title {
   color: var(--accent);
   font-size: var(--text-sm);
@@ -270,8 +281,36 @@
 .dart-result-value { font: inherit; color: var(--accent); }
 span.dart-result-value { color: var(--dim); }
 .dart-final-result .hint { min-block-size: 1lh; line-height: 1.45; }
-.dart-header-matchup .dart-live-matchup { margin: 0; }
-.dart-header-matchup .dart-live-legs { border: 0; }
+.dart-live-status { text-align: center; margin-bottom: .35rem; }
+.dart-header-matchup .dart-live-matchup {
+  margin: 0;
+  gap: clamp(.35rem, 2vw, 1rem);
+  align-items: start;
+}
+.dart-header-matchup .dart-live-player {
+  --points-width: clamp(3.75rem, 13vw, 4.5rem);
+  grid-template-columns: minmax(0, 1fr) var(--points-width);
+  grid-template-areas: "name rest" "nickname turn";
+  column-gap: .3rem;
+}
+.dart-header-matchup .dart-live-player:last-child {
+  grid-template-columns: var(--points-width) minmax(0, 1fr);
+  grid-template-areas: "rest name" "turn nickname";
+}
+.dart-live-player .bill-name { grid-area: name; }
+.dart-live-player .player-nickname { grid-area: nickname; }
+.dart-header-matchup .dart-live-rest { grid-area: rest; text-align: center; }
+.dart-header-matchup .dart-live-turn {
+  grid-area: turn;
+  text-align: center;
+  white-space: nowrap;
+}
+.dart-header-matchup .dart-live-legs { border: 0; padding: 0; }
+.dart-header-matchup .dart-live-matchup .score {
+  font-size: clamp(1.6rem, 5.5vw, 2.9rem);
+  line-height: 1;
+}
+.dart-header-matchup .dart-live-legs .score { letter-spacing: normal; }
 
 .dart-input-area { display: grid; gap: var(--dart-gap); }
 .dart-input-bar {
