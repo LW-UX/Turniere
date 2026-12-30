@@ -29,12 +29,13 @@
   const profile = document.querySelector('#profile');
   const profileIdentity = dialog.querySelector('.player-profile-identity-row');
   const statistics = statisticsView({
-    element, section, widget, playerButton, participant, showProfile, showVisitDistribution, table, matchStatisticsButton
+    element, section, widget, playerButton, participant, showProfile, showVisitDistribution, table, matchStatisticsButton,
+    profileSeasons: () => seasons.map(readSeason)
   });
   const accountApi = predictionApi();
   let viewerName;
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
-  const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
+  const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileContent: statistics.profileContent,
     setPageTitle });
   let liveData, liveWarning, updatePlaybillScore, playbillScoreTimer, pendingDartRender = false;
   const localFile = location.protocol === 'file:';
@@ -173,11 +174,10 @@
     nickname.hidden = !nickname.textContent;
   }
 
-  function showProfile(name, meta, ...parts) {
+  function showProfile(name, body) {
     profileIdentity.querySelector('h2').textContent = name;
     showPlayerIdentity(profileIdentity, name);
-    document.querySelector('#profile-meta').textContent = meta;
-    profile.replaceChildren(...parts);
+    profile.replaceChildren(body);
     if (!dialog.open) dialog.showModal();
     else dialog.querySelector('.modal-close-button').focus({ preventScroll: true });
     dialog.scrollTop = 0;
@@ -191,10 +191,7 @@
 
   function playerButton(event, name) {
     const button = element('button', name, 'player-profile-link');
-    button.onclick = () => {
-      const row = tournamentStats(event).players.find(player => player.name === name);
-      statistics.profile(event, row);
-    };
+    button.onclick = () => statistics.profile(event, name);
     return button;
   }
 
@@ -798,7 +795,7 @@
   }
 
   function flushDartRender() {
-    if (!pendingDartRender || modals.some(modal => modal.open) || selected !== upcoming) return;
+    if (!pendingDartRender || modals.some(modal => modal.open) || selected !== upcoming && page !== 'profil') return;
     pendingDartRender = false;
     if (page === 'profil') account.update(readSeason(selected));
     else render(false);

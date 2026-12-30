@@ -306,7 +306,7 @@ function dartMatchFor(event, match, session = dartRecordFor(event, match)) {
   return state && (!session.finishedAt || state.finished) ? { session, state } : null;
 }
 
-const dartLiveDelay = 10_000;
+const dartLiveDelay = 5_000;
 
 function dartLiveScore(state) {
   const leg = state.leg ?? state.legs.at(-1);

@@ -20,20 +20,21 @@ const snapshot = value => JSON.parse(JSON.stringify(value));
 const visit = total => ({ total });
 const finish = (total, checkoutDarts) => ({ total, checkoutDarts });
 
-test('Der Livestand veröffentlicht nach 10 Sekunden nur die korrigierte Aufnahme', () => {
+test('Der Livestand veröffentlicht nach 5 Sekunden nur die korrigierte Aufnahme', () => {
   const replay = visits => replayDarts(301, 2, { starter: 0, visits });
   const initial = { session: {}, state: replay([]) };
   const first = replay([visit(26)]);
   const pending = { state: first, session: { live: scheduleDartLiveScore(initial, first, 1000) } };
-  assert.deepEqual(snapshot(publishedDartScore(pending, 10999).rest), [301, 301]);
+  assert.deepEqual(snapshot(publishedDartScore(pending, 5999).rest), [301, 301]);
+  assert.deepEqual(snapshot(publishedDartScore(pending, 6000).rest), [275, 301]);
 
   const adjusted = replay([visit(100)]);
   const corrected = { state: adjusted, session: { live: scheduleDartLiveScore(pending, adjusted, 5000) } };
-  assert.deepEqual(snapshot(publishedDartScore(corrected, 14999).rest), [301, 301]);
-  assert.deepEqual(snapshot(publishedDartScore(corrected, 15000).rest), [201, 301]);
-  assert.equal(publishedDartScore(corrected, 14999).statistics.match[0], null);
-  assert.equal(publishedDartScore(corrected, 15000).statistics.match[0].highScore, 100);
-  assert.equal(publishedDartScore(corrected, 15000).active, 1);
+  assert.deepEqual(snapshot(publishedDartScore(corrected, 9999).rest), [301, 301]);
+  assert.deepEqual(snapshot(publishedDartScore(corrected, 10000).rest), [201, 301]);
+  assert.equal(publishedDartScore(corrected, 9999).statistics.match[0], null);
+  assert.equal(publishedDartScore(corrected, 10000).statistics.match[0].highScore, 100);
+  assert.equal(publishedDartScore(corrected, 10000).active, 1);
   assert.equal(scheduleDartLiveScore(corrected, initial.state, 7000), undefined);
 });
 

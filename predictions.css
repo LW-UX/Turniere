@@ -196,8 +196,6 @@ table.rt.prediction-table .prediction-table-cell.is-own-match { color: var(--mut
 .prediction-nav {
   flex-wrap: wrap;
   margin-bottom: 1rem;
-  padding-bottom: .5rem;
-  border-bottom: 1px solid var(--border);
 }
 .prediction-nav a {
   display: grid;

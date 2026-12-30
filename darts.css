@@ -231,12 +231,12 @@ span.dart-result-value { color: var(--dim); }
   font: 500 clamp(1.55rem, 6.6vw, 2.3rem)/1 var(--font-mono);
   white-space: nowrap;
 }
-.dart-input-display--fields { justify-items: stretch; padding-inline: .4rem; }
+.dart-input-display--fields { justify-items: stretch; padding-inline: .65rem .4rem; }
 .dart-input-display--fields output {
-  justify-content: flex-start;
-  gap: clamp(.6rem, 2.5vw, 1rem);
+  display: grid;
+  grid-template-columns: minmax(3ch, 1fr) repeat(3, minmax(0, 1fr));
 }
-.dart-input-hits { font-size: clamp(.72rem, 3.65vw, 1.05rem); }
+.dart-input-hit { font-size: clamp(.72rem, 3.65vw, 1.05rem); }
 
 .dart-keys { display: grid; gap: var(--dart-gap); }
 .dart-keys-sum { grid-template-columns: .85fr repeat(3, minmax(0, 1fr)) .85fr; }
@@ -349,7 +349,7 @@ span.dart-result-value { color: var(--dim); }
   white-space: nowrap;
 }
 .dart-stat-value:last-child { text-align: right; }
-.dart-stat-value small { display: block; margin-top: .15rem; color: var(--dim); }
+.dart-stat-value small { color: var(--dim); font-size: .75em; }
 .dart-stat-tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
 .dart-stat-tracks .stat-track {
   --stat-track-color: var(--text);

@@ -15,6 +15,8 @@ function tournamentStats(event) {
       : match.fixture?.statistics?.match;
     return stats ? [{ match, stats }] : [];
   });
+  const legsWithThrowData = measuredGames.reduce((total, { match, stats }) =>
+    stats.some(side => side?.legsAgainstThrow != null) ? total + match.pairing[2] + match.pairing[3] : total, 0);
   let legs = 0;
   let deciders = 0;
   for (const { pairing: [, , a, b] } of games) {
@@ -57,7 +59,7 @@ function tournamentStats(event) {
       ...rates(row, close, closeWins)
     };
   });
-  return { players, played: games.length, legs, deciders, scores, dartMatches: measuredGames.length };
+  return { players, played: games.length, legs, deciders, scores, dartMatches: measuredGames.length, legsWithThrowData };
 }
 
 function rates(row, close, closeWins) {
@@ -87,29 +89,31 @@ function rankGroups(players, key, ascending = false) {
   return places;
 }
 
-function allTimeStats(events) {
+function allTimeStats(events, { includeOngoing = false } = {}) {
   const scores = new Map();
-  let played = 0, legs = 0, deciders = 0, dartMatches = 0;
+  let played = 0, legs = 0, deciders = 0, dartMatches = 0, legsWithThrowData = 0;
   const careers = new Map();
   const chronological = [...events].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
   for (const event of chronological) {
-    if (!finalOrderFor(event, scheduleFor(event))) continue;
+    if (!includeOngoing && !finalOrderFor(event, scheduleFor(event))) continue;
     const stats = tournamentStats(event);
     played += stats.played;
     legs += stats.legs;
     deciders += stats.deciders;
     dartMatches += stats.dartMatches;
+    legsWithThrowData += stats.legsWithThrowData;
     for (const [score, count] of stats.scores) scores.set(score, (scores.get(score) ?? 0) + count);
     for (const row of stats.players) {
+      if (includeOngoing && !row.rank && !row.played) continue;
       const career = careers.get(row.name) ?? {
         name: row.name, titles: 0, finals: 0, semifinals: 0, podiums: 0, played: 0, wins: 0,
         won: 0, lost: 0, diff: 0, close: 0, closeWins: 0, shutouts: 0, longest: 0,
         legsWithThrowData: 0, history: [], form: []
       };
       if (row.rank === 1) career.titles++;
-      if (row.rank <= 2) career.finals++;
+      if (row.rank && row.rank <= 2) career.finals++;
       if (row.semifinal) career.semifinals++;
-      if (row.rank <= 3) career.podiums++;
+      if (row.rank && row.rank <= 3) career.podiums++;
       for (const key of ['played', 'wins', 'won', 'lost', 'diff', 'close', 'closeWins', 'shutouts', 'legsWithThrowData']) {
         career[key] += row[key];
       }
@@ -131,5 +135,5 @@ function allTimeStats(events) {
     if (i && compare(rows[i - 1], row)) rank = i + 1;
     return { ...row, rank, entries: row.history.length, ...rates(row, row.close, row.closeWins) };
   });
-  return { players, played, legs, deciders, scores, dartMatches };
+  return { players, played, legs, deciders, scores, dartMatches, legsWithThrowData };
 }

@@ -182,7 +182,7 @@ if (command === 'provision-dart-pins') {
           and table_name = 'live_runs' and column_name = 'statistics') as aggregated_statistics,
         strpos(save, 'stand := stand || jsonb_build_object(''statistics''') > 0
           and strpos(save, 'stand := stand || jsonb_build_object(''statistics''') < strpos(save, 'visible := case')
-          and strpos(save, 'interval ''10 seconds''') > 0
+          and strpos(save, 'interval ''5 seconds''') > 0
           and strpos(snapshot, 'then r.previous_stand else r.stand end') > 0 as statistics_follow_delayed_stand
       from live_functions`;
   const result = await rpc('tools/call', { name: 'execute_sql', arguments: { query } });

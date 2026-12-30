@@ -268,7 +268,6 @@ tbody button:focus-visible { color: var(--accent); }
 .account-profile-hero .page-title { font-size: clamp(2.2rem, 6vw, 3.25rem); }
 .player-profile-dialog .player-profile-hero { align-items: flex-start; }
 .player-profile-dialog .modal-close-button { width: 40px; height: 40px; }
-.player-profile-meta { margin-top: .4rem; }
 .player-profile-content {
   container-type: inline-size;
   display: grid;
@@ -674,7 +673,7 @@ table.rt tbody tr.qualifier td:first-child { box-shadow: inset 3px 0 0 var(--acc
 }
 .jump:hover { color: var(--accent); }
 .bracket {
-  --wire: 1px solid color-mix(in srgb, var(--accent2) 65%, var(--border));
+  --wire: 1px solid var(--border);
   --branch: clamp(1rem, 3vw, 2.5rem);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -692,8 +691,8 @@ table.rt tbody tr.qualifier td:first-child { box-shadow: inset 3px 0 0 var(--acc
 .tree-card .match-team { display: flex; align-items: center; gap: .4rem; min-height: 2.35rem; }
 .tree-card .mc-team-2 { border-top: 1px solid var(--border); }
 .tree-card .score { margin-left: auto; color: inherit; }
-.tree-card .is-winner .score { color: var(--accent); }
-.decider:not(.is-current) .match-meta { color: var(--accent2); }
+.tree-card .is-winner .score { color: var(--accent2); }
+.decider .is-winner .score, .decider .match-meta { color: var(--accent); }
 .decider { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 .decider.is-played, .tree-card.is-current { background: var(--menu-selection-bg); border-color: var(--accent); }
 .decider svg { width: 1.2rem; color: var(--gold); order: 1; }

@@ -402,12 +402,17 @@ function dartsView({ element, onChange, saveShared }) {
     else redraw(returnKey ?? (digits ? 'submit' : 'checkout-open'));
   }
 
-  function inputDisplay(score, { hits = '', label = 'Aufnahme' } = {}) {
+  function inputDisplay(score, { hits, label = 'Aufnahme' } = {}) {
     const display = element('div', undefined, 'dart-input-display');
     const output = element('output');
     output.setAttribute('aria-label', label);
     output.append(element('span', score, 'dart-input-score'));
-    if (hits) output.append(element('span', hits, 'dart-input-hits'));
+    if (hits) {
+      display.classList.add('dart-input-display--fields');
+      for (let i = 0; i < 3; i++) {
+        output.append(element('span', hits[i] ? ' ' + hits[i] : undefined, 'dart-input-hit'));
+      }
+    }
     display.append(output);
     return display;
   }
@@ -514,9 +519,8 @@ function dartsView({ element, onChange, saveShared }) {
   function renderFields(turn, outcome) {
     const locked = fields.length === 3 || outcome.bust || outcome.checkout;
     const display = inputDisplay(outcome.points, {
-      hits: fields.map(dartLabel).join(' · ')
+      hits: fields.map(dartLabel)
     });
-    display.classList.add('dart-input-display--fields');
     turn.append(inputBar(display));
     const ringNames = ['Single', 'Double', 'Triple'];
     const rings = switcher('Ring für den nächsten Dart', ringNames.map((name, i) => [
@@ -655,14 +659,14 @@ function dartsView({ element, onChange, saveShared }) {
     }
 
     const rows = table.createTBody();
-    for (const [label, getValue, format, lowerIsBetter, description] of metrics) {
+    for (const [label, getValue, format, { lowerIsBetter, description, fillSingleValue } = {}] of metrics) {
       const values = stats.map(side => side == null ? null : getValue(side));
       const isRate = format === formatDartPercent;
       const row = rows.insertRow();
       const cells = values.map((value, i) => {
         const cell = element('td', (format ? format(value, stats[i]) : value) ?? '–', 'dart-stat-value');
         if (isRate && value != null) {
-          cell.append(element('small', '(' + stats[i].checkouts + '/' + stats[i].doubleAttempts + ')'));
+          cell.append(' ', element('small', stats[i].checkouts + '/' + stats[i].doubleAttempts));
         }
         return cell;
       });
@@ -671,18 +675,19 @@ function dartsView({ element, onChange, saveShared }) {
       if (description) th.title = description;
       row.append(cells[0], th, cells[1]);
 
-      const total = (values[0] ?? 0) + (values[1] ?? 0);
-      const comparable = values.every(value => value != null);
+      const trackValues = fillSingleValue ? values.map(value => value ?? 0) : values;
+      const total = (trackValues[0] ?? 0) + (trackValues[1] ?? 0);
+      const comparable = trackValues.every(value => value != null);
 
       const visual = rows.insertRow();
       visual.setAttribute('aria-hidden', 'true');
       const cell = visual.insertCell();
       cell.colSpan = 3;
       const tracks = element('div', undefined, 'dart-stat-tracks');
-      for (const [i, value] of values.entries()) {
+      for (const [i, value] of trackValues.entries()) {
         const track = element('span', undefined, 'stat-track');
         const share = isRate ? (value ?? 0) : comparable && total > 0 ? value / total : 0;
-        const other = values[1 - i];
+        const other = trackValues[1 - i];
         const leading = lowerIsBetter ? value < other : value > other;
         track.style.setProperty('--share', share * 100 + '%');
         track.classList.toggle('is-leading', comparable && leading);
@@ -700,19 +705,21 @@ function dartsView({ element, onChange, saveShared }) {
         ['Aufnahmen mit 180', side => side.bands[0]],
         ['Aufnahmen 140+', side => side.scores140],
         ['Aufnahmen 100+', side => side.scores100],
-        ['Aufnahmen bis 26', side => side.scores26OrLess, null, true,
-          'Aufnahmen mit mehr als 100 Punkten Rest vor dem Wurf, ohne erfolgreiche Checkouts'],
+        ['Aufnahmen bis 26', side => side.scores26OrLess, null, {
+          lowerIsBetter: true,
+          description: 'Aufnahmen mit mehr als 100 Punkten Rest vor dem Wurf, ohne erfolgreiche Checkouts'
+        }],
         ['Checkout-Quote', side => side.checkoutRate, formatDartPercent],
-        ['Checkouts 100+', side => side.checkouts100],
-        ['Höchstes Checkout', side => side.highestCheckout]
+        ['Checkouts 100+', side => side.checkouts100, null, { fillSingleValue: true }],
+        ['Höchstes Checkout', side => side.highestCheckout, null, { fillSingleValue: true }]
       ]),
       statComparison(names, stats, 'Weitere Wurfstatistiken', [
         ['First Nine Average', side => side.firstNineAverage, formatDartAverage],
         ['Darts (Wertung)', side => side.darts],
         ['Aufnahmen', side => side.visits],
         ['Highscore', side => side.visits ? side.highScore : null],
-        ['Checkout-Average', side => side.checkoutAverage, formatDartAverage],
-        ['Bestes Leg (Darts)', side => side.bestLeg, null, true],
+        ['Checkout-Average', side => side.checkoutAverage, formatDartAverage, { fillSingleValue: true }],
+        ['Bestes Leg (Darts)', side => side.bestLeg, null, { lowerIsBetter: true }],
         ['Legs gegen Anwurf', side => side.legsAgainstThrow]
       ]),
       statComparison(names, stats, 'Aufnahmeverteilung',

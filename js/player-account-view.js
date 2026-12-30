@@ -1,5 +1,5 @@
-function playerAccountView({ element, api, tournament, profileParts, setPageTitle }) {
-  let page, event, details, viewer, profileKey;
+function playerAccountView({ element, api, tournament, profileContent, setPageTitle }) {
+  let page, event, profile, viewer;
 
   function loginForm(players, refresh) {
     const form = element('form', undefined, 'auth-form profile-login');
@@ -46,18 +46,7 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
 
   function update(season) {
     event = season;
-    if (!viewer || !details?.isConnected) return;
-    const row = tournamentStats(season).players.find(player => player.name === viewer.name);
-    const fixtures = season.dartOnline?.fixtures.map(match => [match.names, match.legs]);
-    const key = JSON.stringify([season.id, row, fixtures]);
-    if (key === profileKey) return;
-    profileKey = key;
-    if (row) details.replaceChildren(...profileParts(season, row));
-    else {
-      const message = season.id === tournament.id
-        ? 'Deine Paarungen stehen nach der Auslosung fest.' : 'Für diese Ausgabe gibt es keine Spielstatistik für dich.';
-      details.replaceChildren(element('p', message, 'hint'));
-    }
+    if (profile?.root.isConnected) profile.update(season);
   }
 
   function signedIn(target, logout) {
@@ -67,9 +56,13 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     const status = element('p', undefined, 'hint');
     status.setAttribute('role', 'status');
     status.hidden = true;
-    details = element('div', undefined, 'player-profile-content account-profile-content');
+    profile = profileContent(event, viewer.name, {
+      emptyMessage: event.id === tournament.id
+        ? 'Deine Paarungen stehen nach der Auslosung fest.' : 'Für diese Ausgabe gibt es keine Spielstatistik für dich.'
+    });
+    const details = element('div', undefined, 'player-profile-content account-profile-content');
+    details.append(profile.root);
     target.replaceChildren(details, status);
-    update(event);
 
     signOut.addEventListener('click', async () => {
       signOut.disabled = true;
@@ -86,7 +79,7 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
 
   async function load(target) {
     viewer = null;
-    profileKey = undefined;
+    profile = undefined;
     setPageTitle('Profil');
     target.replaceChildren(element('p', 'Profil wird geladen …', 'hint'));
     let data;
