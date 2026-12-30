@@ -144,11 +144,10 @@ h2 { margin-bottom: 1rem; }
 /* Ranglisten im OG-Design */
 .ranking-wrap { container-type: inline-size; min-width: 0; }
 .rt { --cell-gap: .85rem; width: 100%; border-collapse: collapse; }
-.rt th, .rt td { padding: .625rem var(--cell-gap); text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.rt th, .rt td { padding: .625rem var(--cell-gap); text-align: center; white-space: nowrap; border-bottom: 1px solid var(--border); }
 .rt th { padding-top: 0; font-size: var(--text-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .rt td { font-size: 1rem; }
 .rt .col-name { text-align: left; }
-.rt .col-rank, .rt .rank-position { text-align: center; }
 .rt td:not(.col-name) { font-family: var(--font-mono); }
 .rt .col-name button { max-width: 100%; font-weight: 500; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .player-profile-link.viewer-player, .rt .col-name .viewer-player { color: var(--accent2); font-weight: 700; }

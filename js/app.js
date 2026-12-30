@@ -467,6 +467,8 @@
   function stage(event, rounds, slots, featured) {
     const block = element('div', undefined, 'stage');
     block.append(playbill(event, rounds, featured));
+    if (!slots.some(slot => slot.current)) return block;
+
     const strip = element('div', undefined, 'queue');
     for (const { title, match, current } of slots.slice(0, 3)) {
       const item = duel(event, match, undefined, 'queue');
@@ -475,7 +477,7 @@
       if (current) meta.setAttribute('aria-current', 'step');
       strip.append(item);
     }
-    if (strip.childElementCount) block.append(strip);
+    block.append(strip);
     return block;
   }
 
