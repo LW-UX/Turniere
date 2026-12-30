@@ -615,10 +615,10 @@ function dartsView({ element, onChange, saveShared }) {
     const score = element('div', undefined, 'dart-final-score');
     const result = element('div', undefined, 'dart-final-result');
     const showScore = state && (!detailsOnly || state.finished);
-    result.append(
-      element(showScore ? 'strong' : 'span', showScore ? state.score.join(':') : 'vs.', 'dart-result-value'),
-      element('span', showScore ? 'Legs' : undefined, 'hint')
-    );
+    result.append(element(showScore ? 'strong' : 'span', showScore ? state.score.join(':') : 'vs.', 'dart-result-value'));
+    if (showScore || (detailsOnly && names.some(name => dartNicknames.get(name)))) {
+      result.append(element('span', showScore ? 'Legs' : undefined, 'hint'));
+    }
     const players = names.map(name => {
       const side = element('div', undefined, 'dart-matchup-player');
       side.append(element('span', name, 'bill-name'));

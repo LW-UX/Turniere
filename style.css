@@ -803,8 +803,7 @@ table.rt tbody tr.qualifier td:first-child { box-shadow: inset 3px 0 0 var(--acc
   .duel { grid-template-columns: 100%; padding: .6rem 0; gap: .55rem; justify-items: center; }
   .contender { max-width: 86%; }
   .contender .bill-name { font-size: clamp(2.4rem, 13cqi, 3.5rem); margin: 0; transform: none; }
-  .contender .bill-name + .player-nickname { margin-top: .375rem; }
-  .bill-group { font-size: .65rem; }
+  .bill-group { margin-bottom: .375rem; font-size: .65rem; }
   .bill-stat { color: var(--dim); font-size: .85rem; }
   .versus { width: 1.9rem; font-size: .77rem; }
   .arena-caption { font-size: .8rem; text-wrap: balance; }
