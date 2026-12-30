@@ -1,3 +1,16 @@
+// Spitznamen für Profile und Partiedetails, unabhängig von der Ausgabe.
+const dartNicknames = new Map([
+  ['Ludwig', 'The Juggler'],
+  ['Jona', 'The Tower'],
+  ['Felix', 'Lowtower'],
+  ['Jonas', 'The Fat 180'],
+  ['Sarhani', 'The Grabbling'],
+  ['Leon', 'The Cleaver'],
+  ['Paul', 'Mr. 3:1'],
+  ['Nick', 'The Punisher'],
+  ['Ele', 'El Triple Taco']
+]);
+
 // Reihenfolge und Ergebnisse laut Spielzettel. Die beiden Rangfolgen sind getrennt festgehalten.
 const archive = {
   id: 'dart-2026',

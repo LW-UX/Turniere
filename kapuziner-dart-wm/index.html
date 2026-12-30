@@ -51,7 +51,13 @@
   </header>
   <main>
     <div class="sh heading-row">
-      <h1 class="page-title"></h1>
+      <div class="player-profile-identity-row" id="page-identity">
+        <span class="player-profile-avatar" aria-hidden="true" hidden></span>
+        <div class="player-profile-identity">
+          <h1 class="page-title"></h1>
+          <span class="player-nickname" hidden></span>
+        </div>
+      </div>
       <span class="phase"></span>
       <span class="sh-meta"></span>
       <div class="toggle" id="statistics-mode-toggle" role="group" aria-label="Statistikzeitraum auswählen" hidden>
@@ -68,13 +74,17 @@
     <noscript>Bitte aktiviere JavaScript für die Turnierseite.</noscript>
   </main>
   <dialog class="dialog player-profile-dialog" aria-labelledby="name">
-    <div class="player-profile-hero heading-row heading-row--center heading-row--between">
-      <div class="player-profile-identity">
-        <h2 id="name"></h2>
-        <div id="profile-meta" class="player-profile-meta hint"></div>
+    <header class="player-profile-hero heading-row heading-row--between">
+      <div class="player-profile-identity-row">
+        <span class="player-profile-avatar" aria-hidden="true"></span>
+        <div class="player-profile-identity">
+          <h2 id="name"></h2>
+          <span class="player-nickname" hidden></span>
+          <div id="profile-meta" class="player-profile-meta hint"></div>
+        </div>
       </div>
       <form method="dialog"><button class="secondary-button modal-close-button" aria-label="Spielerprofil schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></form>
-    </div>
+    </header>
     <div id="profile" class="player-profile-content"></div>
   </dialog>
   <template id="winner-trophy">
@@ -107,6 +117,7 @@
         </button>
         <form method="dialog"><button class="secondary-button modal-close-button" aria-label="Dartzähler schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></form>
       </div>
+      <div class="dart-header-matchup"></div>
     </header>
     <div class="dart-body"></div>
     <section class="dart-body dart-settings" id="dart-settings" aria-labelledby="dart-settings-title" hidden></section>

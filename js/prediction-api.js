@@ -18,6 +18,7 @@ function predictionApi() {
       else localStorage.removeItem(key);
       temporarySessions.delete(tournament);
     } catch { temporarySessions.set(tournament, token); }
+    window.dispatchEvent(new Event('turniere-dart-session'));
   }
 
   async function call(action, tournament, args) {
@@ -33,10 +34,7 @@ function predictionApi() {
 
   async function login(tournament, player, pin) {
     const result = await call('login', tournament, { p_player: player, p_pin: pin });
-    if (result.token) {
-      setToken(tournament, result.token);
-      window.dispatchEvent(new Event('turniere-dart-session'));
-    }
+    if (result.token) setToken(tournament, result.token);
     return result.error;
   }
 
@@ -55,10 +53,7 @@ function predictionApi() {
         }),
       logout: async () => {
         await call('logout', tournament, { p_token: token });
-        if (token === tokenFor(tournament)) {
-          setToken(tournament, null);
-          window.dispatchEvent(new Event('turniere-dart-session'));
-        }
+        if (token === tokenFor(tournament)) setToken(tournament, null);
       }
     };
   }

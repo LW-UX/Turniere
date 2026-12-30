@@ -121,7 +121,6 @@
 }
 .stat-split-row h3, .player-profile-stats, .player-profile-stat-value { margin: 0; }
 .player-profile-stat { padding-block: .35rem; }
-.player-profile-stat + .player-profile-stat { border-top: 1px solid var(--border); }
 .player-profile-stat-value {
   font: var(--heading-font-weight) calc(var(--text-heading) * .75)/1 var(--font-heading);
   letter-spacing: var(--heading-letter-spacing);
@@ -129,6 +128,7 @@
 }
 .dart-stats-distribution { border-top: 1px solid transparent; padding-top: .35rem; }
 .dart-stats-distribution[open] { border-top-color: var(--border); }
+.player-profile-content .dart-stats-distribution { border-top: 0; }
 .dart-stats-distribution summary { display: inline-block; list-style: none; cursor: var(--cursor-pointer); font-weight: 500; }
 .dart-stats-distribution summary::-webkit-details-marker { display: none; }
 .dart-stats-distribution[open] summary { margin-bottom: .35rem; }
@@ -175,7 +175,6 @@
   .profile-login { width: 100%; }
   .profile-login button { justify-self: stretch; }
 }
-.stat-form { display: flex; gap: .25rem; }
 .form-chip {
   display: inline-flex;
   align-items: center;

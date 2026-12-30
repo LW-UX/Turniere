@@ -15,6 +15,7 @@ function dartsView({ element, onChange, saveShared }) {
   const throwIcon = document.querySelector('#dart-throw-icon');
   const title = dialog.querySelector('#dart-counter-title');
   const meta = dialog.querySelector('.dart-meta');
+  const matchup = dialog.querySelector('.dart-header-matchup');
   const feedback = dialog.querySelector('.dart-feedback');
   const inputModeKey = 'turniere:dart-input-mode';
   let event, match, session, state, mode, starter, busy, pendingRunId, sharedStats, opener;
@@ -70,8 +71,10 @@ function dartsView({ element, onChange, saveShared }) {
     body.classList.toggle('dart-live-body', !!state?.leg);
     body.replaceChildren();
     settings.replaceChildren();
+    const stand = detailsOnly && !isPlayed(match) ? publishedStand() : null;
+    renderMatchup(stand);
     const panel = showSettings ? settings : body;
-    if (detailsOnly && !isPlayed(match)) renderMatchDetails();
+    if (detailsOnly && !isPlayed(match)) renderMatchDetails(stand);
     else if (showSettings) renderSettings();
     else if (!session) renderSetup();
     else if (confirmation?.reset) renderConfirmation(body);
@@ -294,6 +297,7 @@ function dartsView({ element, onChange, saveShared }) {
       const active = i === state.active;
       const player = element('section', undefined, 'dart-board' + (active ? ' dart-board-active' : ''));
       const label = element('h3', name, 'dart-player');
+      label.append(element('span', dartNicknames.get(name), 'player-nickname'));
       label.append(element('small', active ? 'Am Wurf' : ' ', 'dart-turn'));
       const visits = currentLeg.visits.filter(visit => visit.player === i);
       const leg = dartStats([currentLeg], i);
@@ -590,13 +594,41 @@ function dartsView({ element, onChange, saveShared }) {
     }
   }
 
-  function renderMatchDetails() {
-    const names = match.pairing.slice(0, 2);
+  function publishedStand() {
     const live = event.dartOnline?.live;
-    const stand = event.dartOnline ? (live && live.id === match.fixture?.id ? live : null)
+    return event.dartOnline ? (live && live.id === match.fixture?.id ? live : null)
       : match.dart ? publishedDartScore(match.dart) : null;
+  }
+
+  function renderMatchup(stand) {
+    matchup.hidden = !!state?.leg && !detailsOnly && settings.hidden && !confirmation?.reset;
+    if (matchup.hidden) return;
+    const names = session?.names ?? match.pairing.slice(0, 2);
     if (stand) {
-      body.append(element('h3', 'Live · Leg ' + stand.leg), dartLiveMatchup(stand, names, element));
+      matchup.replaceChildren(dartLiveMatchup(stand, names, element, true));
+      return;
+    }
+
+    const score = element('div', undefined, 'dart-final-score');
+    const result = element('div', undefined, 'dart-final-result');
+    const showScore = state && (!detailsOnly || state.finished);
+    result.append(
+      element(showScore ? 'strong' : 'span', showScore ? state.score.join(':') : 'vs.', 'dart-result-value'),
+      element('span', showScore ? 'Legs' : undefined, 'hint')
+    );
+    const players = names.map(name => {
+      const side = element('div', undefined, 'dart-matchup-player');
+      side.append(element('span', name, 'bill-name'), element('span', dartNicknames.get(name), 'player-nickname'));
+      return side;
+    });
+    score.append(players[0], result, players[1]);
+    matchup.replaceChildren(score);
+  }
+
+  function renderMatchDetails(stand) {
+    const names = match.pairing.slice(0, 2);
+    if (stand) {
+      body.append(element('h3', 'Live · Leg ' + stand.leg));
       const stats = stand.statistics?.match?.map(side => side ? combineDartStats([side]) : null);
       if (stats?.some(Boolean)) body.append(...matchStats(names, stats));
       else body.append(element('p', 'Für diese Partie sind noch keine Live-Wurfstatistiken verfügbar.', 'hint'));
@@ -605,11 +637,9 @@ function dartsView({ element, onChange, saveShared }) {
     } else {
       const players = tournamentStats(event).players;
       const stats = names.map(name => players.find(row => row.name === name)?.darts ?? null);
-      const duel = element('div', undefined, 'dart-final-score');
-      duel.append(element('span', names[0]), element('span', 'vs.', 'hint'), element('span', names[1]));
-      body.append(element('h3', 'Spielervergleich vor der Partie'), duel);
-      if (!stats.some(Boolean)) body.append(element('p', 'Für diese Spieler liegen noch keine Wurfstatistiken vor.', 'hint'));
-      body.append(...matchStats(names, stats));
+      body.append(element('h3', 'Spielervergleich vor der Partie'));
+      if (stats.some(Boolean)) body.append(...matchStats(names, stats));
+      else body.append(element('p', 'Für diese Spieler liegen noch keine Wurfstatistiken vor.', 'hint'));
     }
   }
 
@@ -641,16 +671,18 @@ function dartsView({ element, onChange, saveShared }) {
       if (description) th.title = description;
       row.append(cells[0], th, cells[1]);
 
+      const total = (values[0] ?? 0) + (values[1] ?? 0);
+      const comparable = values.every(value => value != null);
+      if (total <= 0 || (!isRate && !comparable)) continue;
+
       const visual = rows.insertRow();
       visual.setAttribute('aria-hidden', 'true');
       const cell = visual.insertCell();
       cell.colSpan = 3;
       const tracks = element('div', undefined, 'dart-stat-tracks');
-      const total = (values[0] ?? 0) + (values[1] ?? 0);
-      const comparable = values.every(value => value != null);
       for (const [i, value] of values.entries()) {
         const track = element('span', undefined, 'stat-track');
-        const share = isRate ? value ?? 0 : comparable && total > 0 ? value / total : 0;
+        const share = isRate ? value ?? 0 : value / total;
         const other = values[1 - i];
         const leading = lowerIsBetter ? value < other : value > other;
         track.style.setProperty('--share', share * 100 + '%');
@@ -738,7 +770,7 @@ function dartsView({ element, onChange, saveShared }) {
   }
 
   function summaryTabs(stats) {
-    const menu = element('div', undefined, 'toggle dart-toggle dart-summary-tabs');
+    const menu = element('div', undefined, 'site-nav dart-summary-tabs');
     menu.setAttribute('role', 'tablist');
     menu.setAttribute('aria-label', 'Partiedetails');
     const historyMessage = sharedStats && event.dartOnline && !event.dartOnline.canWrite
@@ -751,7 +783,9 @@ function dartsView({ element, onChange, saveShared }) {
         : [element('p', historyMessage, 'hint')]]
     ];
     const tabs = sections.map(([id, label, content]) => {
-      const tab = button(label, () => select(id));
+      const tab = element('button', label);
+      tab.type = 'button';
+      tab.onclick = () => select(id);
       tab.id = 'dart-' + id + '-tab';
       tab.setAttribute('role', 'tab');
       const panel = element('div', undefined, 'dart-summary-panel');
@@ -789,11 +823,6 @@ function dartsView({ element, onChange, saveShared }) {
   }
 
   function renderSummary() {
-    const score = element('div', undefined, 'dart-final-score');
-    const result = element('div', undefined, 'dart-final-result');
-    result.append(element('strong', state.score.join(':')), element('span', 'Legs', 'hint'));
-    score.append(element('span', session.names[0]), result, element('span', session.names[1]));
-    body.append(score);
     if (!session.finishedAt) {
       const actions = element('div', undefined, 'dart-toolbar');
       actions.append(button('Letzte Aufnahme zurück', undo, { key: 'undo' }),

@@ -16,6 +16,7 @@
   const predictionNav = document.querySelector('#prediction-nav');
   const predictionLinks = [...predictionNav.querySelectorAll('a')];
   const pageTitle = document.querySelector('.page-title');
+  const pageIdentity = document.querySelector('#page-identity');
   const profileTitleAction = document.querySelector('#profile-title-action');
   let statisticsMode = 'season';
   const nav = [...document.querySelectorAll('.site-app-bar .site-nav a')];
@@ -24,8 +25,10 @@
   const dialog = document.querySelector('.player-profile-dialog');
   const counterDialog = document.querySelector('#dart-counter');
   const profile = document.querySelector('#profile');
+  const profileIdentity = dialog.querySelector('.player-profile-identity-row');
   const statistics = statisticsView({ element, section, widget, playerButton, participant, showProfile, table, matchStatisticsButton });
   const accountApi = predictionApi();
+  let viewerName;
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
     setPageTitle, linkTo });
@@ -63,7 +66,14 @@
   }
 
   function participant(event, name) {
-    return participantKnown(event, name) ? playerButton(event, name) : element('span', name);
+    if (participantKnown(event, name)) return playerButton(event, name);
+    const placeholder = element('span', name);
+    const semifinal = name.match(/\bHF \d+$/);
+    if (semifinal) {
+      placeholder.replaceChildren(name.slice(0, semifinal.index),
+        element('span', semifinal[0], 'semifinal-reference'));
+    }
+    return placeholder;
   }
 
   function dartAction(event, match, prominent = false) {
@@ -104,7 +114,8 @@
     return control;
   }
 
-  function duel(event, match, current, vertical = false) {
+  function duel(event, match, current, layout = 'list') {
+    const vertical = layout === 'bracket';
     const played = isPlayed(match);
     const card = element('article', undefined, 'match-card ' + (vertical ? 'tree-card' : 'mc'));
     card.classList.toggle('dart-match-row', !vertical && event.dartOut === 'double');
@@ -120,7 +131,9 @@
     const [a, b, x, y] = match.pairing;
     for (const [index, name] of [a, b].entries()) {
       const field = element('div', undefined, 'match-team mc-team-' + (index + 1));
-      field.append(participant(event, name));
+      const player = participant(event, name);
+      if (layout !== 'queue' && player.classList.contains('player-profile-link')) markViewerName(player, name);
+      field.append(player);
       if (played) {
         field.classList.add((index ? y > x : x > y) ? 'is-winner' : 'is-loser');
         if (vertical) field.append(element('strong', index ? y : x, 'score'));
@@ -146,8 +159,18 @@
     return list;
   }
 
+  function showPlayerIdentity(identity, name) {
+    const avatar = identity.querySelector('.player-profile-avatar');
+    const nickname = identity.querySelector('.player-nickname');
+    avatar.textContent = name?.slice(0, 2) ?? '';
+    avatar.hidden = !name;
+    nickname.textContent = dartNicknames.get(name) ?? '';
+    nickname.hidden = !nickname.textContent;
+  }
+
   function showProfile(name, meta, ...parts) {
-    document.querySelector('#name').textContent = name;
+    profileIdentity.querySelector('h2').textContent = name;
+    showPlayerIdentity(profileIdentity, name);
     document.querySelector('#profile-meta').textContent = meta;
     profile.replaceChildren(...parts);
     if (!dialog.open) dialog.showModal();
@@ -164,8 +187,35 @@
     return button;
   }
 
-  function table(event, title, rows, { groupScoring = false, sortable = true, places, careerProfile } = {}) {
-    const grid = element('table', undefined, groupScoring ? 'rt ranking-table with-points' : 'rt ranking-table');
+  function markViewerName(node, name) {
+    node.dataset.viewerName = name;
+    node.classList.toggle('viewer-player', name === viewerName);
+    return node;
+  }
+
+  function showViewerName(name) {
+    viewerName = name;
+    for (const node of content.querySelectorAll('[data-viewer-name]')) {
+      node.classList.toggle('viewer-player', node.dataset.viewerName === viewerName);
+    }
+  }
+
+  async function refreshViewer() {
+    const token = accountApi?.tokenFor(upcoming.id);
+    showViewerName(undefined);
+    if (!token) return;
+    try {
+      const data = await accountApi.load(upcoming.id);
+      if (accountApi.tokenFor(upcoming.id) === token) {
+        showViewerName(data.players.find(player => player.id === data.viewer)?.name);
+      }
+    } catch {
+      // The schedule remains available while the account service is unreachable.
+    }
+  }
+
+  function table(event, title, rows, { sortable = true, places, careerProfile } = {}) {
+    const grid = element('table', undefined, 'rt ranking-table');
     grid.setAttribute('aria-label', title);
     const header = grid.createTHead().insertRow();
     const body = grid.createTBody();
@@ -177,7 +227,6 @@
       ] : []),
       ['played', 'Ptn', 'Partien'], ['wins', 'S', 'Siege'],
       ...(careerProfile ? [['winRate', 'Sieg-%', 'Siegquote']] : [['losses', 'N', 'Niederlagen']]),
-      ...(groupScoring ? [['points', 'Pkt', 'Punkte']] : []),
       ['legs', 'Legs'], ['diff', 'Diff', 'Legdifferenz']
     ];
     for (const [key, label, full = label] of columns) {
@@ -220,15 +269,15 @@
           tr.onclick = e => {
             if (!button.contains(e.target)) button.click();
           };
-          player.append(button);
+          player.append(markViewerName(button, row.name));
         } else {
-          player.append(playerButton(event, row.name));
+          player.append(markViewerName(playerButton(event, row.name), row.name));
         }
         tr.append(rank, player);
         for (const [field] of columns.slice(2)) {
           let value = row[field];
           const cell = element('td', undefined, 'col-' + field);
-          if (field === 'points' || field === 'titles') cell.classList.add('rank-score');
+          if (field === 'titles') cell.classList.add('rank-score');
           if (field === 'legs') value = row.played ? row.won + ':' + row.lost : '—';
           if (field === 'winRate') value = value == null ? '—' : value.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 1 });
           if (field === 'diff') {
@@ -397,8 +446,8 @@
     const block = element('div', undefined, 'stage');
     block.append(playbill(event, rounds, featured));
     const strip = element('div', undefined, 'queue');
-    for (const { title, match, current } of slots.slice(0, 3)) {
-      const item = duel(event, match, current ? match : null);
+    for (const { title, match } of slots.slice(0, 3)) {
+      const item = duel(event, match, undefined, 'queue');
       item.querySelector('.match-meta').replaceChildren(element('span', title), element('span', matchLabel(match)));
       strip.append(item);
     }
@@ -421,7 +470,7 @@
     const games = groupColumn('Spielplan', element('span', played + ' von ' + round.matches.length + ' Partien', 'hint'),
       matchList(event, round.matches, current));
     const ranking = groupColumn('Tabelle', element('span', places + ' Halbfinalplätze', 'hint qualifier-key'),
-      table(event, round.title, rows, { groupScoring: !!round.names, sortable: false, places }));
+      table(event, round.title, rows, { sortable: false, places }));
     const block = element('div', undefined, 'round-grid');
     block.append(games, ranking);
     const group = section(round.title, block);
@@ -432,12 +481,12 @@
   function finalSection(event, rounds, current) {
     const tree = element('div', undefined, 'bracket');
     const final = rounds.find(round => round.phase === 'final').matches[0];
-    const decider = duel(event, final, current, true);
+    const decider = duel(event, final, current, 'bracket');
     decider.classList.add('decider');
     if (isPlayed(final)) decider.querySelector('.is-winner').append(trophy());
     tree.append(decider);
     for (const semi of rounds.find(round => round.phase === 'semifinal').matches) {
-      tree.append(duel(event, semi, current, true));
+      tree.append(duel(event, semi, current, 'bracket'));
     }
     const placements = rounds.find(round => round.phase === 'placement').matches;
     const open = placements.filter(match => !isPlayed(match));
@@ -605,6 +654,8 @@
 
   function setPageTitle(title, action) {
     pageTitle.textContent = title;
+    showPlayerIdentity(pageIdentity, action ? title : undefined);
+    pageIdentity.parentElement.classList.toggle('account-profile-hero', !!action);
     profileTitleAction.replaceChildren(...(action ? [action] : []));
     profileTitleAction.hidden = !action;
   }
@@ -691,14 +742,36 @@
 
   window.addEventListener('popstate', readLocation);
   window.addEventListener('hashchange', readLocation);
+  window.addEventListener('turniere-dart-session', refreshViewer);
   window.addEventListener('storage', e => {
     const accountVisible = page === 'profil';
     const sessionVisible = accountVisible || !predictionNav.hidden;
+    if (e.key === null || e.key === predictionSessionKey(upcoming.id)) void refreshViewer();
     if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) {
       darts.refreshDetails(readSeason(selected));
       render(false);
     }
   });
+
+  for (const modal of [dialog, counterDialog]) {
+    const closeButton = modal.querySelector('form[method="dialog"] > button');
+    let pressedBackdrop = false;
+    const isBackdrop = event => {
+      if (event.target !== modal) return false;
+      const { left, right, top, bottom } = modal.getBoundingClientRect();
+      return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+    };
+    modal.addEventListener('pointerdown', event => {
+      pressedBackdrop = event.isPrimary && event.button === 0 && isBackdrop(event);
+    });
+    modal.addEventListener('pointercancel', () => { pressedBackdrop = false; });
+    modal.addEventListener('click', event => {
+      const dismiss = pressedBackdrop && isBackdrop(event);
+      pressedBackdrop = false;
+      if (dismiss) closeButton.click();
+    });
+  }
+
   function flushDartRender() {
     if (!pendingDartRender || counterDialog.open || dialog.open || selected !== upcoming) return;
     pendingDartRender = false;
@@ -712,6 +785,7 @@
     const changed = data === null && liveData === undefined || warning !== liveWarning ||
       JSON.stringify([data?.slots, data?.fixtures, data?.canWrite, data?.live?.id]) !==
       JSON.stringify([liveData?.slots, liveData?.fixtures, liveData?.canWrite, liveData?.live?.id]);
+    if (liveData?.canWrite && data?.canWrite === false) void refreshViewer();
     liveData = data;
     liveWarning = warning;
     if (changed) pendingDartRender = true;
@@ -721,4 +795,5 @@
   }, () => accountApi?.tokenFor(upcoming.id) ?? null);
   normalizeRoute(initialRoute);
   render();
+  void refreshViewer();
 })();

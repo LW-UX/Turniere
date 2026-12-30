@@ -147,6 +147,7 @@ h2 { margin-bottom: 1rem; }
 .rt .col-rank, .rt .rank-position { text-align: center; }
 .rt td:not(.col-name) { font-family: var(--font-mono); }
 .rt .col-name button { max-width: 100%; font-weight: 500; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.player-profile-link.viewer-player, .rt .col-name .viewer-player { color: var(--accent2); font-weight: 700; }
 .rt tr:last-child td { border-bottom: 0; }
 .rt .rank-position { color: var(--text); }
 .r1 .rank-position { color: var(--gold); font-weight: 700; }
@@ -186,10 +187,6 @@ h2 { margin-bottom: 1rem; }
   .rt .col-name { width: 27%; }
   .rt .col-legs { width: 20%; }
   .rt .col-diff { width: 14%; }
-  .rt.with-points .col-name { width: 26%; }
-  .rt.with-points .col-points { width: 14%; }
-  .rt.with-points .col-legs { width: 15%; }
-  .rt.with-points .col-diff { width: 11%; }
   .ranking-table .th-label-short { display: inline; }
   .ranking-table .th-label-full { display: none; }
 }
@@ -227,16 +224,47 @@ tbody button:focus-visible { color: var(--accent); }
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--bg);
   padding: 1.25rem var(--player-profile-shell-padding) 1rem;
-  border-bottom: 1px solid var(--border);
 }
+.player-profile-hero, .account-profile-hero {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface) 72%);
+}
+.player-profile-identity-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: clamp(.65rem, 3vw, 1.2rem);
+}
+.player-profile-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(3rem, 10vw, 4.5rem);
+  aspect-ratio: 1;
+  border-radius: var(--container-radius-sm);
+  background: var(--menu-selection-bg);
+  color: var(--accent);
+  font: 400 clamp(1.6rem, 5vw, 2.45rem)/1 var(--font-heading);
+  letter-spacing: var(--heading-letter-spacing);
+  text-transform: uppercase;
+}
+.player-nickname {
+  display: block;
+  color: var(--accent);
+  font: 600 var(--text-sm)/1.35 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.player-nickname:empty { display: none; }
+.player-profile-identity { min-width: 0; }
 .player-profile-identity h2 {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.player-profile-dialog .player-profile-identity h2 { font-size: calc(var(--text-heading) * 1.25); }
-.player-profile-meta { margin-top: .25rem; }
+.player-profile-dialog .player-profile-identity h2,
+.account-profile-hero .page-title { font-size: clamp(2.2rem, 6vw, 3.25rem); }
+.player-profile-dialog .player-profile-hero { align-items: flex-start; }
+.player-profile-dialog .modal-close-button { width: 40px; height: 40px; }
+.player-profile-meta { margin-top: .4rem; }
 .player-profile-content {
   container-type: inline-size;
   display: grid;
@@ -409,6 +437,11 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
 /* Spielplan */
 .sh { align-items: center; margin-bottom: 1.5rem; }
 .page-title { font-size: clamp(2rem, 4vw, 2.65rem); overflow-wrap: anywhere; }
+.sh.account-profile-hero {
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  border-radius: var(--container-radius-base);
+  flex-wrap: wrap;
+}
 #profile-title-action { margin-inline-start: auto; }
 .sh-meta { margin-left: auto; line-height: 1.25; font-size: var(--text-sm); color: var(--dim); }
 .phase, .ribbon, .bill-group, .tree-card .match-meta, .queue .match-meta {
@@ -452,13 +485,10 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   padding-bottom: .75rem;
 }
 .ribbon {
-  color: var(--bg);
-  background: var(--accent);
+  color: var(--accent);
   padding: .38rem 2rem;
-  min-width: 27%;
   margin: 0;
   white-space: pre-wrap;
-  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
 }
 .duel {
   display: grid;
@@ -556,6 +586,7 @@ table.rt tbody tr.qualifier { --ranking-row-bg: var(--menu-selection-bg); box-sh
 }
 .match-meta { color: var(--dim); font-size: var(--text-sm); text-wrap: balance; }
 .match-team { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.semifinal-reference { white-space: nowrap; }
 .is-winner { font-weight: 600; }
 .is-loser { color: var(--dim); font-weight: 400; }
 .mc .mc-team-1 { text-align: right; }
@@ -596,8 +627,6 @@ table.rt tbody tr.qualifier { --ranking-row-bg: var(--menu-selection-bg); box-sh
 .queue .mc + .mc { border-left: 1px solid var(--border); }
 .queue .match-meta { grid-column: 1 / -1; text-align: center; font-size: .68rem; }
 .queue .match-meta span + span::before { content: ' · '; }
-.queue .mc:first-child:not(.is-played) .match-meta,
-.queue .is-played + .mc .match-meta { color: var(--accent); }
 
 /* Turnierbaum */
 @media (width > 768px) {

@@ -1,4 +1,4 @@
-function dartLiveMatchup(stand, names, element) {
+function dartLiveMatchup(stand, names, element, showNicknames = false) {
   const score = element('span', undefined, 'dart-live-matchup');
   const legs = element('span', undefined, 'dart-live-legs');
   legs.append(element('strong', stand.legs.join(':'), 'score'), element('span', 'Legs', 'hint'));
@@ -6,7 +6,9 @@ function dartLiveMatchup(stand, names, element) {
     const active = stand.active === i;
     const player = element('span', undefined, 'dart-live-player');
     player.classList.toggle('dart-live-player-active', active);
-    player.append(element('strong', name), element('span', stand.rest[i], 'score dart-live-rest'),
+    player.append(element('strong', name, showNicknames ? 'bill-name' : undefined));
+    if (showNicknames) player.append(element('span', dartNicknames.get(name), 'player-nickname'));
+    player.append(element('span', stand.rest[i], 'score dart-live-rest'),
       element('span', 'Restpunkte', 'hint'), element('span', active ? 'Am Wurf' : undefined, 'dart-live-turn'));
     return player;
   });

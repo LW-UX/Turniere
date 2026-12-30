@@ -34,14 +34,6 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     return chip;
   }
 
-  function recentForm(row) {
-    const form = element('div', undefined, 'stat-split-row');
-    const chips = element('div', undefined, 'stat-form');
-    chips.append(...row.form.map(formChip));
-    form.append(element('h3', 'Letzte Partien'), chips);
-    return form;
-  }
-
   function matchHistory(event, name, title = 'Spielverlauf') {
     const list = element('div', undefined, 'player-profile-match-list');
     for (const match of matchesInOrder(displayRounds(event))) {
@@ -293,7 +285,6 @@ function statisticsView({ element, section, widget, playerButton, participant, s
       pair(metric('Quote im Entscheidungsleg', 'closeRate'))
     ];
     const root = element('div', undefined, 'stats player-statistics');
-    if (row.played) root.append(recentForm(row));
     root.append(section('Spiel- und Legbilanz', ...matchRows));
     if (showDartStats) {
       root.append(section('Wurfstatistik',
