@@ -14,8 +14,7 @@ const dartNicknames = new Map([
 // Reihenfolge und Ergebnisse laut Spielzettel. Die beiden Rangfolgen sind getrennt festgehalten.
 const archive = {
   id: 'dart-2026',
-  title: 'Saison 2026',
-  pickerLabel: 'WM26',
+  title: 'WM 2026',
   championPhoto: 'branding/siegerfoto-2026.jpg',
   preliminaryOrder: ['Ele', 'Jona', 'Nick', 'Niggl', 'Jonas', 'Sarhani', 'Felix'],
   finalOrder: ['Niggl', 'Nick', 'Ele', 'Jona', 'Jonas', 'Sarhani', 'Felix'],
@@ -54,7 +53,7 @@ const archive = {
 
 const upcoming = {
   id: 'dart-2027',
-  title: 'WM27',
+  title: 'WM 2027',
   startPoints: 301,
   dartOut: 'double',
   predictionScoring: { exact: 4, winner: 2, automaticOwnMatches: true },

@@ -224,7 +224,7 @@
 .dart-finish :is(summary, strong) { font-weight: 500; }
 .dart-finish summary { cursor: var(--cursor-pointer); }
 .dart-board-active .dart-finish { color: var(--accent); }
-.dart-finish-alternative { display: block; margin-top: .2rem; color: var(--dim); font-size: .72em; }
+.dart-finish-alternative { display: block; margin-top: .2rem; color: var(--accent); font-size: .72em; }
 .dart-finish .hint { font: .78rem var(--font-body); }
 
 .dart-leg-score, .dart-final-score {

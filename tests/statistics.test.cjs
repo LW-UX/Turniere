@@ -48,7 +48,7 @@ test('Offene Partien, fehlende Quoten und Platzhalter erzeugen keine Rekorde', (
   assert.equal(allTimeStats([event]).players.length, 0);
 });
 
-test('Ewige Tabelle fasst nur abgeschlossene Ausgaben zusammen und vergibt geteilte Ränge', () => {
+test('Ewige Tabelle fasst Ausgaben zusammen und vergibt geteilte Ränge', () => {
   const event = (a, b) => ({
     finalOrder: [a, b],
     rounds: [{ phase: 'final', winsNeeded: 2, matches: [[a, b, 2, 1]] }]
@@ -96,16 +96,17 @@ test('All-Time zählt Partien einmal, gewichtet Quoten und trennt Siegesserien n
   assert.deepEqual([a.shutouts, a.longest], [1, 2]);
 });
 
-test('Die Profilbilanz zählt laufende Ausgaben ohne zusätzliche Titel oder Podestplätze', () => {
+test('Die ewige Tabelle zählt laufende Ausgaben ohne zusätzliche Titel oder Podestplätze', () => {
   const ongoing = {
     ...upcoming,
     groups: [{ code: 'A', placeholders: ['Jona', 'Ludwig', 'Nick', 'Leon'] }],
     results: { 1: [2, 1] }
   };
-  const profile = allTimeStats([archive, ongoing], { includeOngoing: true });
+  const profile = allTimeStats([archive, ongoing]);
   const jona = profile.players.find(row => row.name === 'Jona');
   const ludwig = profile.players.find(row => row.name === 'Ludwig');
   assert.deepEqual([jona.played, jona.wins, jona.history[0].rank], [9, 5, null]);
   assert.deepEqual([ludwig.played, ludwig.titles, ludwig.finals, ludwig.podiums], [1, 0, 0, 0]);
-  assert.equal(allTimeStats([archive, ongoing]).played, 25);
+  assert.equal(profile.played, 26);
+  assert.equal(profile.players.find(row => row.name === 'Nick').entries, 1);
 });

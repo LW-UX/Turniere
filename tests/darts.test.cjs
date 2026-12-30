@@ -239,7 +239,7 @@ test('Legs gegen den Anwurf zählen pro Spieler nur aus regulären Partien mit A
   assert.equal(row(5).darts, undefined);
 });
 
-test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Ausgaben und wahrt fehlende Daten', () => {
+test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Partien und wahrt fehlende Daten', () => {
   const season = (year, rest, misses, completed = true) => {
     const checkout = { ...finish(rest, 1), doubleAttempts: 1 };
     const blank = { ...visit(0), doubleAttempts: 0 };
@@ -259,14 +259,14 @@ test('All-Time summiert gemessene Wurfdaten aus abgeschlossenen Ausgaben und wah
   const live = season(2029, 36, 2, false);
   const stats = allTimeStats([live, second, first, archive]);
   const nick = stats.players.find(row => row.name === 'Nick');
-  assert.equal(stats.dartMatches, 2);
-  assert.equal(nick.dartMatches, 2);
-  assert.equal(nick.darts.average, (80 + 100) * 3 / 10);
-  assert.equal(nick.darts.checkoutRate, 4 / 8);
+  assert.equal(stats.dartMatches, 3);
+  assert.equal(nick.dartMatches, 3);
+  assert.equal(nick.darts.average, (80 + 100 + 72) * 3 / 15);
+  assert.equal(nick.darts.checkoutRate, 6 / 12);
   assert.equal(nick.darts.highestCheckout, 50);
   assert.equal(nick.darts.bestLeg, 1);
-  assert.equal(nick.darts.legsAgainstThrow, 2);
-  assert.equal(nick.legsWithThrowData, 4);
+  assert.equal(nick.darts.legsAgainstThrow, 3);
+  assert.equal(nick.legsWithThrowData, 6);
   assert.equal(stats.players.find(row => row.name === 'Niggl').darts, undefined);
 });
 

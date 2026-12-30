@@ -359,7 +359,7 @@
         banner.classList.add('arena--champion-photo');
         banner.style.setProperty('--champion-photo', `url("${event.championPhoto}")`);
       }
-      ribbon.textContent = 'Weltmeister  /  ' + event.title.replace('Saison ', '');
+      ribbon.textContent = 'Weltmeister  /  ' + event.title;
       caption.append('Finale  ·  ' + Math.max(x, y) + ':' + Math.min(x, y) + ' gegen ', participant(event, loser));
       return banner;
     }
@@ -627,7 +627,7 @@
 
   const options = seasons.map(season => {
     const option = document.querySelector('#season-option').content.firstElementChild.cloneNode(true);
-    option.textContent = season.pickerLabel ?? season.title;
+    option.textContent = season.title;
     option.addEventListener('click', () => {
       setMenuOpen(false);
       toggle.focus({ preventScroll: true });
@@ -690,7 +690,7 @@
 
   function renderHeader(event, current, rounds) {
     setMenuOpen(false);
-    document.querySelector('#season-picker-label').textContent = event.pickerLabel ?? event.title;
+    document.querySelector('#season-picker-label').textContent = event.title;
     options.forEach((option, i) => {
       const active = seasons[i].id === event.id;
       option.classList.toggle('active', active);
@@ -805,7 +805,9 @@
   }
 
   function flushDartRender() {
-    if (!pendingDartRender || modals.some(modal => modal.open) || selected !== upcoming && page !== 'profil') return;
+    const allTime = page === 'statistik' && statisticsMode === 'all-time';
+    if (!pendingDartRender || modals.some(modal => modal.open)) return;
+    if (selected !== upcoming && page !== 'profil' && !allTime) return;
     pendingDartRender = false;
     if (page === 'profil') account.update(readSeason(selected));
     else render(false);

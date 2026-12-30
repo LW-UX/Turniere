@@ -82,8 +82,8 @@
 .stat-ranking-more { display: grid; grid-template-rows: 1fr; }
 .stat-ranking-more[inert] { grid-template-rows: 0fr; }
 .stat-ranking-clip { min-height: 0; overflow: hidden; }
-.stat-ranking-clip .mini-rank-list {
-  margin-top: .65rem;
+.stat-ranking-clip .mini-rank-list { margin-top: .65rem; }
+.stat-ranking-clip .mini-rank-list:not(:has(.stat-track)) {
   border-top: 1px solid var(--border);
   padding-top: .65rem;
 }
@@ -128,6 +128,17 @@
 }
 .profile-statistics, .profile-statistics-body { display: grid; gap: 1.75rem; min-width: 0; }
 .profile-statistics-body > .hint { margin: 0; }
+.profile-placement {
+  margin: 0;
+  padding: .85rem 1rem;
+  border-radius: var(--container-radius-base);
+  background: linear-gradient(#06071599, #06071599), url('branding/arena.webp') center / cover;
+  text-align: center;
+  font: 400 var(--text-heading)/1 var(--font-heading);
+  letter-spacing: var(--heading-letter-spacing);
+  text-transform: uppercase;
+}
+.profile-placement .rank-position { font-weight: 400; }
 .profile-mode-toggle { justify-self: start; margin-inline-start: 0; }
 @media (width <= 768px) {
   .profile-mode-toggle { width: 100%; }
@@ -147,6 +158,20 @@
 .profile-overview > :last-child { grid-column: span 2; }
 .profile-overview > :first-child { display: flex; flex-direction: column; }
 .player-profile-content h2 { font-size: 1.7rem; }
+.history-header { margin-bottom: 1rem; gap: .4rem; }
+.history-header h2 { margin: 0; }
+.history-header .season-picker { padding: 0; }
+.history-header select {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: inherit;
+  padding: .5rem 1.8rem .5rem .7rem;
+  cursor: inherit;
+}
+.history-header select option { background: var(--surface); color: var(--text); }
 .profile-overview .widget + .widget { margin-top: 1rem; }
 .player-profile-match-list { display: grid; flex: 1; }
 .player-profile-match {
@@ -217,8 +242,7 @@
   text-align: center;
 }
 .profile-overview .player-profile-stat + .player-profile-stat { border-left: 1px solid var(--border); }
-.dart-summary, .dart-rankings { column-gap: clamp(1.5rem, 4vw, 3rem); }
-.dart-summary { row-gap: 1.5rem; }
+.dart-summary { gap: 1.5rem clamp(1.5rem, 4vw, 3rem); }
 .dart-summary h3 { margin-bottom: .35rem; font-size: .8rem; letter-spacing: .075em; }
 .dart-summary .stat-main {
   display: flex;
@@ -246,8 +270,6 @@
   stroke-linejoin: round;
 }
 .dart-summary .player-profile-stat { border-top: 1px solid var(--surface2); }
-.stats > .widget-group > .dart-rankings { margin-top: clamp(1.75rem, 4vw, 3rem); }
-.dart-ranking-column { display: grid; align-content: start; gap: 1.75rem; min-width: 0; }
 .visit-distribution-dialog {
   --dialog-width: 26rem;
   --player-profile-shell-padding: clamp(1rem, 4vw, 1.5rem);

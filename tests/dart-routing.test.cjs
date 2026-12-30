@@ -7,7 +7,7 @@ const source = readFileSync(require.resolve('../js/dart-routing.js'), 'utf8');
 const { dartRoute, dartPageUrl } = runInNewContext(source + '\n({ dartRoute, dartPageUrl })', { URL });
 const base = new URL('https://example.test/turniere/kapuziner-dart-wm/');
 
-test('Jede Online-Ansicht hat einen eigenen Pfad für WM27 und WM26', () => {
+test('Jede Online-Ansicht hat einen eigenen Pfad für WM 2027 und WM 2026', () => {
   for (const [page, path] of [['spielplan', ''], ['statistik', 'statistik/'], ['tippspiel', 'tippspiel/'],
     ['tippabgabe', 'tippabgabe/'], ['profil', 'profil/']]) {
     for (const archived of [false, true]) {

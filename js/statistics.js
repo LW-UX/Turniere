@@ -89,14 +89,15 @@ function rankGroups(players, key, ascending = false) {
   return places;
 }
 
-function allTimeStats(events, { includeOngoing = false } = {}) {
+function allTimeStats(events) {
   const scores = new Map();
   let played = 0, legs = 0, deciders = 0, dartMatches = 0, legsWithThrowData = 0;
   const careers = new Map();
   const chronological = [...events].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
   for (const event of chronological) {
-    if (!includeOngoing && !finalOrderFor(event, scheduleFor(event))) continue;
+    if (event.dartPreview) continue;
     const stats = tournamentStats(event);
+    if (!event.dartOnline && !event.finalOrder && stats.players.every(row => /^Spieler \d+$/.test(row.name))) continue;
     played += stats.played;
     legs += stats.legs;
     deciders += stats.deciders;
@@ -104,7 +105,7 @@ function allTimeStats(events, { includeOngoing = false } = {}) {
     legsWithThrowData += stats.legsWithThrowData;
     for (const [score, count] of stats.scores) scores.set(score, (scores.get(score) ?? 0) + count);
     for (const row of stats.players) {
-      if (includeOngoing && !row.rank && !row.played) continue;
+      if (!row.rank && !row.played) continue;
       const career = careers.get(row.name) ?? {
         name: row.name, titles: 0, finals: 0, semifinals: 0, podiums: 0, played: 0, wins: 0,
         won: 0, lost: 0, diff: 0, close: 0, closeWins: 0, shutouts: 0, longest: 0,

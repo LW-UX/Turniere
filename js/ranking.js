@@ -1,4 +1,4 @@
-// In der WM27-Gruppenphase zählt jeder Sieg drei Punkte.
+// In der WM 2027-Gruppenphase zählt jeder Sieg drei Punkte.
 function playerTotals(names, pairings, scoreGroups) {
   const rows = names.map(name => ({
     name, played: 0, wins: 0, losses: 0, points: 0, won: 0, lost: 0, diff: 0
