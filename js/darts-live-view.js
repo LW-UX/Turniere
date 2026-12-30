@@ -10,7 +10,16 @@ function dartLiveLabel(stand) {
   return label;
 }
 
+function dartStarterMarker(element) {
+  const marker = element('span', undefined, 'arena-starter');
+  marker.title = 'Anwurf im aktuellen Leg';
+  marker.append(element('span', marker.title, 'dart-history-announcement'),
+    document.querySelector('#dart-throw-icon').content.cloneNode(true));
+  return marker;
+}
+
 function dartLiveMatchup(stand, names, element, showNicknames = false) {
+  const starter = showNicknames ? liveLegStarter(stand) : null;
   const score = element('span', undefined, 'dart-live-matchup');
   const legs = element('span', undefined, 'dart-live-legs');
   legs.append(element('strong', stand.legs.join(':'), 'score'), element('span', 'Legs', 'hint'));
@@ -18,7 +27,9 @@ function dartLiveMatchup(stand, names, element, showNicknames = false) {
     const active = stand.active === i;
     const player = element('span', undefined, 'dart-live-player');
     player.classList.toggle('dart-live-player-active', active);
-    player.append(element('strong', name, showNicknames ? 'bill-name' : undefined));
+    const label = element('strong', name, showNicknames ? 'bill-name' : undefined);
+    if (starter === i) label.append(dartStarterMarker(element));
+    player.append(label);
     if (showNicknames) player.append(element('span', dartNicknames.get(name), 'player-nickname'));
     const rest = element('span', stand.rest[i], 'score dart-live-rest');
     rest.setAttribute('aria-label', stand.rest[i] + ' Restpunkte');

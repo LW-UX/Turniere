@@ -411,10 +411,7 @@
       : captions[round?.phase]);
     caption.append(captionText);
     if (showScore) {
-      const marker = element('span', undefined, 'arena-starter');
-      marker.title = 'Anwurf im aktuellen Leg';
-      marker.append(element('span', marker.title, 'dart-history-announcement'),
-        document.querySelector('#dart-throw-icon').content.cloneNode(true));
+      const marker = dartStarterMarker(element);
       const scores = sides.map(side => {
         const rest = element('strong', undefined, 'score arena-rest');
         const turn = element('span', 'Am Wurf', 'arena-turn');

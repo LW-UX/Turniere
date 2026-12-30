@@ -58,6 +58,8 @@ function dartsView({ element, onChange, saveShared }) {
 
   function redraw(focusKey) {
     const active = document.activeElement;
+    const activeTab = detailsOnly && body.contains(active) ? active.id : null;
+    const scrollTop = dialog.scrollTop;
     const previous = focusKey ?? active?.dataset.dartKey;
     const confirmed = !!session?.finishedAt;
     if (confirmed) settings.hidden = true;
@@ -80,6 +82,10 @@ function dartsView({ element, onChange, saveShared }) {
     else if (confirmation?.reset) renderConfirmation(body);
     else if (state.finished) renderSummary();
     else renderCounter();
+    if (detailsOnly) {
+      if (activeTab) document.getElementById(activeTab)?.focus({ preventScroll: true });
+      dialog.scrollTop = scrollTop;
+    }
     if (previous) {
       const buttons = [...panel.querySelectorAll('[data-dart-key]:enabled')];
       const target = buttons.find(control => control.dataset.dartKey === previous)
@@ -631,12 +637,34 @@ function dartsView({ element, onChange, saveShared }) {
     matchup.replaceChildren(score);
   }
 
+  function liveHistory(stand) {
+    if (!session?.visits) {
+      return [element('p', 'Der Aufnahmeverlauf ist für angemeldete, zählberechtigte Teilnehmer verfügbar.', 'hint')];
+    }
+    // Die Zählsitzung kann dem veröffentlichten Stand um mehrere Aufnahmen voraus sein.
+    const count = stand.statistics?.match?.reduce((sum, side) => sum + (side?.visits ?? 0), 0);
+    const published = count <= session.visits.length && replayDarts(event.startPoints, match.winsNeeded, {
+      starter: session.starter, visits: session.visits.slice(0, count)
+    });
+    const current = published?.leg ?? published?.legs?.at(-1);
+    if (!current || published.active !== stand.active ||
+        stand.rest.some((rest, i) => rest !== current.rest[i] || stand.legs[i] !== published.score[i])) {
+      return [element('p', 'Der Spielverlauf wird aktualisiert …', 'hint')];
+    }
+    const history = published.legs.map(legHistory);
+    if (published.leg) {
+      history.push(legHistory({ ...published.leg, score: published.score }, history.length));
+    }
+    return history;
+  }
+
   function renderMatchDetails(stand) {
     const names = match.pairing.slice(0, 2);
     if (stand) {
       const stats = stand.statistics?.match?.map(side => side ? combineDartStats([side]) : null);
-      if (stats?.some(Boolean)) body.append(...matchStats(names, stats));
-      else body.append(element('p', 'Für diese Partie sind noch keine Live-Wurfstatistiken verfügbar.', 'hint'));
+      const statistics = stats?.some(Boolean) ? matchStats(names, stats)
+        : [element('p', 'Für diese Partie sind noch keine Live-Wurfstatistiken verfügbar.', 'hint')];
+      summaryTabs(statistics, liveHistory(stand));
       const publishAt = event.dartOnline ? 0 : match.dart.session.live?.publishAt;
       if (publishAt > Date.now()) detailsTimer = setTimeout(() => redraw(), publishAt - Date.now());
     } else {
@@ -741,7 +769,7 @@ function dartsView({ element, onChange, saveShared }) {
     throwMarker.classList.add(leg.starter === 0 ? 'dart-history-throw--left' : 'dart-history-throw--right');
     throwMarker.title = 'Anwurf: ' + session.names[leg.starter];
     throwMarker.append(element('span', throwMarker.title, 'dart-history-announcement'), throwIcon.content.cloneNode(true));
-    const isBreak = leg.starter !== leg.winner;
+    const isBreak = leg.winner != null && leg.starter !== leg.winner;
     if (isBreak) throwMarker.append(element('strong', 'Break'));
     line.append(score, throwMarker);
     history.append(heading, line);
@@ -777,21 +805,13 @@ function dartsView({ element, onChange, saveShared }) {
     return history;
   }
 
-  function summaryTabs(stats) {
+  function summaryTabs(statistics, history) {
     const menu = element('div', undefined, 'site-nav dart-summary-tabs');
     menu.setAttribute('role', 'tablist');
     menu.setAttribute('aria-label', 'Partiedetails');
-    const historyMessage = sharedStats && event.dartOnline && !event.dartOnline.canWrite
-      ? 'Der Aufnahmeverlauf ist für angemeldete, zählberechtigte Teilnehmer verfügbar.'
-      : 'Für diese Partie ist kein Aufnahmeverlauf verfügbar.';
-    const statistics = matchStats(session.names, stats);
-    if (!stats.some(Boolean)) {
-      statistics.unshift(element('p', 'Für diese Partie liegen keine Wurfstatistiken vor.', 'hint'));
-    }
     const sections = [
       ['statistics', 'Statistik', statistics],
-      ['history', 'Spielverlauf', state.legs.length ? state.legs.map(legHistory)
-        : [element('p', historyMessage, 'hint')]]
+      ['history', 'Spielverlauf', history]
     ];
     const tabs = sections.map(([id, label, content]) => {
       const tab = element('button', label);
@@ -848,7 +868,15 @@ function dartsView({ element, onChange, saveShared }) {
     }
     const stats = session.names.map((_, i) => sharedStats?.[i] ? combineDartStats([sharedStats[i]])
       : state.legs.length ? dartStats(state.legs, i) : null);
-    summaryTabs(stats);
+    const statistics = matchStats(session.names, stats);
+    if (!stats.some(Boolean)) {
+      statistics.unshift(element('p', 'Für diese Partie liegen keine Wurfstatistiken vor.', 'hint'));
+    }
+    const historyMessage = sharedStats && event.dartOnline && !event.dartOnline.canWrite
+      ? 'Der Aufnahmeverlauf ist für angemeldete, zählberechtigte Teilnehmer verfügbar.'
+      : 'Für diese Partie ist kein Aufnahmeverlauf verfügbar.';
+    summaryTabs(statistics, state.legs.length ? state.legs.map(legHistory)
+      : [element('p', historyMessage, 'hint')]);
   }
 
   dialog.addEventListener('keydown', e => {

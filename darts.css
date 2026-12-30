@@ -57,7 +57,7 @@
     max-width: calc(100% - 1em);
     margin-inline: auto;
   }
-  .arena-starter {
+  .arena--live .arena-starter {
     position: absolute;
     left: calc(100% + .12em);
     font-size: .75em;
@@ -297,7 +297,13 @@ span.dart-result-value { color: var(--dim); }
   grid-template-columns: var(--points-width) minmax(0, 1fr);
   grid-template-areas: "rest name" "turn nickname";
 }
-.dart-live-player .bill-name { grid-area: name; }
+.dart-live-player .bill-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: .12em;
+}
+.dart-live-player:last-child .bill-name { flex-direction: row-reverse; }
 .dart-live-player .player-nickname { grid-area: nickname; }
 .dart-header-matchup .dart-live-rest { grid-area: rest; text-align: center; }
 .dart-header-matchup .dart-live-turn {
