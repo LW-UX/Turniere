@@ -415,7 +415,6 @@
       marker.title = 'Anwurf im aktuellen Leg';
       marker.append(element('span', marker.title, 'dart-history-announcement'),
         document.querySelector('#dart-throw-icon').content.cloneNode(true));
-      const scoreMarker = marker.cloneNode(true);
       const scores = sides.map(side => {
         const rest = element('strong', undefined, 'score arena-rest');
         const turn = element('span', 'Am Wurf', 'arena-turn');
@@ -435,11 +434,8 @@
           previousScore = signature;
           if (starter == null) {
             marker.remove();
-            scoreMarker.remove();
           } else {
             sides[starter].querySelector('.bill-name').append(marker);
-            if (starter === 0) versus.before(scoreMarker);
-            else versus.after(scoreMarker);
           }
           ribbon.textContent = (stand.finished ? 'Endstand' : 'Live') + '  /  ' + label;
           scores.forEach(({ rest, turn }, i) => {
