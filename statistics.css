@@ -128,7 +128,6 @@
 }
 .dart-stats-distribution { border-top: 1px solid transparent; padding-top: .35rem; }
 .dart-stats-distribution[open] { border-top-color: var(--border); }
-.player-profile-content .dart-stats-distribution { border-top: 0; }
 .dart-stats-distribution summary { display: inline-block; list-style: none; cursor: var(--cursor-pointer); font-weight: 500; }
 .dart-stats-distribution summary::-webkit-details-marker { display: none; }
 .dart-stats-distribution[open] summary { margin-bottom: .35rem; }
@@ -218,9 +217,41 @@
 .profile-overview .player-profile-stat + .player-profile-stat { border-left: 1px solid var(--border); }
 .stats-grid.profile-darts { gap: clamp(1.5rem, 4cqi, 3rem); }
 .profile-darts h3 { font-size: .8rem; letter-spacing: .075em; }
+.profile-darts > .widget > h3, .profile-average-heading {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+}
+.profile-average-heading { gap: .5rem; margin-bottom: .75rem; }
+.profile-average-heading h3 { margin: 0; }
+.secondary-button.visit-distribution-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-height: 0;
+  padding: 0;
+}
+.visit-distribution-trigger svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .profile-darts .stat-main { font-size: 3rem; }
 .profile-darts .player-profile-stat { border-top: 1px solid var(--surface2); }
-.profile-darts summary { font-size: .875rem; }
+.visit-distribution-dialog {
+  --dialog-width: 26rem;
+  --player-profile-shell-padding: clamp(1rem, 4vw, 1.5rem);
+}
+.visit-distribution-dialog h2 { margin: 0; font-size: clamp(1.5rem, 5vw, 1.85rem); }
+.visit-distribution-body { padding: .875rem var(--player-profile-shell-padding) var(--player-profile-shell-padding); }
+.visit-distribution-body .player-profile-stat { border-top: 1px solid var(--surface2); padding-block: .5rem; }
+.visit-distribution-body .heading-row { padding-bottom: .5rem; }
 @container (width < 46rem) {
   .profile-overview, .stats-grid.profile-darts { grid-template-columns: minmax(0, 1fr); }
   .profile-overview > :last-child { grid-column: auto; }
@@ -237,8 +268,6 @@
 .account-profile { display: grid; gap: 1.25rem; }
 .account-profile > .hint, .account-profile-content > .hint { margin: 0; }
 .account-profile-content { padding: .5rem 0 0; }
-.profile-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.profile-action { display: inline-flex; align-items: center; text-decoration: none; }
 .profile-login { display: grid; width: min(100%, 20rem); gap: 12px; }
 .profile-login label { display: grid; gap: 6px; color: var(--dim); font-size: var(--text-sm); font-weight: 600; }
 .profile-login :is(input, select) { width: 100%; border-radius: var(--input-radius); }

@@ -1,4 +1,4 @@
-function playerAccountView({ element, api, tournament, profileParts, setPageTitle, linkTo }) {
+function playerAccountView({ element, api, tournament, profileParts, setPageTitle }) {
   let page, event, details, viewer, profileKey;
 
   function loginForm(players, refresh) {
@@ -44,11 +44,6 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     return form;
   }
 
-  function shortcut(label, target) {
-    const link = element('a', label, 'secondary-button profile-action');
-    return linkTo(link, target, tournament);
-  }
-
   function update(season) {
     event = season;
     if (!viewer || !details?.isConnected) return;
@@ -69,13 +64,11 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     const signOut = element('button', 'Abmelden', 'secondary-button');
     signOut.type = 'button';
     setPageTitle(viewer.name, signOut);
-    const actions = element('div', undefined, 'profile-actions');
-    actions.append(shortcut('Zur Tippabgabe', 'tippabgabe'), shortcut('Zum Liveticker', 'spielplan'));
     const status = element('p', undefined, 'hint');
     status.setAttribute('role', 'status');
     status.hidden = true;
     details = element('div', undefined, 'player-profile-content account-profile-content');
-    target.replaceChildren(details, actions, status);
+    target.replaceChildren(details, status);
     update(event);
 
     signOut.addEventListener('click', async () => {

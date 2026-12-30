@@ -87,6 +87,21 @@
     </header>
     <div id="profile" class="player-profile-content"></div>
   </dialog>
+  <dialog class="dialog visit-distribution-dialog" id="visit-distribution" aria-labelledby="visit-distribution-title">
+    <header class="player-profile-hero heading-row heading-row--center heading-row--between">
+      <h2 id="visit-distribution-title">Aufnahmeverteilung</h2>
+      <form method="dialog"><button class="secondary-button modal-close-button" aria-label="Aufnahmeverteilung schließen" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></form>
+    </header>
+    <div class="visit-distribution-body">
+      <div class="heading-row heading-row--between hint" aria-hidden="true"><span>Punkte</span><span>Aufnahmen</span></div>
+      <div id="visit-distribution-counts"></div>
+    </div>
+  </dialog>
+  <template id="visit-distribution-trigger">
+    <button class="secondary-button visit-distribution-trigger" type="button" aria-label="Aufnahmeverteilung öffnen" aria-haspopup="dialog" aria-controls="visit-distribution" title="Aufnahmeverteilung">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 19.5h17M4.5 11.5h3v5h-3zM10.5 6.5h3v10h-3zM16.5 9.5h3v7h-3z"/></svg>
+    </button>
+  </template>
   <template id="winner-trophy">
     <svg class="winner-trophy" viewBox="0 0 28 32" aria-hidden="true" focusable="false">
       <path d="M8 3h12v5c0 5-2.4 8.5-6 10-3.6-1.5-6-5-6-10V3Z"/>

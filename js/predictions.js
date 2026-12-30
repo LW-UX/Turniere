@@ -128,6 +128,7 @@ function predictionView({ element, participant, linkTo, api }) {
     const value = element('span', scoreText(tip), 'prediction-table-value');
     const prefix = entry.automatic ? 'Automatischer Tipp · ' : '';
     if (entry.automatic) {
+      value.classList.add('is-automatic');
       const marker = element('span', 'Auto', 'prediction-table-auto');
       marker.setAttribute('aria-hidden', 'true');
       cell.append(marker);

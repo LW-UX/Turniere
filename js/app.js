@@ -24,14 +24,18 @@
   const content = document.querySelector('#content');
   const dialog = document.querySelector('.player-profile-dialog');
   const counterDialog = document.querySelector('#dart-counter');
+  const visitDistributionDialog = document.querySelector('#visit-distribution');
+  const modals = [dialog, counterDialog, visitDistributionDialog];
   const profile = document.querySelector('#profile');
   const profileIdentity = dialog.querySelector('.player-profile-identity-row');
-  const statistics = statisticsView({ element, section, widget, playerButton, participant, showProfile, table, matchStatisticsButton });
+  const statistics = statisticsView({
+    element, section, widget, playerButton, participant, showProfile, showVisitDistribution, table, matchStatisticsButton
+  });
   const accountApi = predictionApi();
   let viewerName;
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileParts: statistics.profileParts,
-    setPageTitle, linkTo });
+    setPageTitle });
   let liveData, liveWarning, updatePlaybillScore, playbillScoreTimer, pendingDartRender = false;
   const localFile = location.protocol === 'file:';
   const darts = dartsView({
@@ -177,6 +181,12 @@
     if (!dialog.open) dialog.showModal();
     else dialog.querySelector('.modal-close-button').focus({ preventScroll: true });
     dialog.scrollTop = 0;
+  }
+
+  function showVisitDistribution(counts) {
+    visitDistributionDialog.querySelector('#visit-distribution-counts').replaceChildren(counts);
+    visitDistributionDialog.showModal();
+    visitDistributionDialog.scrollTop = 0;
   }
 
   function playerButton(event, name) {
@@ -722,6 +732,7 @@
       if (a === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
+    visitDistributionDialog.close();
     dialog.close();
     profile.replaceChildren();
     document.querySelector('#name').textContent = '';
@@ -766,8 +777,9 @@
     }
   });
 
-  for (const modal of [dialog, counterDialog]) {
+  for (const modal of modals) {
     const closeButton = modal.querySelector('form[method="dialog"] > button');
+    modal.addEventListener('close', flushDartRender);
     let pressedBackdrop = false;
     const isBackdrop = event => {
       if (event.target !== modal) return false;
@@ -786,14 +798,12 @@
   }
 
   function flushDartRender() {
-    if (!pendingDartRender || counterDialog.open || dialog.open || selected !== upcoming) return;
+    if (!pendingDartRender || modals.some(modal => modal.open) || selected !== upcoming) return;
     pendingDartRender = false;
     if (page === 'profil') account.update(readSeason(selected));
     else render(false);
   }
 
-  counterDialog.addEventListener('close', flushDartRender);
-  dialog.addEventListener('close', flushDartRender);
   const liveConnection = dartLiveConnection(upcoming, (data, warning) => {
     if (localFile && data === null && !warning) warning = 'Der gemeinsame Spielplan ist gerade nicht erreichbar.';
     const changed = data === null && liveData === undefined || warning !== liveWarning ||

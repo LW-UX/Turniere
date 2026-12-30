@@ -1,4 +1,4 @@
-function statisticsView({ element, section, widget, playerButton, participant, showProfile, table, matchStatisticsButton }) {
+function statisticsView({ element, section, widget, playerButton, participant, showProfile, showVisitDistribution, table, matchStatisticsButton }) {
   const percent = value => value?.toLocaleString('de-DE', {
     style: 'percent', maximumFractionDigits: 1
   });
@@ -75,10 +75,12 @@ function statisticsView({ element, section, widget, playerButton, participant, s
 
   function visitDistribution(darts) {
     const distribution = element('details', undefined, 'dart-stats-distribution');
-    distribution.append(element('summary', 'Aufnahmeverteilung', 'secondary-button--dropdown'), factList(
-      dartVisitBands.map(([label, total]) => [label, darts ? count(total(darts)) : null])
-    ));
+    distribution.append(element('summary', 'Aufnahmeverteilung', 'secondary-button--dropdown'), visitCounts(darts));
     return distribution;
+  }
+
+  function visitCounts(darts) {
+    return factList(dartVisitBands.map(([label, total]) => [label, darts ? count(total(darts)) : null]));
   }
 
   function dartOverview(darts, breakWidget) {
@@ -270,18 +272,26 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     const { darts, legsWithThrowData } = row;
     if (!darts) return section('Wurfstatistik', element('p', 'Keine Wurfdaten für abgeschlossene Partien.', 'hint'));
 
-    function column(title, value, items, ...extra) {
-      return widget(title, statValue('div', value, 'stat-main'), factList(items), ...extra);
+    function column(title, value, items) {
+      return widget(title, statValue('div', value, 'stat-main'), factList(items));
     }
+    const scoring = column('3-Dart-Average', average(darts.average), [
+      ['First Nine Average', average(darts.firstNineAverage)],
+      ['Höchste Aufnahme', count(darts.highScore)],
+      ['180er', count(darts.bands[0])],
+      ['Aufnahmen 100+', count(darts.scores100)],
+      ['Aufnahmen bis 26', count(darts.scores26OrLess)]
+    ]);
+    const scoringTitle = scoring.querySelector('h3');
+    const heading = element('div', undefined, 'heading-row heading-row--center profile-average-heading');
+    const trigger = document.querySelector('#visit-distribution-trigger').content.firstElementChild.cloneNode(true);
+    trigger.onclick = () => showVisitDistribution(visitCounts(darts));
+    scoringTitle.replaceWith(heading);
+    heading.append(scoringTitle, trigger);
+
     const breakRate = legsWithThrowData ? darts.legsAgainstThrow / legsWithThrowData : null;
     const grid = statsRow(
-      column('3-Dart-Average', average(darts.average), [
-        ['First Nine Average', average(darts.firstNineAverage)],
-        ['Höchste Aufnahme', count(darts.highScore)],
-        ['180er', count(darts.bands[0])],
-        ['Aufnahmen 100+', count(darts.scores100)],
-        ['Aufnahmen bis 26', count(darts.scores26OrLess)]
-      ], visitDistribution(darts)),
+      scoring,
       column('Checkout-Quote', percent(darts.checkoutRate), [
         ['Checkouts', count(darts.checkouts)],
         ['Doppelversuche', count(darts.missingDoubleAttempts ? null : darts.doubleAttempts)],
