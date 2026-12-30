@@ -57,12 +57,8 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     const key = JSON.stringify([season.id, row, fixtures]);
     if (key === profileKey) return;
     profileKey = key;
-    if (row) {
-      const activeTab = details.querySelector('[data-profile-view][aria-selected="true"]');
-      const restoreFocus = activeTab && document.activeElement === activeTab;
-      details.replaceChildren(...profileParts(season, row, 'account-profile', activeTab?.dataset.profileView));
-      if (restoreFocus) document.getElementById(activeTab.id)?.focus({ preventScroll: true });
-    } else {
+    if (row) details.replaceChildren(...profileParts(season, row));
+    else {
       const message = season.id === tournament.id
         ? 'Deine Paarungen stehen nach der Auslosung fest.' : 'Für diese Ausgabe gibt es keine Spielstatistik für dich.';
       details.replaceChildren(element('p', message, 'hint'));
@@ -79,7 +75,7 @@ function playerAccountView({ element, api, tournament, profileParts, setPageTitl
     status.setAttribute('role', 'status');
     status.hidden = true;
     details = element('div', undefined, 'player-profile-content account-profile-content');
-    target.replaceChildren(actions, status, details);
+    target.replaceChildren(details, actions, status);
     update(event);
 
     signOut.addEventListener('click', async () => {

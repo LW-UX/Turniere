@@ -86,19 +86,21 @@
   }
 
   function matchStatisticsButton(event, match, score, className) {
-    if (event.dartOut !== 'double') return element('span', score, className);
+    const paired = event.dartOnline ? match.fixture?.players.every(Boolean)
+      : match.pairing.slice(0, 2).every(name => participantKnown(event, name));
+    if (event.dartOut !== 'double' || !isPlayed(match) && !paired) return element('span', score, className);
     const control = element('button', score, className + ' dart-statistics-action');
-    return bindDartAction(control, event, match, 'Partiedetails');
+    return bindDartAction(control, event, match, 'Partiedetails', true);
   }
 
-  function bindDartAction(control, event, match, label) {
+  function bindDartAction(control, event, match, label, details = false) {
     control.type = 'button';
     control.dataset.dartMatch = match.number;
     control.title = label;
     control.setAttribute('aria-haspopup', 'dialog');
     const description = label + ' · ' + matchLabel(match);
-    control.setAttribute('aria-label', isPlayed(match) ? description + ' · ' + match.pairing.slice(0, 2).join(' gegen ') : description);
-    control.onclick = () => darts.open(event, match, control);
+    control.setAttribute('aria-label', details ? description + ' · ' + match.pairing.slice(0, 2).join(' gegen ') : description);
+    control.onclick = () => darts.open(event, match, control, details);
     return control;
   }
 
@@ -110,7 +112,8 @@
     card.classList.toggle('is-current', match === current);
     card.classList.toggle('is-live', !!(match.dart || match.onlineLive) && !played);
     if (match === current) card.setAttribute('aria-current', 'step');
-    const meta = element('div', matchLabel(match), 'match-meta');
+    const meta = vertical ? matchStatisticsButton(event, match, matchLabel(match), 'match-meta')
+      : element('div', matchLabel(match), 'match-meta');
     const header = vertical ? element('div', undefined, 'tree-card-header heading-row heading-row--center heading-row--between') : null;
     if (header) header.append(meta);
     card.append(header ?? meta);
@@ -124,13 +127,12 @@
       }
       card.append(field);
       if (!vertical && !index) {
-        card.append(played ? matchStatisticsButton(event, match, x + ':' + y, 'mc-score score')
-          : element('small', 'vs.', 'mc-score hint'));
+        card.append(matchStatisticsButton(event, match, played ? x + ':' + y : 'vs.', played ? 'mc-score score' : 'mc-score hint'));
       }
     }
-    const action = played && !vertical ? null : dartAction(event, match);
+    const action = played ? null : dartAction(event, match);
     if (action) (header ?? card).append(action);
-    const details = played ? action ?? card.querySelector('.dart-statistics-action') : null;
+    const details = card.querySelector('.dart-statistics-action');
     if (details) {
       card.classList.add('has-dart-statistics');
       card.onclick = e => { if (!e.target.closest('button')) details.click(); };
@@ -306,7 +308,7 @@
     const label = matchLabel(match);
     ribbon.textContent = title + '  /  ' + label;
     banner.classList.toggle('arena--live', !!showScore);
-    const versus = element('span', 'vs.', 'versus');
+    const versus = matchStatisticsButton(event, match, 'vs.', 'versus');
     const legScore = element('div', undefined, 'arena-leg-score');
     const legCounts = [element('span', undefined, 'score'), element('span', undefined, 'score')];
     if (showScore) {
@@ -394,11 +396,9 @@
   function stage(event, rounds, slots, featured) {
     const block = element('div', undefined, 'stage');
     block.append(playbill(event, rounds, featured));
-    if (!featured) return block;
     const strip = element('div', undefined, 'queue');
-    for (const { title, match } of slots) {
-      if (match === featured.match) continue;
-      const item = duel(event, match);
+    for (const { title, match, current } of slots.slice(0, 3)) {
+      const item = duel(event, match, current ? match : null);
       item.querySelector('.match-meta').replaceChildren(element('span', title), element('span', matchLabel(match)));
       strip.append(item);
     }
@@ -622,7 +622,7 @@
     setPageTitle(title);
     const matches = rounds ? matchesInOrder(rounds) : [];
     const played = matches.filter(isPlayed).length;
-    const next = matchWindow(rounds).find(slot => slot.current)?.match;
+    const next = rounds && matchWindow(rounds).find(slot => slot.current)?.match;
     const phase = rounds?.find(round => round.matches.includes(next))?.phase;
     const phases = { group: 'Vorrunde', semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
     const schedule = current.dataset.section === 'spielplan' && !!rounds;
@@ -694,7 +694,10 @@
   window.addEventListener('storage', e => {
     const accountVisible = page === 'profil';
     const sessionVisible = accountVisible || !predictionNav.hidden;
-    if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) render(false);
+    if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) {
+      darts.refreshDetails(readSeason(selected));
+      render(false);
+    }
   });
   function flushDartRender() {
     if (!pendingDartRender || counterDialog.open || dialog.open || selected !== upcoming) return;
@@ -712,6 +715,7 @@
     liveData = data;
     liveWarning = warning;
     if (changed) pendingDartRender = true;
+    if (data && selected === upcoming) darts.refreshDetails(readSeason(selected));
     flushDartRender();
     drawLiveScore();
   }, () => accountApi?.tokenFor(upcoming.id) ?? null);

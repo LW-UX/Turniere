@@ -150,7 +150,11 @@ if (command === 'provision-dart-pins') {
 } else if (command === 'verify-import' || command === 'verify-live') {
   const query = command === 'verify-import'
     ? await readFile(new URL('../tests/check-kapuziner.sql', import.meta.url), 'utf8')
-    : `select (
+    : `with live_functions as (
+        select pg_get_functiondef('public.dart_live_save(text,text,integer,text[],uuid,integer,text,jsonb,integer)'::regprocedure) as save,
+          pg_get_functiondef('public.dart_live_snapshot(text,text)'::regprocedure) as snapshot
+      )
+      select (
         select count(*) from public.matches m
         join public.tournament_slots a on a.tournament_id = m.tournament_id and a.slot = m.slot_a
         join public.tournament_slots b on b.tournament_id = m.tournament_id and b.slot = m.slot_b
@@ -175,7 +179,12 @@ if (command === 'provision-dart-pins') {
         coalesce(has_function_privilege('anon', to_regprocedure('public.dart_live_snapshot(text,text)'), 'EXECUTE'), false) as viewer_can_read_score,
         coalesce(has_table_privilege('anon', to_regclass('dart_predictions.live_runs'), 'SELECT'), false) as viewer_can_read_visits,
         exists (select 1 from information_schema.columns where table_schema = 'dart_predictions'
-          and table_name = 'live_runs' and column_name = 'statistics') as aggregated_statistics`;
+          and table_name = 'live_runs' and column_name = 'statistics') as aggregated_statistics,
+        strpos(save, 'stand := stand || jsonb_build_object(''statistics''') > 0
+          and strpos(save, 'stand := stand || jsonb_build_object(''statistics''') < strpos(save, 'visible := case')
+          and strpos(save, 'interval ''10 seconds''') > 0
+          and strpos(snapshot, 'then r.previous_stand else r.stand end') > 0 as statistics_follow_delayed_stand
+      from live_functions`;
   const result = await rpc('tools/call', { name: 'execute_sql', arguments: { query } });
   if (result.isError) fail(result.content[0].text);
   console.log(result.content[0].text);

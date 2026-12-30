@@ -192,13 +192,31 @@ function replayDarts(startPoints, winsNeeded, session) {
 
 const dartAverage = (points, darts) => darts ? points * 3 / darts : null;
 
+function dartVisits1To26(stats) {
+  // Older published summaries only provide the combined range from 1 to 59.
+  return stats.visits1To26 ?? (stats.bands[5] === 0 ? 0 : null);
+}
+
+const dartVisitBands = [
+  ['180', stats => stats.bands[0]],
+  ['140–179', stats => stats.bands[1] + stats.bands[2]],
+  ['100–139', stats => stats.bands[3]],
+  ['60–99', stats => stats.bands[4]],
+  ['27–59', stats => {
+    const low = dartVisits1To26(stats);
+    return low == null ? null : stats.bands[5] - low;
+  }],
+  ['1–26', dartVisits1To26],
+  ['0', stats => stats.bands[6]]
+];
+
 function emptyDartTotals() {
   return {
     points: 0, darts: 0, firstNinePoints: 0, firstNineDarts: 0, visits: 0,
     highScore: 0, checkouts: 0, checkouts100: 0, checkoutPoints: 0, highestCheckout: 0, bestLeg: null,
     doubleAttempts: 0, missingDoubleAttempts: 0,
     scores100: 0, scores140: 0, scores26OrLess: 0,
-    legsAgainstThrow: 0,
+    legsAgainstThrow: 0, visits1To26: 0,
     bands: [0, 0, 0, 0, 0, 0, 0]
   };
 }
@@ -215,7 +233,7 @@ function summarizeDartTotals(totals) {
 function combineDartStats(parts) {
   const totals = emptyDartTotals();
   const additive = Object.keys(totals).filter(key =>
-    !['highScore', 'highestCheckout', 'bestLeg', 'bands', 'checkouts100', 'scores26OrLess'].includes(key));
+    !['highScore', 'highestCheckout', 'bestLeg', 'bands', 'checkouts100', 'scores26OrLess', 'visits1To26'].includes(key));
   for (const part of parts.filter(Boolean)) {
     for (const key of additive) totals[key] += part[key] ?? 0;
     // Older public summaries counted all visits of 26 or less unless they included the former Trebleless counter.
@@ -228,6 +246,8 @@ function combineDartStats(parts) {
     totals.highestCheckout = Math.max(totals.highestCheckout, part.highestCheckout);
     if (part.bestLeg != null) totals.bestLeg = Math.min(totals.bestLeg ?? part.bestLeg, part.bestLeg);
     totals.bands = totals.bands.map((count, i) => count + part.bands[i]);
+    const low = dartVisits1To26(part);
+    totals.visits1To26 = totals.visits1To26 == null || low == null ? null : totals.visits1To26 + low;
   }
   return summarizeDartTotals(totals);
 }
@@ -250,6 +270,7 @@ function dartStats(legs, player) {
       }
       const band = [180, 160, 140, 100, 60, 1, 0].findIndex(min => visit.points >= min);
       totals.bands[band]++;
+      totals.visits1To26 += Number(visit.points >= 1 && visit.points <= 26);
       if (count < 3) {
         totals.firstNinePoints += visit.points;
         totals.firstNineDarts += visit.darts;
@@ -289,9 +310,14 @@ const dartLiveDelay = 10_000;
 
 function dartLiveScore(state) {
   const leg = state.leg ?? state.legs.at(-1);
+  const legs = state.leg ? [...state.legs, state.leg] : state.legs;
+  const statistics = [0, 1].map(side => {
+    const stats = dartStats(legs, side);
+    return stats.visits ? stats : null;
+  });
   return {
     rest: leg.rest, legs: state.score, active: state.active,
-    leg: state.legs.length + Number(!!state.leg)
+    leg: state.legs.length + Number(!!state.leg), statistics: { match: statistics }
   };
 }
 

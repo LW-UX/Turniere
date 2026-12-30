@@ -47,7 +47,7 @@
 .arena-turn--active { visibility: visible; }
 .arena-turn--active, .arena-rest--active { color: var(--accent); }
 @media (width <= 768px) {
-  .arena--live .duel { padding-inline: .5rem; }
+  .arena--live .duel { column-gap: clamp(.55rem, 3cqi, 2rem); padding-inline: .5rem; }
   .arena--live .contender { max-width: 100%; }
   .arena--live .bill-name { font-size: clamp(1.75rem, 8cqi, 3.5rem); }
 }
@@ -346,8 +346,17 @@
 .dart-stat-tracks .stat-track.is-leading { --stat-track-color: var(--accent); }
 .dart-stat-comparison tr[aria-hidden] td { padding: 0 0 .35rem; }
 
-.dart-summary-tabs { width: 100%; }
-.dart-summary-tabs button { flex: 1 1 0; min-height: 44px; }
+:is(.dart-summary-tabs, .dart-starter-selection, .dart-setting-group > .dart-toggle) {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+:is(.dart-summary-tabs, .dart-starter-selection, .dart-setting-group > .dart-toggle) button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .dart-summary-panel { display: grid; gap: .75rem; min-width: 0; }
 .dart-summary-panel > .hint { margin: 0; padding-block: .5rem; }
 .dart-history-leg {
@@ -488,17 +497,6 @@
   }
   .dart-live-body:has(.dart-confirmation--attempts) {
     grid-template-rows: auto auto 1fr;
-  }
-  :is(.dart-starter-selection, .dart-setting-group > .dart-toggle) {
-    width: 100%;
-    flex-wrap: nowrap;
-  }
-  :is(.dart-starter-selection, .dart-setting-group > .dart-toggle) button {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 @media (max-width: 360px) {

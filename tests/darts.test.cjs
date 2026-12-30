@@ -8,12 +8,12 @@ const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(
 const {
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
   replayDarts, dartStats, combineDartStats, dartEvent,
-  publishedDartScore, scheduleDartLiveScore,
+  publishedDartScore, scheduleDartLiveScore, dartVisitBands,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
   replayDarts, dartStats, combineDartStats, dartEvent,
-  publishedDartScore, scheduleDartLiveScore,
+  publishedDartScore, scheduleDartLiveScore, dartVisitBands,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 })`);
 const snapshot = value => JSON.parse(JSON.stringify(value));
@@ -31,6 +31,8 @@ test('Der Livestand veröffentlicht nach 10 Sekunden nur die korrigierte Aufnahm
   const corrected = { state: adjusted, session: { live: scheduleDartLiveScore(pending, adjusted, 5000) } };
   assert.deepEqual(snapshot(publishedDartScore(corrected, 14999).rest), [301, 301]);
   assert.deepEqual(snapshot(publishedDartScore(corrected, 15000).rest), [201, 301]);
+  assert.equal(publishedDartScore(corrected, 14999).statistics.match[0], null);
+  assert.equal(publishedDartScore(corrected, 15000).statistics.match[0].highScore, 100);
   assert.equal(publishedDartScore(corrected, 15000).active, 1);
   assert.equal(scheduleDartLiveScore(corrected, initial.state, 7000), undefined);
 });
@@ -163,6 +165,16 @@ test('Scoring-Kennzahlen prüfen den Rest vor der Aufnahme und lassen erfolgreic
   const { scores26OrLessScoringOnly, ...olderStats } = stats;
   assert.equal(combineDartStats([stats, olderStats]).scores26OrLess, null);
   assert.equal(combineDartStats([stats, { ...olderStats, treblelessVisits: 0 }]).scores26OrLess, 4);
+});
+
+test('Aufnahmeverteilung trennt 1–26 und 27–59 und behält ältere Summen korrekt bei', () => {
+  const points = [0, 1, 26, 27, 59, 60, 99, 100, 139, 140, 159, 160, 179, 180];
+  const stats = dartStats([{ visits: points.map(value => ({ player: 0, points: value, darts: 3 })) }], 0);
+  const distribution = totals => dartVisitBands.map(([, total]) => total(totals));
+  assert.deepEqual(snapshot(distribution(stats)), [1, 4, 2, 2, 2, 2, 1]);
+  assert.deepEqual(snapshot(distribution(combineDartStats([stats, stats]))), [2, 8, 4, 4, 4, 4, 2]);
+  const { visits1To26, ...olderStats } = stats;
+  assert.deepEqual(snapshot(distribution(combineDartStats([stats, olderStats]))), [2, 8, 4, 4, null, null, 2]);
 });
 
 test('Öffentliche Saisonstatistik gewichtet Checkout-Quoten nach den Versuchen je Partie', () => {

@@ -1,3 +1,19 @@
+function dartLiveMatchup(stand, names, element) {
+  const score = element('span', undefined, 'dart-live-matchup');
+  const legs = element('span', undefined, 'dart-live-legs');
+  legs.append(element('strong', stand.legs.join(':'), 'score'), element('span', 'Legs', 'hint'));
+  const players = names.map((name, i) => {
+    const active = stand.active === i;
+    const player = element('span', undefined, 'dart-live-player');
+    player.classList.toggle('dart-live-player-active', active);
+    player.append(element('strong', name), element('span', stand.rest[i], 'score dart-live-rest'),
+      element('span', 'Restpunkte', 'hint'), element('span', active ? 'Am Wurf' : undefined, 'dart-live-turn'));
+    return player;
+  });
+  score.append(players[0], legs, players[1]);
+  return score;
+}
+
 function dartLiveView(panel) {
   let timer;
   let previousStand = '';
@@ -30,21 +46,7 @@ function dartLiveView(panel) {
       const heading = element('span', undefined, 'heading-row heading-row--center heading-row--between');
       heading.append(element('strong', (stand.finished ? 'Endstand · ' : 'Live · ') + label, 'dart-live-title'),
         element('span', 'Leg ' + stand.leg, 'hint'));
-      const score = element('span', undefined, 'dart-live-matchup');
-      const legs = element('span', undefined, 'dart-live-legs');
-      legs.append(element('strong', stand.legs.join(':'), 'score'), element('span', 'Legs', 'hint'));
-
-      const players = names.map((name, i) => {
-        const active = stand.active === i;
-        const player = element('span', undefined, 'dart-live-player');
-        player.classList.toggle('dart-live-player-active', active);
-        const turn = element('span', active ? 'Am Wurf' : undefined, 'dart-live-turn');
-        player.append(element('strong', name), element('span', stand.rest[i], 'score dart-live-rest'),
-          element('span', 'Restpunkte', 'hint'), turn);
-        return player;
-      });
-      score.append(players[0], legs, players[1]);
-      panel.replaceChildren(heading, score);
+      panel.replaceChildren(heading, dartLiveMatchup(stand, names, element));
     }
     panel.hidden = false;
 

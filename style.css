@@ -464,6 +464,7 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) 5cqi minmax(0, 1fr);
+  column-gap: clamp(.55rem, 3cqi, 2rem);
   width: 100%;
   padding: 1rem 5%;
 }
@@ -719,7 +720,7 @@ table.rt tbody tr.qualifier { --ranking-row-bg: var(--menu-selection-bg); box-sh
     padding-top: 1rem;
   }
   .ribbon { font-size: .69rem; padding: .3rem 1.4rem; }
-  .duel { grid-template-columns: 100%; padding: .6rem 0; gap: .3rem; justify-items: center; }
+  .duel { grid-template-columns: 100%; padding: .6rem 0; gap: .55rem; justify-items: center; }
   .contender { max-width: 86%; }
   .contender .bill-name { font-size: clamp(2.4rem, 13cqi, 3.5rem); margin: 0; transform: none; }
   .bill-group { font-size: .65rem; }
