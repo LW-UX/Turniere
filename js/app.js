@@ -364,7 +364,6 @@
       return banner;
     }
 
-    const semis = rounds.find(round => round.phase === 'semifinal').matches;
     const { match, title } = slot;
     const round = rounds.find(round => round.matches.includes(match));
     const shared = event.dartOnline?.live;
@@ -387,19 +386,15 @@
       if (i) center.append(showScore ? legScore : versus);
       const side = element('div', undefined, 'contender');
       const group = rounds.find(r => r.names?.includes(name));
-      const semi = semis.find(m => isPlayed(m) && m.pairing.slice(0, 2).includes(name));
       const player = playbillPlayer(event, name);
-      if (semi) {
-        const [a, b, x, y] = semi.pairing;
-        const score = name === a ? x + ':' + y : y + ':' + x;
-        side.append(player);
-        if (!showScore) side.append(element('div', score + ' gegen ' + (name === a ? b : a), 'bill-stat'));
-      } else if (group) {
+      if (group) {
         const rows = groupStandings(group);
         const row = rows.find(row => row.name === name);
         const place = rows.some(row => row.played) ? '  ·  Platz ' + row.rank : '';
         side.append(element('div', group.title + place, 'bill-group'), player);
-        if (!showScore) side.append(element('div', row.points + (row.points === 1 ? ' Punkt' : ' Punkte'), 'bill-stat'));
+        if (!showScore && round?.phase === 'group') {
+          side.append(element('div', row.points + (row.points === 1 ? ' Punkt' : ' Punkte'), 'bill-stat'));
+        }
       } else {
         side.append(player);
       }
@@ -416,10 +411,15 @@
       : captions[round?.phase]);
     caption.append(captionText);
     if (showScore) {
+      const marker = element('span', undefined, 'arena-starter');
+      marker.title = 'Anwurf im aktuellen Leg';
+      marker.append(element('span', marker.title, 'dart-history-announcement'),
+        document.querySelector('#dart-throw-icon').content.cloneNode(true));
+      const scoreMarker = marker.cloneNode(true);
       const scores = sides.map(side => {
         const rest = element('strong', undefined, 'score arena-rest');
         const turn = element('span', 'Am Wurf', 'arena-turn');
-        side.append(rest, element('span', 'Restpunkte', 'arena-rest-label'), turn);
+        side.append(rest, turn);
         rest.setAttribute('aria-live', 'polite');
         return { rest, turn };
       });
@@ -429,12 +429,22 @@
         const now = Date.now();
         const stand = local ? publishedDartScore(local, now) : liveData?.live;
         if (!stand || !local && stand.id !== match.fixture.id) return;
-        const signature = JSON.stringify([stand.rest, stand.legs, stand.leg, stand.active, stand.finished]);
+        const starter = liveLegStarter(stand);
+        const signature = JSON.stringify([stand.rest, stand.legs, stand.leg, stand.active, stand.finished, starter]);
         if (signature !== previousScore) {
           previousScore = signature;
+          if (starter == null) {
+            marker.remove();
+            scoreMarker.remove();
+          } else {
+            sides[starter].querySelector('.bill-name').append(marker);
+            if (starter === 0) versus.before(scoreMarker);
+            else versus.after(scoreMarker);
+          }
           ribbon.textContent = (stand.finished ? 'Endstand' : 'Live') + '  /  ' + label;
           scores.forEach(({ rest, turn }, i) => {
             rest.textContent = stand.rest[i];
+            rest.setAttribute('aria-label', stand.rest[i] + ' Restpunkte');
             const count = String(stand.legs[i]);
             if (legCounts[i].textContent !== count) legCounts[i].textContent = count;
             turn.classList.toggle('arena-turn--active', stand.active === i);

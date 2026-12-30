@@ -321,6 +321,19 @@ function dartLiveScore(state) {
   };
 }
 
+function liveLegStarter(stand) {
+  if (stand.active == null) return null;
+  const stats = stand.statistics?.match;
+  if (!stats) return null;
+
+  // Ein gewonnenes Leg mit eigenem Anwurf hat ungerade viele Aufnahmen, ein Break gerade.
+  // Nach Abzug der eigenen Anwurf-Siege bleibt die Parität des laufenden Legs.
+  const visits = (stats[0]?.visits ?? 0) + (stats[1]?.visits ?? 0);
+  const breaks = (stats[0]?.legsAgainstThrow ?? 0) + (stats[1]?.legsAgainstThrow ?? 0);
+  const holds = stand.legs[0] + stand.legs[1] - breaks;
+  return (visits - holds) % 2 === 0 ? stand.active : 1 - stand.active;
+}
+
 function publishedDartScore({ session, state }, now = Date.now()) {
   const pending = session.live;
   return pending?.publishAt > now ? pending.previous : dartLiveScore(state);

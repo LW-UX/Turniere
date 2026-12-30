@@ -586,7 +586,6 @@ details[open] > summary.secondary-button--dropdown::after { transform: translate
   align-items: start;
 }
 .group-round { scroll-margin-top: 5rem; }
-#content > .schedule-round + .schedule-round { margin-block-start: clamp(1rem, 3vw, 2rem); }
 .group-column-heading { margin-bottom: .75rem; }
 .group-column-heading h3 { margin: 0; }
 .group-column-heading .hint { white-space: nowrap; }
@@ -665,6 +664,7 @@ table.rt tbody tr.qualifier td:first-child { box-shadow: inset 3px 0 0 var(--acc
 
 /* Turnierbaum */
 @media (width > 768px) {
+  #content > .schedule-round + .schedule-round { margin-block-start: clamp(1rem, 3vw, 2rem); }
   .jump { display: none; }
 }
 .jump::after {
@@ -717,12 +717,25 @@ table.rt tbody tr.qualifier td:first-child { box-shadow: inset 3px 0 0 var(--acc
 .final-games .matches { padding-top: 1.2rem; border-top: 1px solid var(--border); }
 .final-games .mc { grid-template-columns: 1.6fr 1fr 3rem 1fr .6fr; }
 
+/* Ohne Endstand teilen sich Platzierungsspiele und Baum das Rundenraster. */
+@media (width > 768px) {
+  .final-games:only-child { display: contents; }
+  .final-games:only-child .matches {
+    order: -1;
+    align-self: center;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .final-games:only-child .bracket { align-self: center; margin-bottom: 0; }
+}
+
 @media (width <= 768px) {
   .sh { margin-bottom: 1rem; }
   .phase { display: none; }
   .round-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .final-round-grid { row-gap: 2rem; }
   #content:has(.stage) { gap: 2rem; }
+  #content > .schedule-round { margin-block-start: calc(var(--section-gap) - 2rem); }
   .bracket { gap: 2.5rem .7rem; }
   .tree-card { padding: .6rem clamp(.5rem, 3vw, 1rem) .25rem; }
   .tree-card .match-meta { letter-spacing: .07em; font-size: .68rem; }

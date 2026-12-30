@@ -8,7 +8,7 @@ const dartNicknames = new Map([
   ['Leon', 'The Cleaver'],
   ['Paul', 'Mr. 3:1'],
   ['Nick', 'The Punisher'],
-  ['Ele', 'El Triple Taco']
+  ['Ele', 'The Triple Taco']
 ]);
 
 // Reihenfolge und Ergebnisse laut Spielzettel. Die beiden Rangfolgen sind getrennt festgehalten.

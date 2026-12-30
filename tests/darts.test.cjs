@@ -8,17 +8,32 @@ const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(
 const {
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
   replayDarts, dartStats, combineDartStats, dartEvent,
-  publishedDartScore, scheduleDartLiveScore, dartVisitBands,
+  publishedDartScore, scheduleDartLiveScore, dartVisitBands, liveLegStarter,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
   replayDarts, dartStats, combineDartStats, dartEvent,
-  publishedDartScore, scheduleDartLiveScore, dartVisitBands,
+  publishedDartScore, scheduleDartLiveScore, dartVisitBands, liveLegStarter,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 })`);
 const snapshot = value => JSON.parse(JSON.stringify(value));
 const visit = total => ({ total });
 const finish = (total, checkoutDarts) => ({ total, checkoutDarts });
+
+test('Der Anwurf bleibt bei Wurfwechseln stabil und wechselt nach Break und eigenem Leggewinn', () => {
+  const visits = [
+    visit(180), visit(60), finish(121, 3),
+    visit(60), visit(180), visit(60), finish(121, 3)
+  ];
+  for (const starter of [0, 1]) {
+    for (let count = 0; count <= visits.length; count++) {
+      const session = { starter, visits: visits.slice(0, count) };
+      const state = replayDarts(301, 3, session);
+      const stand = publishedDartScore({ session, state });
+      assert.equal(liveLegStarter(stand), state.leg.starter);
+    }
+  }
+});
 
 test('Der Livestand veröffentlicht nach 5 Sekunden nur die korrigierte Aufnahme', () => {
   const replay = visits => replayDarts(301, 2, { starter: 0, visits });
