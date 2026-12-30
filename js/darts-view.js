@@ -638,8 +638,8 @@ function dartsView({ element, onChange, saveShared }) {
       const players = tournamentStats(event).players;
       const stats = names.map(name => players.find(row => row.name === name)?.darts ?? null);
       body.append(element('h3', 'Spielervergleich vor der Partie'));
-      if (stats.some(Boolean)) body.append(...matchStats(names, stats));
-      else body.append(element('p', 'Für diese Spieler liegen noch keine Wurfstatistiken vor.', 'hint'));
+      if (!stats.some(Boolean)) body.append(element('p', 'Für diese Spieler liegen noch keine Wurfstatistiken vor.', 'hint'));
+      body.append(...matchStats(names, stats));
     }
   }
 
@@ -673,7 +673,6 @@ function dartsView({ element, onChange, saveShared }) {
 
       const total = (values[0] ?? 0) + (values[1] ?? 0);
       const comparable = values.every(value => value != null);
-      if (total <= 0 || (!isRate && !comparable)) continue;
 
       const visual = rows.insertRow();
       visual.setAttribute('aria-hidden', 'true');
@@ -682,7 +681,7 @@ function dartsView({ element, onChange, saveShared }) {
       const tracks = element('div', undefined, 'dart-stat-tracks');
       for (const [i, value] of values.entries()) {
         const track = element('span', undefined, 'stat-track');
-        const share = isRate ? value ?? 0 : value / total;
+        const share = isRate ? (value ?? 0) : comparable && total > 0 ? value / total : 0;
         const other = values[1 - i];
         const leading = lowerIsBetter ? value < other : value > other;
         track.style.setProperty('--share', share * 100 + '%');
@@ -714,9 +713,10 @@ function dartsView({ element, onChange, saveShared }) {
         ['Highscore', side => side.visits ? side.highScore : null],
         ['Checkout-Average', side => side.checkoutAverage, formatDartAverage],
         ['Bestes Leg (Darts)', side => side.bestLeg, null, true],
-        ['Legs gegen Anwurf', side => side.legsAgainstThrow],
-        ...dartVisitBands.slice(1).map(([label, total]) => ['Aufnahmen ' + label, total])
-      ])
+        ['Legs gegen Anwurf', side => side.legsAgainstThrow]
+      ]),
+      statComparison(names, stats, 'Aufnahmeverteilung',
+        dartVisitBands.map(([label, total]) => ['Aufnahmen ' + label, total]))
     ];
   }
 
@@ -776,9 +776,12 @@ function dartsView({ element, onChange, saveShared }) {
     const historyMessage = sharedStats && event.dartOnline && !event.dartOnline.canWrite
       ? 'Der Aufnahmeverlauf ist für angemeldete, zählberechtigte Teilnehmer verfügbar.'
       : 'Für diese Partie ist kein Aufnahmeverlauf verfügbar.';
+    const statistics = matchStats(session.names, stats);
+    if (!stats.some(Boolean)) {
+      statistics.unshift(element('p', 'Für diese Partie liegen keine Wurfstatistiken vor.', 'hint'));
+    }
     const sections = [
-      ['statistics', 'Statistik', stats.some(Boolean) ? matchStats(session.names, stats)
-        : [element('p', 'Für diese Partie liegen keine Wurfstatistiken vor.', 'hint')]],
+      ['statistics', 'Statistik', statistics],
       ['history', 'Spielverlauf', state.legs.length ? state.legs.map(legHistory)
         : [element('p', historyMessage, 'hint')]]
     ];

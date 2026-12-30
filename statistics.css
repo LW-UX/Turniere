@@ -142,6 +142,17 @@
 }
 .profile-stat-pair > :only-child { grid-column: 1 / -1; }
 .profile-stat-pair .stat-main { font-size: clamp(2rem, 8cqi, 3.25rem); }
+.stat-main--with-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem .5rem;
+}
+.stat-inline-detail {
+  color: var(--dim);
+  font: 400 var(--text-sm)/1.35 var(--font-body);
+  white-space: nowrap;
+}
 .player-profile-match {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;

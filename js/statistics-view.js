@@ -257,11 +257,19 @@ function statisticsView({ element, section, widget, playerButton, participant, s
 
   function playerStatistics(row, showDartStats) {
     const player = playerMetrics(row);
-    function metric(title, key, detail, format = count) {
+    function metric(title, key, { detail, format = count, inlineDetail = false } = {}) {
       const value = player.played ? player[key] : null;
       const rate = key.endsWith('Rate');
-      const block = widget(title, statValue('div', value == null ? null : rate ? percent(value) : format(value), 'stat-main'));
-      if (value != null && detail) block.append(element('div', detail(player), 'stat-meta-line'));
+      const main = statValue('div', value == null ? null : rate ? percent(value) : format(value), 'stat-main');
+      const block = widget(title, main);
+      if (value != null && detail) {
+        if (inlineDetail) {
+          main.classList.add('stat-main--with-detail');
+          main.append(' ', element('span', detail(player), 'stat-inline-detail'));
+        } else {
+          block.append(element('div', detail(player), 'stat-meta-line'));
+        }
+      }
       if (value != null && rate) block.append(bar(value));
       return block;
     }
@@ -280,7 +288,7 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     const matchRows = [
       pair(metric('Siege', 'wins'), metric('Siegquote', 'winRate')),
       pair(metric('Längste Siegesserie', 'longest'), metric('Siege zu null', 'shutouts')),
-      pair(metric('Gewonnene Legs', 'won', row => 'Legdifferenz ' + signed(row.diff)),
+      pair(metric('Gewonnene Legs', 'won', { detail: row => 'Diff. ' + signed(row.diff), inlineDetail: true }),
         metric('Leggewinnquote', 'legRate')),
       pair(metric('Quote im Entscheidungsleg', 'closeRate'))
     ];
@@ -288,11 +296,11 @@ function statisticsView({ element, section, widget, playerButton, participant, s
     root.append(section('Spiel- und Legbilanz', ...matchRows));
     if (showDartStats) {
       root.append(section('Wurfstatistik',
-        pair(metric('3-Dart-Average', 'dartAverage', null, formatDartAverage),
-          metric('First Nine Average', 'firstNineAverage', null, formatDartAverage)),
+        pair(metric('3-Dart-Average', 'dartAverage', { format: formatDartAverage }),
+          metric('First Nine Average', 'firstNineAverage', { format: formatDartAverage })),
         pair(metric('180er', 'maximums'), metric('Schnellstes Leg (Darts)', 'bestLeg')),
         pair(metric('Höchstes Checkout', 'highestCheckout'),
-          metric('Checkout-Quote', 'checkoutRate', row => row.darts.checkouts + '/' + row.darts.doubleAttempts)),
+          metric('Checkout-Quote', 'checkoutRate', { detail: row => row.darts.checkouts + '/' + row.darts.doubleAttempts })),
         dartOverview(row.darts, breakWidget, true)));
     }
     return root;

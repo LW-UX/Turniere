@@ -115,13 +115,7 @@ table.rt.prediction-table .prediction-table-cell.is-own-match { color: var(--mut
   color: var(--dim);
   font: 500 var(--text-xs)/1 var(--font-body);
 }
-table.rt.prediction-table tbody tr.authenticated-player-highlight > * {
-  background-color: color-mix(in srgb, var(--accent2) 20%, var(--bg));
-}
-table.rt.prediction-table tbody tr.authenticated-player-highlight .prediction-table-account {
-  box-shadow: inset 3px 0 0 var(--accent2), inset -1px 0 0 var(--border);
-}
-.prediction-table .authenticated-player-highlight .player-profile-link { color: var(--accent2); font-weight: 700; }
+.prediction-table .authenticated-player-highlight .player-profile-link { color: var(--accent); font-weight: 700; }
 @media (hover: hover) {
   table.rt.prediction-table tbody tr:hover > *,
   table.rt.prediction-table :is(tbody td, thead th).is-column-hover { background-color: var(--surface2); }
