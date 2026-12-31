@@ -36,7 +36,7 @@ function statisticsView({
     return chip;
   }
 
-  function matchHistory(event, name, title) {
+  function matchHistory(event, name) {
     const list = element('div', undefined, 'player-profile-match-list');
     for (const match of matchesInOrder(displayRounds(event))) {
       const [a, b, x, y] = match.pairing;
@@ -57,7 +57,7 @@ function statisticsView({
       list.append(entry);
     }
     if (!list.childElementCount) list.append(element('p', 'Für diese Ausgabe sind keine Partien eingetragen.', 'hint'));
-    return title ? widget(title, list) : list;
+    return list;
   }
 
   function profile(event, name, mode = 'season', careerRank) {
@@ -319,35 +319,44 @@ function statisticsView({
     const body = element('div', undefined, 'profile-statistics-body');
     root.append(switcher, body);
     let entries, profileKey;
-    let historySeason = '';
+    let historySeason;
 
     function careerHistory() {
       const block = section('Spielverlauf');
-      const heading = block.querySelector('h2');
-      const header = element('div', undefined, 'heading-row heading-row--center heading-row--between history-header');
-      const picker = element('label', undefined, 'season-picker secondary-button secondary-button--dropdown');
-      const select = element('select');
-      select.setAttribute('aria-label', 'Saison im Spielverlauf');
-      select.add(new Option('Alle', ''));
-      const seasons = entries.map(entry => entry.event).sort((a, b) => b.id.localeCompare(a.id));
-      for (const season of seasons) {
-        select.add(new Option(season.title, season.id));
+      const seasons = [...entries].sort((a, b) => b.event.id.localeCompare(a.event.id));
+      if (historySeason !== null && !seasons.some(({ event }) => event.id === historySeason)) {
+        historySeason = seasons[0].event.id;
       }
-      if (!seasons.some(season => season.id === historySeason)) historySeason = '';
-      select.value = historySeason;
-      picker.append(select);
-      header.append(heading, picker);
-      const games = element('div');
-      block.append(header, games);
 
-      function showMatches() {
-        historySeason = select.value;
-        const selected = seasons.filter(season => !historySeason || season.id === historySeason);
-        games.replaceChildren(...selected.map(season =>
-          matchHistory(season, name, historySeason ? undefined : season.title)));
+      const panels = seasons.map(({ event: season, row }) => {
+        const group = element('div', undefined, 'history-season');
+        const heading = element('h3');
+        const toggle = element('button', season.title, 'secondary-button--dropdown stat-ranking-toggle');
+        toggle.type = 'button';
+        toggle.append(element('span', row.wins + ' S · ' + row.losses + ' N', 'history-record'));
+        toggle.setAttribute('aria-label', season.title + ', Siege: ' + row.wins + ', Niederlagen: ' + row.losses);
+        const panel = element('div', undefined, 'stat-ranking-more');
+        const clip = element('div', undefined, 'stat-ranking-clip');
+        clip.append(matchHistory(season, name));
+        panel.append(clip);
+        heading.append(toggle);
+        group.append(heading, panel);
+        block.append(group);
+        toggle.onclick = () => {
+          historySeason = historySeason === season.id ? null : season.id;
+          updatePanels();
+        };
+        return { id: season.id, toggle, panel };
+      });
+
+      function updatePanels() {
+        for (const { id, toggle, panel } of panels) {
+          const expanded = id === historySeason;
+          toggle.setAttribute('aria-expanded', String(expanded));
+          panel.inert = !expanded;
+        }
       }
-      select.onchange = showMatches;
-      showMatches();
+      updatePanels();
       return block;
     }
 

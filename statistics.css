@@ -158,21 +158,18 @@
 .profile-overview > :last-child { grid-column: span 2; }
 .profile-overview > :first-child { display: flex; flex-direction: column; }
 .player-profile-content h2 { font-size: 1.7rem; }
-.history-header { margin-bottom: 1rem; gap: .4rem; }
-.history-header h2 { margin: 0; }
-.history-header .season-picker { padding: 0; }
-.history-header select {
-  appearance: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  border: 0;
-  border-radius: inherit;
-  padding: .5rem 1.8rem .5rem .7rem;
-  cursor: inherit;
+.history-season + .history-season { border-top: 1px solid var(--border); }
+.history-season h3 { margin: 0; }
+.history-season .stat-ranking-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 0 1.5rem;
 }
-.history-header select option { background: var(--surface); color: var(--text); }
-.profile-overview .widget + .widget { margin-top: 1rem; }
+.history-record { letter-spacing: normal; font-size: var(--text-xs); }
+.history-season .player-profile-match-list { padding-bottom: .75rem; }
 .player-profile-match-list { display: grid; flex: 1; }
 .player-profile-match {
   display: grid;
