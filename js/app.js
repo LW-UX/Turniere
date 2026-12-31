@@ -37,12 +37,12 @@
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileContent: statistics.profileContent,
     setPageTitle });
-  let liveData, liveWarning, updatePlaybillScore, playbillScoreTimer, pendingDartRender = false;
+  let liveData, liveWarning, updatePlaybillScore, pendingDartRender = false;
   const localFile = location.protocol === 'file:';
   const darts = dartsView({
     element,
     saveShared: (...args) => liveConnection.save(...args),
-    onChange: event => event.dartOnline ? void liveConnection.refresh() : render(false)
+    onChange: () => void liveConnection.refresh()
   });
   const dartActionIcon = document.querySelector('#dart-action-icon');
 
@@ -66,8 +66,9 @@
   }
 
   function participantKnown(event, name) {
-    const names = event.finalOrder ?? event.groups.flatMap(group => group.placeholders);
-    return names.includes(name);
+    if (event.finalOrder) return event.finalOrder.includes(name);
+    return event.groups.some(group => group.placeholders.some((player, index) =>
+      player === name && event.dartOnline?.slots[group.code + (index + 1)] === name));
   }
 
   function participant(event, name) {
@@ -84,13 +85,12 @@
   function dartAction(event, match, prominent = false) {
     if (event.dartOut !== 'double') return null;
     const played = isPlayed(match);
-    if (!played && localFile && event.dartOnline) return null;
-    if (!played && !localFile && !event.dartPreview && !match.fixture?.players.every(Boolean)) return null;
-    if (!played && !match.dart && !match.onlineLive && (event.dartMatchRunning || event.dartStorageUnavailable
+    if (!played && (localFile || !match.fixture?.players.every(Boolean))) return null;
+    if (!played && !match.dart && !match.onlineLive && (event.dartMatchRunning
       || !match.test && !match.pairing.slice(0, 2).every(name => participantKnown(event, name)))) return null;
     const needsLogin = !played && event.dartOnline && !event.dartOnline.canWrite;
     const label = played ? 'Partiedetails' : needsLogin ? 'Zum Zählen anmelden'
-      : match.dart ? 'Weiterzählen' : event.dartPreview ? 'Lokal testen' : 'Dartzähler';
+      : match.dart ? 'Weiterzählen' : 'Dartzähler';
     const control = element('button', undefined, 'secondary-button dart-match-action' + (prominent && !played ? ' dart-primary' : ''));
     control.append(dartActionIcon.content.cloneNode(true));
     bindDartAction(control, event, match, label);
@@ -102,8 +102,7 @@
   }
 
   function matchStatisticsButton(event, match, score, className) {
-    const paired = event.dartOnline ? match.fixture?.players.every(Boolean)
-      : match.pairing.slice(0, 2).every(name => participantKnown(event, name));
+    const paired = match.fixture?.players.every(Boolean);
     if (event.dartOut !== 'double' || !isPlayed(match) && !paired) return element('span', score, className);
     const control = element('button', score, className + ' dart-statistics-action');
     return bindDartAction(control, event, match, 'Partiedetails', true);
@@ -279,7 +278,7 @@
           };
           player.append(markViewerName(button, row.name));
         } else {
-          player.append(markViewerName(playerButton(event, row.name), row.name));
+          player.append(markViewerName(participant(event, row.name), row.name));
         }
         tr.append(rank, player);
         for (const [field] of columns.slice(2)) {
@@ -367,8 +366,7 @@
     const { match, title } = slot;
     const round = rounds.find(round => round.matches.includes(match));
     const shared = event.dartOnline?.live;
-    const local = event.dartOnline ? null : match.dart;
-    const showScore = local || (shared && shared.id === match.fixture?.id);
+    const showScore = shared && shared.id === match.fixture?.id;
     const label = matchLabel(match);
     ribbon.textContent = title + '  /  ' + label;
     banner.classList.toggle('arena--live', !!showScore);
@@ -422,9 +420,8 @@
       captionText.setAttribute('aria-live', 'polite');
       let previousScore;
       updatePlaybillScore = () => {
-        const now = Date.now();
-        const stand = local ? publishedDartScore(local, now) : liveData?.live;
-        if (!stand || !local && stand.id !== match.fixture.id) return;
+        const stand = liveData?.live;
+        if (!stand || stand.id !== match.fixture.id) return;
         const starter = liveLegStarter(stand);
         const signature = JSON.stringify([stand.rest, stand.legs, stand.leg, stand.active, stand.finished, starter]);
         if (signature !== previousScore) {
@@ -447,17 +444,10 @@
           const captionLabel = 'Leg ' + stand.leg + (confirm ? '  ·  Ergebnis bestätigen' : '');
           if (captionText.textContent !== captionLabel) captionText.textContent = captionLabel;
         }
-        const publishAt = local?.session.live?.publishAt;
-        if (publishAt > now) playbillScoreTimer = setTimeout(drawLiveScore, publishAt - now);
       };
     }
     const action = dartAction(event, match, true);
     if (action) caption.append(action);
-    if (event.dartPreview) caption.append(element('p', 'Lokaler Test mit Beispielpaarungen', 'hint'));
-    else if (event.dartOnline && !match.fixture?.players.every(Boolean)) {
-      caption.append(element('p', 'Die Paarung steht noch nicht fest.', 'hint'));
-    }
-    if (event.dartStorageUnavailable) caption.append(element('p', 'Der Dartzähler-Speicher ist in diesem Browser nicht verfügbar.', 'hint'));
     return banner;
   }
 
@@ -556,7 +546,8 @@
     if (tests.length) content.append(section('Testpartien', matchList(event, tests, activeTest)));
     content.append(stage(event, rounds, slots, featured));
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
-    if (!localFile && event.dartOnline && !event.dartOnline.canWrite) {
+    if (!localFile && event.dartOnline && !event.dartOnline.canWrite
+        && event.dartOnline.fixtures.some(match => match.players.every(Boolean))) {
       const login = element('a', 'Zum Zählen anmelden', 'hint');
       content.append(linkTo(login, 'profil'));
     }
@@ -714,7 +705,6 @@
   }
 
   function drawLiveScore() {
-    clearTimeout(playbillScoreTimer);
     updatePlaybillScore?.();
   }
 
@@ -722,11 +712,7 @@
     pendingDartRender = false;
     const section = page === 'tippabgabe' ? 'tippspiel' : page;
     const current = nav.find(a => a.dataset.section === section) || nav[0];
-    const showExampleGroups = liveData
-      ? !liveData.live && !liveData.fixtures.some(match => match.players.every(Boolean))
-      : localFile && (liveData === null || !!liveWarning);
-    const livePreview = section === 'spielplan' && selected === upcoming && showExampleGroups;
-    const event = livePreview ? { ...dartEvent(selected), dartPreview: true } : readSeason(selected);
+    const event = readSeason(selected);
     linkTo(logo, 'spielplan');
     for (const a of nav) {
       linkTo(a, a.dataset.section);
@@ -739,7 +725,8 @@
     profile.replaceChildren();
     document.querySelector('#name').textContent = '';
     content.replaceChildren();
-    const waitingForSchedule = section === 'spielplan' && selected === upcoming && !liveData && (!localFile || !livePreview);
+    const showLocalPlaceholders = localFile && (liveData === null || !!liveWarning);
+    const waitingForSchedule = section === 'spielplan' && selected === upcoming && !liveData && !showLocalPlaceholders;
     const rounds = waitingForSchedule ? null : displayRounds(event);
     updatePlaybillScore = undefined;
     renderHeader(event, current, rounds);
@@ -773,7 +760,7 @@
     const accountVisible = page === 'profil';
     const sessionVisible = accountVisible || !predictionNav.hidden;
     if (e.key === null || e.key === predictionSessionKey(upcoming.id)) void refreshViewer();
-    if (e.key === dartStorageKey(selected) || e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) {
+    if (e.key === null || (sessionVisible && e.key === predictionSessionKey(upcoming.id))) {
       darts.refreshDetails(readSeason(selected));
       render(false);
     }

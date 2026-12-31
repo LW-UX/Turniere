@@ -20,7 +20,7 @@ function dartsView({ element, onChange, saveShared }) {
   const inputModeKey = 'turniere:dart-input-mode';
   let event, match, session, state, mode, starter, busy, pendingRunId, sharedStats, opener;
   let digits, fields, ring, useRest, confirmation;
-  let summaryTab, detailsOnly, detailsSignature, detailsTimer;
+  let summaryTab, detailsOnly, detailsSignature;
 
   function clearInput() {
     digits = '';
@@ -183,7 +183,7 @@ function dartsView({ element, onChange, saveShared }) {
     clearInput();
     note();
     title.textContent = matchLabel(game);
-    meta.textContent = [tournament.title, tournament.dartPreview && 'Lokaler Test', tournament.startPoints && tournament.startPoints + ' Double Out',
+    meta.textContent = [tournament.title, tournament.startPoints && tournament.startPoints + ' Double Out',
       'Best of ' + (game.winsNeeded * 2 - 1)].filter(Boolean).join(' · ');
     redraw();
     dialog.showModal();
@@ -203,7 +203,6 @@ function dartsView({ element, onChange, saveShared }) {
     const signature = JSON.stringify([game.pairing, game.dart?.session, game.fixture?.statistics, stand, priorGames]);
     if (signature === detailsSignature) return;
     detailsSignature = signature;
-    clearTimeout(detailsTimer);
     event = tournament;
     loadMatch(game);
     redraw();
@@ -233,45 +232,18 @@ function dartsView({ element, onChange, saveShared }) {
     busy = true;
     dialog.setAttribute('aria-busy', 'true');
     try {
-      const saved = await (event.dartOnline ? saveOnline(change) : withDartStorageLock(event, () => {
-        const sessions = readDartSessions(event);
-        const games = matchesInOrder(scheduleFor({ ...event, dartSessions: sessions }));
-        const fresh = games.find(game => game.number === match.number);
-        if (!fresh || fresh.winsNeeded !== match.winsNeeded || !match.pairing.slice(0, 2).every((name, i) => name === fresh.pairing[i])) {
-          return { error: 'Diese Paarung hat sich geändert. Öffne den Dartzähler erneut aus dem Spielplan.' };
-        }
-        const current = fresh.dart?.session ?? null;
-        if (JSON.stringify(current) !== JSON.stringify(session)) {
-          return { current, state: fresh.dart?.state, error: 'Der Spielstand wurde in einem anderen Tab geändert.' };
-        }
-        if (isPlayed(fresh)) return { error: 'Das Ergebnis ist bereits gespeichert.' };
-        if (!current && games.some(game => game.dart && !isPlayed(game))) {
-          return { error: 'Es läuft bereits eine andere Partie.' };
-        }
-        const next = change(current);
-        const nextState = next && replayDarts(event.startPoints, fresh.winsNeeded, next);
-        if (next && (!nextState || (next.finishedAt && !nextState.finished))) return { error: 'Die Aufnahme ist ungültig.' };
-        const now = Date.now();
-        if (next) next.live = next.finishedAt ? undefined : scheduleDartLiveScore(fresh.dart, nextState, now);
-        // Beim Zurücksetzen bleibt nur der Tippschluss für diese Paarung gespeichert.
-        sessions[fresh.number] = next ?? {
-          names: current.names, startPoints: current.startPoints, winsNeeded: current.winsNeeded, tipsClosed: true
-        };
-        localStorage.setItem(dartStorageKey(event), JSON.stringify(sessions));
-        return { current: next, state: nextState };
-      }));
+      const saved = await saveOnline(change);
       if ('current' in saved) {
         session = saved.current;
         state = saved.state;
         clearInput();
-        onChange(event);
+        onChange();
         redraw(focusKey);
       }
       note(saved.error);
       return !saved.error;
     } catch {
-      note(event.dartOnline ? 'Keine Verbindung zum gemeinsamen Spielstand. Bitte erneut versuchen.'
-        : 'Der Spielstand konnte im Browser nicht gespeichert werden.');
+      note('Keine Verbindung zum gemeinsamen Spielstand. Bitte erneut versuchen.');
       return false;
     } finally {
       busy = false;
@@ -605,8 +577,7 @@ function dartsView({ element, onChange, saveShared }) {
 
   function publishedStand() {
     const live = event.dartOnline?.live;
-    return event.dartOnline ? (live && live.id === match.fixture?.id ? live : null)
-      : match.dart ? publishedDartScore(match.dart) : null;
+    return live && live.id === match.fixture?.id ? live : null;
   }
 
   function renderMatchup(stand) {
@@ -668,8 +639,6 @@ function dartsView({ element, onChange, saveShared }) {
       const statistics = stats?.some(Boolean) ? matchStats(names, stats)
         : [element('p', 'Für diese Partie sind noch keine Live-Wurfstatistiken verfügbar.', 'hint')];
       summaryTabs(statistics, liveHistory(stand));
-      const publishAt = event.dartOnline ? 0 : match.dart.session.live?.publishAt;
-      if (publishAt > Date.now()) detailsTimer = setTimeout(() => redraw(), publishAt - Date.now());
     } else {
       const players = tournamentStats(event).players;
       const stats = names.map(name => players.find(row => row.name === name)?.darts ?? null);
@@ -910,7 +879,6 @@ function dartsView({ element, onChange, saveShared }) {
     if (!settings.hidden) showSettings(false);
   });
   dialog.addEventListener('close', () => {
-    clearTimeout(detailsTimer);
     const number = match?.number;
     const previous = opener;
     requestAnimationFrame(() => {

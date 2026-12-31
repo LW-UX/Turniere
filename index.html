@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="darts.css">
   <script defer src="js/seasons.js"></script>
-  <script defer src="js/ranking.js"></script>
   <script defer src="js/prediction-config.js"></script>
   <script defer src="js/prediction-api.js"></script>
   <script defer src="js/darts.js"></script>
@@ -50,14 +49,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       const renderLiveScore = dartLiveView(document.querySelector('[data-dart-live-score]'));
-      let shared;
-      const refresh = () => renderLiveScore(!shared && location.protocol === 'file:' ? scheduleFor(dartEvent(upcoming)) : null, shared?.live);
-      window.addEventListener('storage', event => {
-        if (event.key === null || event.key === dartStorageKey(upcoming)) refresh();
-      });
-      window.addEventListener('pageshow', refresh);
-      dartLiveConnection(upcoming, data => { shared = data; refresh(); });
-      refresh();
+      const connection = dartLiveConnection(upcoming, data => renderLiveScore(data?.live));
+      window.addEventListener('pageshow', event => { if (event.persisted) void connection.refresh(); });
     });
   </script>
 </body>

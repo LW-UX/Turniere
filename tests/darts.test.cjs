@@ -8,12 +8,12 @@ const source = ['seasons', 'ranking', 'darts', 'statistics', 'predictions'].map(
 const {
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
   replayDarts, dartStats, combineDartStats, dartEvent,
-  publishedDartScore, scheduleDartLiveScore, dartVisitBands, liveLegStarter,
+  dartVisitBands, liveLegStarter,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 } = runInNewContext(source + `\n({
   checkoutOptions, checkoutLengths, dartFields, evaluateVisit, doubleAttemptOptions, checkoutDartsByDoubleAttempts,
   replayDarts, dartStats, combineDartStats, dartEvent,
-  publishedDartScore, scheduleDartLiveScore, dartVisitBands, liveLegStarter,
+  dartVisitBands, liveLegStarter,
   scheduleFor, matchesInOrder, matchWindow, tournamentStats, allTimeStats, archive, upcoming, predictionClosed, predictionPoints
 })`);
 const snapshot = value => JSON.parse(JSON.stringify(value));
@@ -29,28 +29,14 @@ test('Der Anwurf bleibt bei Wurfwechseln stabil und wechselt nach Break und eige
     for (let count = 0; count <= visits.length; count++) {
       const session = { starter, visits: visits.slice(0, count) };
       const state = replayDarts(301, 3, session);
-      const stand = publishedDartScore({ session, state });
+      const legs = [...state.legs, state.leg];
+      const stand = {
+        active: state.active, legs: state.score,
+        statistics: { match: [dartStats(legs, 0), dartStats(legs, 1)] }
+      };
       assert.equal(liveLegStarter(stand), state.leg.starter);
     }
   }
-});
-
-test('Der Livestand veröffentlicht nach 5 Sekunden nur die korrigierte Aufnahme', () => {
-  const replay = visits => replayDarts(301, 2, { starter: 0, visits });
-  const initial = { session: {}, state: replay([]) };
-  const first = replay([visit(26)]);
-  const pending = { state: first, session: { live: scheduleDartLiveScore(initial, first, 1000) } };
-  assert.deepEqual(snapshot(publishedDartScore(pending, 5999).rest), [301, 301]);
-  assert.deepEqual(snapshot(publishedDartScore(pending, 6000).rest), [275, 301]);
-
-  const adjusted = replay([visit(100)]);
-  const corrected = { state: adjusted, session: { live: scheduleDartLiveScore(pending, adjusted, 5000) } };
-  assert.deepEqual(snapshot(publishedDartScore(corrected, 9999).rest), [301, 301]);
-  assert.deepEqual(snapshot(publishedDartScore(corrected, 10000).rest), [201, 301]);
-  assert.equal(publishedDartScore(corrected, 9999).statistics.match[0], null);
-  assert.equal(publishedDartScore(corrected, 10000).statistics.match[0].highScore, 100);
-  assert.equal(publishedDartScore(corrected, 10000).active, 1);
-  assert.equal(scheduleDartLiveScore(corrected, initial.state, 7000), undefined);
 });
 
 test('Checkout-Wege sind vollständig und enden auf Doppel oder Bull', () => {
@@ -295,41 +281,38 @@ test('Anwurf wechselt je Leg und der Aufnahmeverlauf unterscheidet 1:1 von einem
 });
 
 test('Der Partiestart schließt Tipps vor der ersten Aufnahme und erst die Bestätigung erzeugt Ergebnis und Saisonstatistik', () => {
-  const session = { names: ['Spieler 1', 'Spieler 2'], startPoints: 301, winsNeeded: 2, startedAt: 1, starter: 0, visits: [] };
-  const event = { ...upcoming, dartSessions: { 1: session } };
+  const run = { id: 'run-1', startedAt: 1, starter: 0, visits: [] };
+  const fixture = { id: 1, slots: ['A1', 'A2'], names: ['Paul', 'Felix'], closed: true, run };
+  const event = dartEvent(upcoming, { slots: { A1: 'Paul', A2: 'Felix' }, fixtures: [fixture] });
   const readMatch = () => matchesInOrder(scheduleFor(event))[0];
   assert.ok(predictionClosed(readMatch()));
   assert.equal(predictionPoints(event.predictionScoring, readMatch(), [2, 0]), null);
-  session.visits = [visit(180), visit(0), visit(81), visit(0), finish(40, 1),
+  run.visits = [visit(180), visit(0), visit(81), visit(0), finish(40, 1),
     visit(0), visit(180), visit(0), visit(81), visit(0), finish(40, 1)];
   assert.ok(readMatch().dart.state.finished);
   assert.equal(tournamentStats(event).played, 0);
-  session.finishedAt = 2;
+  run.finishedAt = 2;
+  fixture.legs = [2, 0];
   assert.equal(predictionPoints(event.predictionScoring, readMatch(), [2, 0]), 4);
   const stats = tournamentStats(event);
   assert.equal(stats.played, 1);
-  assert.equal(stats.players.find(row => row.name === 'Spieler 1').darts.points, 602);
-  assert.equal(stats.players.find(row => row.name === 'Spieler 1').darts.legsAgainstThrow, 1);
-  assert.equal(stats.players.find(row => row.name === 'Spieler 1').legsWithThrowData, 2);
-  session.names = ['Alte Paarung', 'Spieler 2'];
-  assert.equal(tournamentStats(event).played, 0);
-  assert.equal(predictionClosed(readMatch()), false);
+  const player = stats.players.find(row => row.name === 'Paul');
+  assert.equal(player.darts.points, 602);
+  assert.equal(player.darts.legsAgainstThrow, 1);
+  assert.equal(player.legsWithThrowData, 2);
 });
 
 test('Eine gestartete andere Partie steht vor offenen Spielen im Banner', () => {
-  const event = { ...upcoming, dartSessions: { 2: {
-    names: ['Spieler 5', 'Spieler 6'], startPoints: 301, winsNeeded: 2, startedAt: 1, starter: 0, visits: []
-  } } };
+  const fixture = { id: 7, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
+  const event = dartEvent(upcoming, { slots: { B1: 'Ele', B2: 'Ludwig' }, fixtures: [fixture], live: { id: 7 } });
   const slots = matchWindow(scheduleFor(event));
   assert.equal(slots.find(slot => slot.current).match.number, 2);
   assert.equal(slots.find(slot => slot.current).title, 'Läuft');
 });
 
 test('Eine zurückgesetzte Partie ist offen für einen Neustart und für Tipps geschlossen', () => {
-  const record = {
-    names: ['Spieler 5', 'Spieler 6'], startPoints: 301, winsNeeded: 2, tipsClosed: true
-  };
-  const event = { ...upcoming, dartSessions: { 2: record } };
+  const fixture = { id: 7, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
+  const event = dartEvent(upcoming, { slots: { B1: 'Ele', B2: 'Ludwig' }, fixtures: [fixture] });
   const rounds = scheduleFor(event);
   const match = matchesInOrder(rounds)[1];
   assert.equal(match.dart, undefined);
@@ -338,6 +321,4 @@ test('Eine zurückgesetzte Partie ist offen für einen Neustart und für Tipps g
   assert.equal(matchWindow(rounds).find(slot => slot.current).match.number, 1);
   assert.equal(predictionClosed(match), true);
   assert.equal(predictionPoints(event.predictionScoring, match, [2, 0]), null);
-  record.names = ['Alte Paarung', 'Spieler 6'];
-  assert.equal(predictionClosed(matchesInOrder(scheduleFor(event))[1]), false);
 });

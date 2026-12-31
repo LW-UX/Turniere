@@ -132,17 +132,7 @@ function scheduleFor(event) {
     if (result) match.pairing = [...match.pairing.slice(0, 2), ...result];
   }
   function applyDarts(match) {
-    if (match.fixture) {
-      applyDartFixture(event, match);
-      return;
-    }
-    if (!event.dartSessions || isPlayed(match)) return;
-    const record = dartRecordFor(event, match);
-    if (record?.tipsClosed) match.closed = true;
-    const dart = dartMatchFor(event, match, record);
-    if (!dart) return;
-    match.dart = dart;
-    if (dart.session.finishedAt) match.pairing = [...match.pairing.slice(0, 2), ...dart.state.score];
+    if (match.fixture) applyDartFixture(event, match);
   }
   rounds.filter(round => round.phase === 'group').flatMap(round => round.matches).forEach(applyDarts);
   resolvePlayoffs(rounds, applyDarts);

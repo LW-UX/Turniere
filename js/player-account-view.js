@@ -57,7 +57,7 @@ function playerAccountView({ element, api, tournament, profileContent, setPageTi
     status.setAttribute('role', 'status');
     status.hidden = true;
     profile = profileContent(event, viewer.name, {
-      emptyMessage: event.id === tournament.id
+      emptyMessage: seasonId => seasonId === tournament.id
         ? 'Deine Paarungen stehen nach der Auslosung fest.' : 'Für diese Ausgabe gibt es keine Spielstatistik für dich.'
     });
     const details = element('div', undefined, 'player-profile-content account-profile-content');

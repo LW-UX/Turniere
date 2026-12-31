@@ -166,6 +166,15 @@ if (command === 'provision-dart-pins') {
         (select count(*) from public.players where starts_with(id, 'dart-test-')) as test_players,
         (select count(*) from dart_predictions.tips where tournament_id = 'dart-2027' and match_no in (91, 92, 93)) as test_tips,
         (select count(*) from dart_predictions.live_runs where tournament_id = 'dart-2027' and match_no in (91, 92, 93)) as test_runs,
+        (select count(*) from dart_predictions.tips where tournament_id = 'dart-2027') as wm27_tips,
+        (select count(*) from dart_predictions.live_runs where tournament_id = 'dart-2027') as wm27_runs,
+        (select count(*) from public.matches
+          where tournament_id = 'dart-2027' and legs_a is not null) as wm27_results,
+        (select count(*) from public.matches
+          where tournament_id = 'dart-2027' and prediction_closes_at is not null) as wm27_tip_deadlines,
+        (select count(*) from public.matches
+          where tournament_id = 'dart-2027' and stage <> 'group'
+            and (slot_a is not null or slot_b is not null)) as wm27_assigned_playoffs,
         (select json_object_agg(s.slot, p.display_name order by s.slot)
           from public.tournament_slots s join public.players p on p.id = s.player_id
           where s.tournament_id = 'dart-2027' and s.group_code in ('A', 'B')) as drawn_slots,

@@ -292,33 +292,10 @@ function dartStats(legs, player) {
   return summarizeDartTotals(totals);
 }
 
-function dartRecordFor(event, match) {
-  const session = event.dartSessions?.[match.number];
-  if (!session || session.startPoints !== event.startPoints || session.winsNeeded !== match.winsNeeded
-    || !Array.isArray(session.names) || session.names.length !== 2
-    || !session.names.every((name, i) => name === match.pairing[i])) return null;
-  return session;
-}
-
-function dartMatchFor(event, match, session = dartRecordFor(event, match)) {
+function dartMatchFor(event, match, session) {
   if (!session?.startedAt) return null;
   const state = replayDarts(event.startPoints, match.winsNeeded, session);
   return state && (!session.finishedAt || state.finished) ? { session, state } : null;
-}
-
-const dartLiveDelay = 5_000;
-
-function dartLiveScore(state) {
-  const leg = state.leg ?? state.legs.at(-1);
-  const legs = state.leg ? [...state.legs, state.leg] : state.legs;
-  const statistics = [0, 1].map(side => {
-    const stats = dartStats(legs, side);
-    return stats.visits ? stats : null;
-  });
-  return {
-    rest: leg.rest, legs: state.score, active: state.active,
-    leg: state.legs.length + Number(!!state.leg), statistics: { match: statistics }
-  };
 }
 
 function liveLegStarter(stand) {
@@ -334,41 +311,11 @@ function liveLegStarter(stand) {
   return (visits - holds) % 2 === 0 ? stand.active : 1 - stand.active;
 }
 
-function publishedDartScore({ session, state }, now = Date.now()) {
-  const pending = session.live;
-  return pending?.publishAt > now ? pending.previous : dartLiveScore(state);
-}
-
-function scheduleDartLiveScore(previous, nextState, now = Date.now()) {
-  if (!previous) return undefined;
-  const visible = publishedDartScore(previous, now);
-  if (JSON.stringify(visible) === JSON.stringify(dartLiveScore(nextState))) return undefined;
-  return { previous: visible, publishAt: now + dartLiveDelay };
-}
-
-const dartStorageKey = event => 'turniere:darts:' + event.id;
-
-function readDartSessions(event) {
-  const saved = JSON.parse(localStorage.getItem(dartStorageKey(event)) ?? '{}');
-  if (saved === null || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Dartzähler-Daten sind ungültig.');
-  return saved;
-}
-
 function dartEvent(event, online) {
-  if (event.dartOut !== 'double') return event;
-  if (online) return {
+  if (event.dartOut !== 'double' || !online) return event;
+  return {
     ...event, dartOnline: online,
     groups: event.groups.map(group => ({ ...group, placeholders: group.placeholders.map((name, i) =>
       online.slots[group.code + (i + 1)] ?? name) }))
   };
-  try {
-    return { ...event, dartSessions: readDartSessions(event) };
-  } catch {
-    return { ...event, dartStorageUnavailable: true };
-  }
-}
-
-function withDartStorageLock(event, action) {
-  const locks = navigator.locks;
-  return locks ? locks.request(dartStorageKey(event), action) : action();
 }

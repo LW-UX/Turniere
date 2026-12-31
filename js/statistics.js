@@ -95,7 +95,6 @@ function allTimeStats(events) {
   const careers = new Map();
   const chronological = [...events].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
   for (const event of chronological) {
-    if (event.dartPreview) continue;
     const stats = tournamentStats(event);
     if (!event.dartOnline && !event.finalOrder && stats.players.every(row => /^Spieler \d+$/.test(row.name))) continue;
     played += stats.played;

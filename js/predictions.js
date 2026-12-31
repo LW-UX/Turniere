@@ -362,12 +362,8 @@ function predictionView({ element, participant, linkTo, api }) {
       if (!open.length) list.append(element('p', 'Gerade sind keine Partien tippbar.', 'hint'));
       else list.append(...open.map(match => {
         const key = tipKey(event, activeName, match);
-        return entryCard(event, match, current, readTip(event, activeName, match), score => withDartStorageLock(event, () => {
-          const latest = { ...event, dartSessions: readDartSessions(event) };
-          const record = dartRecordFor(latest, match);
-          if (record?.tipsClosed || dartMatchFor(latest, match, record)) return { error: 'closed' };
-          return { saved: write(key, JSON.stringify(score)) };
-        }));
+        return entryCard(event, match, current, readTip(event, activeName, match),
+          score => ({ saved: write(key, JSON.stringify(score)) }));
       }));
     }
     select.addEventListener('change', () => {

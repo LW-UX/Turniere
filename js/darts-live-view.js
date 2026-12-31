@@ -43,7 +43,6 @@ function dartLiveMatchup(stand, names, element, showNicknames = false) {
 }
 
 function dartLiveView(panel) {
-  let timer;
   let previousStand = '';
 
   function element(tag, text, className) {
@@ -53,21 +52,15 @@ function dartLiveView(panel) {
     return node;
   }
 
-  function render(rounds, shared) {
-    clearTimeout(timer);
-    const match = rounds && matchWindow(rounds).find(slot => slot.current)?.match;
-    if (!match?.dart && !shared) {
+  function render(stand) {
+    if (!stand) {
       panel.hidden = true;
       return;
     }
 
-    const now = Date.now();
-    const stand = shared ?? publishedDartScore(match.dart, now);
-    const names = shared?.names ?? match.pairing.slice(0, 2);
-    const label = shared
-      ? shared.group === 'TEST' ? dartTestLabel(shared.id) : shared.group ? 'Gruppe ' + shared.group
-        : { semifinal: 'Halbfinale', placement: 'Spiel um Platz ' + shared.placement, final: 'Finale' }[shared.round]
-      : matchLabel(match);
+    const names = stand.names;
+    const label = stand.group === 'TEST' ? dartTestLabel(stand.id) : stand.group ? 'Gruppe ' + stand.group
+      : { semifinal: 'Halbfinale', placement: 'Spiel um Platz ' + stand.placement, final: 'Finale' }[stand.round];
     const signature = JSON.stringify([label, names, stand]);
     if (signature !== previousStand) {
       previousStand = signature;
@@ -78,9 +71,6 @@ function dartLiveView(panel) {
       panel.replaceChildren(heading, dartLiveMatchup(stand, names, element));
     }
     panel.hidden = false;
-
-    const publishAt = match?.dart?.session.live?.publishAt ?? 0;
-    if (!shared && publishAt > now) timer = setTimeout(() => render(rounds), publishAt - now);
   }
 
   return render;
