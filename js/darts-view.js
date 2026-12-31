@@ -642,18 +642,21 @@ function dartsView({ element, onChange, saveShared }) {
       return [element('p', 'Der Aufnahmeverlauf ist für angemeldete, zählberechtigte Teilnehmer verfügbar.', 'hint')];
     }
     // Die Zählsitzung kann dem veröffentlichten Stand um mehrere Aufnahmen voraus sein.
-    const count = stand.statistics?.match?.reduce((sum, side) => sum + (side?.visits ?? 0), 0);
-    const published = count <= session.visits.length && replayDarts(event.startPoints, match.winsNeeded, {
+    const count = stand.statistics?.match?.reduce((sum, side) => sum + (side?.visits ?? 0), 0) ?? 0;
+    const published = replayDarts(event.startPoints, match.winsNeeded, {
       starter: session.starter, visits: session.visits.slice(0, count)
     });
-    const current = published?.leg ?? published?.legs?.at(-1);
-    if (!current || published.active !== stand.active ||
+    const current = published?.leg ?? published?.legs.at(-1);
+    if (!current || count > session.visits.length || published.active !== stand.active ||
         stand.rest.some((rest, i) => rest !== current.rest[i] || stand.legs[i] !== published.score[i])) {
       return [element('p', 'Der Spielverlauf wird aktualisiert …', 'hint')];
     }
     const history = published.legs.map(legHistory);
     if (published.leg) {
       history.push(legHistory({ ...published.leg, score: published.score }, history.length));
+      if (!published.leg.visits.length) {
+        history.push(element('p', 'Noch keine Aufnahme in diesem Leg.', 'hint'));
+      }
     }
     return history;
   }
@@ -732,24 +735,26 @@ function dartsView({ element, onChange, saveShared }) {
       statComparison(names, stats, 'Wurfstatistik', [
         ['3-Dart-Average', side => side.average, formatDartAverage],
         ['Aufnahmen mit 180', side => side.bands[0]],
-        ['Aufnahmen 140+', side => side.scores140],
         ['Aufnahmen 100+', side => side.scores100],
+        ['Aufnahmen 60–99', side => side.bands[4]],
         ['Aufnahmen bis 26', side => side.scores26OrLess, null, {
           lowerIsBetter: true,
           description: 'Aufnahmen mit mehr als 100 Punkten Rest vor dem Wurf, ohne erfolgreiche Checkouts'
         }],
         ['Checkout-Quote', side => side.checkoutRate, formatDartPercent],
-        ['Checkouts 100+', side => side.checkouts100, null, { fillSingleValue: true }],
         ['Höchstes Checkout', side => side.highestCheckout, null, { fillSingleValue: true }]
       ]),
       statComparison(names, stats, 'Weitere Wurfstatistiken', [
         ['First Nine Average', side => side.firstNineAverage, formatDartAverage],
+        ['Highscore', side => side.visits ? side.highScore : null],
+        ['Checkouts 100+', side => side.checkouts100, null, { fillSingleValue: true }],
+        ['Checkout-Average', side => side.checkoutAverage, formatDartAverage, { fillSingleValue: true }],
+        ['Legs gegen Anwurf', side => side.legsAgainstThrow]
+      ]),
+      statComparison(names, stats, 'Darts und Aufnahmen', [
         ['Darts (Wertung)', side => side.darts],
         ['Aufnahmen', side => side.visits],
-        ['Highscore', side => side.visits ? side.highScore : null],
-        ['Checkout-Average', side => side.checkoutAverage, formatDartAverage, { fillSingleValue: true }],
-        ['Bestes Leg (Darts)', side => side.bestLeg, null, { lowerIsBetter: true }],
-        ['Legs gegen Anwurf', side => side.legsAgainstThrow]
+        ['Bestes Leg (Darts)', side => side.bestLeg, null, { lowerIsBetter: true }]
       ]),
       statComparison(names, stats, 'Aufnahmeverteilung',
         dartVisitBands.map(([label, total]) => ['Aufnahmen ' + label, total]))

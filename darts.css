@@ -523,7 +523,6 @@ span.dart-result-value { color: var(--dim); }
   stroke-linejoin: round;
 }
 .dart-history-throw strong {
-  color: var(--negativ);
   font: 600 var(--text-xs) var(--font-mono);
   letter-spacing: .06em;
   text-transform: uppercase;
