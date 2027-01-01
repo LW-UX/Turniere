@@ -36,19 +36,21 @@ test('Halbfinals, Platzierungsspiel und Finale stimmen mit den beiden Ranglisten
 
 test('Partienummern bleiben über Gruppen, Finalrunde und gefilterte Ansichten hinweg eindeutig', () => {
   const { previous, planned } = runInNewContext(source + '\n({ previous: scheduleFor(archive), planned: scheduleFor(upcoming) })');
-  for (const [rounds, count] of [[previous, 25], [planned, 18]]) {
+  for (const [rounds, count] of [[previous, 25], [planned, 22]]) {
     const matches = Array.from(rounds).flatMap(round => round.matches);
     assert.deepEqual(matches.map(match => match.number).sort((a,b) => a-b), Array.from({ length: count }, (_, i) => i + 1));
   }
-  for (const group of planned.slice(0, 2)) {
-    assert.equal(new Set(group.matches.map(match => match.pairing.slice().sort().join('/'))).size, 6);
+  for (const [index, size] of [5, 4].entries()) {
+    const group = planned[index];
+    assert.equal(group.names.length, size);
+    assert.equal(new Set(group.matches.map(match => match.pairing.slice().sort().join('/'))).size, size * (size - 1) / 2);
     for (const name of group.names) {
       const appearances = group.matches.filter(match => match.pairing.includes(name));
-      assert.equal(appearances.length, 3);
+      assert.equal(appearances.length, size - 1);
     }
   }
   assert.equal(previous.at(-1).matches[0].number, 25);
-  assert.equal(planned.at(-1).matches.at(-1).number, 18);
+  assert.equal(planned.at(-1).matches.at(-1).number, 22);
 });
 
 test('Die jeweils aktive Phase steht erst nach dem letzten Ergebnis der vorherigen Phase oben', () => {
@@ -58,36 +60,33 @@ test('Die jeweils aktive Phase steht erst nach dem letzten Ergebnis der vorherig
   const phases = () => Array.from(displayRounds(plan), r => r.phase);
   const groupFirst = ['group', 'group', 'semifinal', 'placement', 'final'];
   assert.deepEqual(phases(), groupFirst);
-  for (let n = 1; n <= 11; n++) results[n] = [2, 0];
+  for (let n = 1; n <= 15; n++) results[n] = [2, 0];
   assert.deepEqual(phases(), groupFirst);
-  results[12] = [0, 1];
+  results[16] = [0, 1];
   assert.deepEqual(phases(), groupFirst);
-  results[12] = [0, 2];
-  results[13] = [3, 0];
-  results[14] = [0, 2];
+  results[16] = [0, 2];
+  results[17] = [3, 0];
+  results[18] = [0, 2];
   assert.deepEqual(phases(), ['semifinal', 'placement', 'final', 'group', 'group']);
-  results[14] = [0, 3];
+  results[18] = [0, 3];
   assert.deepEqual(phases(), ['final', 'placement', 'semifinal', 'group', 'group']);
   assert.equal(displayRounds(archive)[0].phase, 'final');
   const matches = displayRounds(plan).flatMap(r => r.matches);
   const label = number => matchLabel(matches.find(m => m.number === number));
   assert.equal(label(1), 'Partie 1');
   assert.equal(label(2), 'Partie 2');
-  assert.deepEqual([13,14,15,16,17,18].map(label),
+  assert.deepEqual([17,18,19,20,21,22].map(label),
     ['Halbfinale 1', 'Halbfinale 2', 'Spiel um Platz 7', 'Spiel um Platz 5', 'Spiel um Platz 3', 'Finale']);
   delete results[2];
   assert.deepEqual(phases(), groupFirst);
 });
 
-test('Spielplan wechselt zwischen A und B und setzt jeden Spieler einmal pro Durchgang ein', () => {
+test('Zwischen zwei Gruppenspielen hat jeder mindestens zwei Partien Pause', () => {
   const games = runInNewContext(source + '\nmatchesInOrder(scheduleFor(upcoming)).filter(match => match.group)');
-  assert.equal(games.length, 12);
-  games.forEach((game, i) => {
-    assert.equal(game.number, i + 1);
-    assert.equal(game.group, i % 2 ? 'B' : 'A');
-  });
-  for (let i = 0; i < 12; i += 4) {
-    assert.equal(new Set(games.slice(i, i + 4).flatMap(game => game.pairing)).size, 8);
+  assert.equal(games.length, 16);
+  games.forEach((game, i) => assert.equal(game.number, i + 1));
+  for (let i = 0; i <= 13; i++) {
+    assert.equal(new Set(games.slice(i, i + 3).flatMap(game => game.pairing)).size, 6);
   }
 });
 
@@ -114,40 +113,41 @@ test('Banner folgt der Spielnummer auch beim Wechsel der Turnierphase', () => {
   const numbers = () => Array.from(view(), slot => slot.match.number);
   assert.deepEqual(numbers(), [1, 2, 3]);
   assert.equal(view()[0].title, 'Zum Auftakt');
-  for (let n = 1; n <= 18; n++) {
-    results[n] = [n === 13 || n === 14 || n === 18 ? 3 : 2, 0];
-    assert.deepEqual(numbers(), [n, n + 1, n + 2, n + 3].filter(number => number <= 18));
-    assert.deepEqual(Array.from(view().filter(slot => slot.current), slot => slot.match.number), n < 18 ? [n + 1] : []);
+  for (let n = 1; n <= 22; n++) {
+    results[n] = [n === 17 || n === 18 || n === 22 ? 3 : 2, 0];
+    assert.deepEqual(numbers(), [n, n + 1, n + 2, n + 3].filter(number => number <= 22));
+    assert.deepEqual(Array.from(view().filter(slot => slot.current), slot => slot.match.number), n < 22 ? [n + 1] : []);
   }
 });
 
-test('2027 folgen auf die Überkreuz-Halbfinals die Plätze 7, 5, 3 und das Finale', () => {
+test('2027 folgen auf die Überkreuz-Halbfinals die Plätze 7, 5, 3 und das Finale, Platz 9 bleibt ohne Spiel', () => {
   const { upcoming, displayRounds, matchesInOrder, finalOrderFor } = runInNewContext(
     source + '\n({upcoming, displayRounds, matchesInOrder, finalOrderFor})');
   const results = Object.fromEntries([
-    [2,0], [1,2], [2,1], [2,0], [2,0], [2,0], [2,0], [2,1], [2,1], [2,1], [2,1], [2,0],
+    [2,0], [1,2], [2,0], [2,0], [2,0], [2,0], [2,0], [2,0],
+    [2,1], [2,0], [2,0], [2,1], [2,0], [2,1], [2,0], [2,0],
     [3,1], [3,2], [2,0], [2,1], [2,0]
   ].map((score, i) => [i + 1, score]));
   const event = { ...upcoming, results };
   const games = () => matchesInOrder(displayRounds(event));
-  assert.deepEqual(Array.from(games().slice(12), m => Array.from(m.pairing.slice(0, 2))), [
-    ['Spieler 1', 'Spieler 5'], ['Spieler 6', 'Spieler 2'],
-    ['Spieler 4', 'Spieler 8'], ['Spieler 3', 'Spieler 7'],
-    ['Spieler 5', 'Spieler 2'], ['Spieler 1', 'Spieler 6']
+  assert.deepEqual(Array.from(games().slice(16), m => Array.from(m.pairing.slice(0, 2))), [
+    ['Spieler 1', 'Spieler 6'], ['Spieler 7', 'Spieler 2'],
+    ['Spieler 4', 'Spieler 9'], ['Spieler 3', 'Spieler 8'],
+    ['Spieler 6', 'Spieler 2'], ['Spieler 1', 'Spieler 7']
   ]);
   assert.equal(finalOrderFor(event, displayRounds(event)), undefined);
-  results[18] = [1, 3];
+  results[22] = [1, 3];
   assert.deepEqual(Array.from(finalOrderFor(event, displayRounds(event))),
-    [6, 1, 5, 2, 3, 7, 4, 8].map(n => 'Spieler ' + n));
-  assert.equal(matchesInOrder(displayRounds(upcoming))[12].pairing[0], 'Erster A');
+    [7, 1, 6, 2, 3, 8, 4, 9, 5].map(n => 'Spieler ' + n));
+  assert.equal(matchesInOrder(displayRounds(upcoming))[16].pairing[0], 'Erster A');
 });
 
 test('Geteilte Gruppenplätze werden nicht willkürlich für die Finalrunde aufgelöst', () => {
   const games = runInNewContext(source + `
-    const results = { 1:[2,0], 3:[2,0], 5:[0,2], 7:[2,0], 9:[2,0], 11:[2,0] };
+    const results = { 1:[2,0], 3:[2,0], 5:[2,0], 6:[2,0], 8:[2,0], 10:[0,2], 11:[2,0], 13:[2,0], 15:[2,0], 16:[2,0] };
     matchesInOrder(scheduleFor({ ...upcoming, results }))`);
-  assert.equal(games[12].pairing[0], 'Erster A');
-  assert.equal(games[13].pairing[1], 'Zweiter A');
-  assert.equal(games[14].pairing[0], 'Spieler 4');
-  assert.equal(games[15].pairing[0], 'Dritter A');
+  assert.equal(games[16].pairing[0], 'Erster A');
+  assert.equal(games[17].pairing[1], 'Zweiter A');
+  assert.equal(games[18].pairing[0], 'Spieler 4');
+  assert.equal(games[19].pairing[0], 'Dritter A');
 });

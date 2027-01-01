@@ -1,6 +1,6 @@
 # Turniere
 
-Die Turnierübersicht liegt unter `/turniere/`. Unter `/turniere/kapuziner-dart-wm/` öffnet sich der Spielplan. Die weiteren Ansichten sind direkt über die Unterpfade `statistik/`, `tippspiel/`, `tippabgabe/` und `profil/` erreichbar. Jede Partie der WM 2027 hat unter `partie-1` bis `partie-18` eine eigene Adresse, die den Spielplan mit geöffneten Partiedetails zeigt. Beim Öffnen der Partiedetails wechselt die Adresse mit, beim Schließen kehrt sie zurück. Steht die Paarung noch nicht fest, öffnet sich nur der Spielplan. Spielerprofile haben ausgabenübergreifend eine Adresse wie `profil/jona`, kleingeschrieben und mit demselben Verhalten beim Öffnen und Schließen. `profil/` allein bleibt das eigene Profil mit Anmeldung. Für neue Spieler kommt der Name in `js/seasons.js` dazu sowie ein Ordner unter `kapuziner-dart-wm/profil/`. WM 2027 ist die Standardausgabe. Die archivierten Ansichten liegen unter `wm26/`, zum Beispiel `wm26/statistik`. Bisherige Links mit `?saison=2026` und Sprungmarken wie `/turniere/#statistik` führen zur entsprechenden Ansicht. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht.
+Die Turnierübersicht liegt unter `/turniere/`. Unter `/turniere/kapuziner-dart-wm/` öffnet sich der Spielplan. Die weiteren Ansichten sind direkt über die Unterpfade `statistik/`, `tippspiel/`, `tippabgabe/` und `profil/` erreichbar. Jede Partie der WM 2027 hat unter `partie-1` bis `partie-22` eine eigene Adresse, die den Spielplan mit geöffneten Partiedetails zeigt. Beim Öffnen der Partiedetails wechselt die Adresse mit, beim Schließen kehrt sie zurück. Steht die Paarung noch nicht fest, öffnet sich nur der Spielplan. Spielerprofile haben ausgabenübergreifend eine Adresse wie `profil/jona`, kleingeschrieben und mit demselben Verhalten beim Öffnen und Schließen. `profil/` allein bleibt das eigene Profil mit Anmeldung. Für neue Spieler kommt der Name in `js/seasons.js` dazu sowie ein Ordner unter `kapuziner-dart-wm/profil/`. WM 2027 ist die Standardausgabe. Die archivierten Ansichten liegen unter `wm26/`, zum Beispiel `wm26/statistik`. Bisherige Links mit `?saison=2026` und Sprungmarken wie `/turniere/#statistik` führen zur entsprechenden Ansicht. Weitere Turniere bekommen jeweils einen eigenen Unterordner und einen Link in der Übersicht.
 
 Die lokale Vorschau startet über `index.html`. Für die direkte Vorschau der Dart-WM lässt sich auch `kapuziner-dart-wm/index.html` öffnen. Die Dart-WM nutzt das OG-Design mit Bebas Neue, DM Sans und DM Mono, die animierte Navigation, eine Rangliste, Partien und Spielerprofile.
 
@@ -24,7 +24,7 @@ Links oben steht die Wortmarke „KAPUZINER DART-WM“. Die Dart-WM öffnet dire
 
 Spielerprofile öffnen sich direkt über Namen in den Partien, Ranglisten und Top 3. Noch offene Zuordnungen wie „Sieger HF 1“ bleiben reiner Text. „HF“ und die zugehörige Zahl stehen gemeinsam auf einer Zeile. Die Gruppentabellen zeigen die offizielle Platzierung mit festen Spaltenüberschriften. Die archivierte Vorrunde folgt dem Spielzettel. Die ewige Tabelle öffnet nach ihrer Gesamtwertung. In den sortierbaren Tabellen sortiert ein Klick auf eine Wertungsspalte absteigend und ein Klick auf „Spieler“ alphabetisch. Bei „Legs“ zählen zuerst mehr gewonnene, dann weniger verlorene Legs. „#“ zeigt den Platz in der gewählten Sortierung.
 
-Die Website lädt den öffentlichen WM 2027-Spielplan mit der aktuellen Gruppenzuordnung, veröffentlichten Ergebnissen und Livestand aus Supabase. Das funktioniert auch beim direkten Öffnen der HTML-Datei mit Internetverbindung. Der WM 2027-Spielplan zeigt bis zum ersten Abruf einen Ladehinweis im Spielbanner. Bis zur Auslosung zeigt der Spielplan die unbesetzten Gruppenplätze „Spieler 1“ bis „Spieler 8“. Scheitert der erste Abruf, zeigt die lokal geöffnete Datei die Platzhalter aus `js/seasons.js` mit einem Verbindungshinweis. Beim direkten Öffnen steht die Ansicht im Parameter `seite`, damit die Adresse auf dieselbe Datei verweist.
+Die Website lädt den öffentlichen WM 2027-Spielplan mit der aktuellen Gruppenzuordnung, veröffentlichten Ergebnissen und Livestand aus Supabase. Das funktioniert auch beim direkten Öffnen der HTML-Datei mit Internetverbindung. Der WM 2027-Spielplan zeigt bis zum ersten Abruf einen Ladehinweis im Spielbanner. Bis zur Auslosung zeigt der Spielplan die unbesetzten Gruppenplätze „Spieler 1“ bis „Spieler 9“. Scheitert der erste Abruf, zeigt die lokal geöffnete Datei die Platzhalter aus `js/seasons.js` mit einem Verbindungshinweis. Beim direkten Öffnen steht die Ansicht im Parameter `seite`, damit die Adresse auf dieselbe Datei verweist.
 
 ## Spielplan
 
@@ -118,7 +118,7 @@ Für 2027 bringt das exakte Leg-Ergebnis vier Punkte, der richtige Sieger bei ab
 
 Das gemeinsame Tippspiel liest Teilnehmer, Paarungen und Ergebnisse aus Supabase. Tipps gehören der angemeldeten Person. Bis zum Ergebnis erhalten andere Spieler nur die Information, ob ein Tipp abgegeben wurde. Der serverseitige Tippschluss ist je Partie über `matches.prediction_closes_at` einstellbar. Ein gespeichertes Ergebnis beendet die Tippabgabe ebenfalls. Für den verbindlichen Tippschluss auf allen Geräten ist die Serverzeit der Partie maßgeblich.
 
-Für 2027 sind Ludwig, Leon und Paul neu dabei. Jona, Ele, Jonas, Felix und Nick waren bereits 2026 dabei. Alle acht stehen in der Meldeliste und können sich mit ihrem persönlichen Code anmelden. Die Tippabgabe öffnet, sobald die jeweiligen Paarungen feststehen. Bei einer Absage kann der Zugang deaktiviert werden, und bestehende Tipps bleiben gespeichert.
+Für 2027 sind Ludwig, Leon und Paul neu dabei. Jona, Ele, Jonas, Felix, Nick und Niggl waren bereits 2026 dabei. Niggl kommt mit der vorbereiteten Migration `dart_2027_nine_players` in die Meldeliste und braucht danach noch einen persönlichen Code. Die übrigen acht können sich bereits mit ihrem Code anmelden. Die Tippabgabe öffnet, sobald die jeweiligen Paarungen feststehen. Bei einer Absage kann der Zugang deaktiviert werden, und bestehende Tipps bleiben gespeichert.
 
 ## WM 2026
 
@@ -128,22 +128,22 @@ Die Rangfolge der Vorrunde und die endgültige Platzierung stammen separat vom S
 
 ## Vorläufiger Modus 2027
 
-Acht Spieler treten in zwei Vierergruppen an. In jeder Gruppe spielt jeder einmal gegen jeden. Das ergibt zwölf Gruppenspiele und sechs weitere Partien.
+Neun Spieler treten in einer Fünfergruppe A und einer Vierergruppe B an. In jeder Gruppe spielt jeder einmal gegen jeden. In Gruppe A hat jeder vier Gruppenspiele, in Gruppe B drei. Das ergibt 16 Gruppenspiele und sechs weitere Partien. Aus beiden Gruppen ziehen die besten zwei ins Halbfinale ein. Der Fünfte der Gruppe A wird Neunter und hat kein Platzierungsspiel.
 
 | Runde | Begegnungen | Spielmodus |
 | --- | --- | --- |
-| Gruppenphase | Je sechs Partien in Gruppe A und B | 301 Double Out, Best of 3 (2 Gewinnlegs) |
+| Gruppenphase | Zehn Partien in Gruppe A, sechs in Gruppe B | 301 Double Out, Best of 3 (2 Gewinnlegs) |
 | Halbfinale | A1 gegen B2 und B1 gegen A2 | 301 Double Out, Best of 5 (3 Gewinnlegs) |
 | Platz 7 | Die beiden Gruppenvierten | 301 Double Out, Best of 3 (2 Gewinnlegs) |
 | Platz 5 | Die beiden Gruppendritten | 301 Double Out, Best of 3 (2 Gewinnlegs) |
 | Platz 3 | Die Verlierer der Halbfinals | 301 Double Out, Best of 3 (2 Gewinnlegs) |
 | Finale | Die Sieger der Halbfinals | 301 Double Out, Best of 5 (3 Gewinnlegs) |
 
-Die lokale Vorrunde läuft von Partie 1 bis 12 durch. Gruppe A spielt die ungeraden Partien, Gruppe B die geraden. Das Banner folgt der Spielreihenfolge über beide Gruppen hinweg. Pro Durchgang mit vier Partien spielt jeder einmal. In Supabase sind die Vorrundenpartien gruppenweise nummeriert. Die Anbindung ordnet sie anhand der beiden Gruppenplätze zu.
+Die Vorrunde läuft von Partie 1 bis 16 durch, die Finalrunde von Partie 17 bis 22. Die Reihenfolge steht in `groupSchedule` in `js/seasons.js`. Sie mischt beide Gruppen so, dass jeder zwischen zwei Gruppenspielen mindestens zwei Partien Pause hat. Das Banner folgt der Spielreihenfolge über beide Gruppen hinweg. Mit der Migration `dart_2027_nine_players` verwendet Supabase dieselben Partienummern.
 
 Unter dem Banner stehen die zuletzt abgeschlossene Partie, die aktuell anstehende oder laufende Partie und die nächste Partie, soweit vorhanden. Der Spielplan zeigt die aktuelle Paarung auch dann in der Leiste, wenn sie im Banner steht.
 
-Nach Abschluss einer Gruppe werden eindeutig entschiedene Plätze den weiteren Partien zugeordnet. Bei geteilten Rängen bleiben die betroffenen Plätze offen. Die Halbfinals liefern die Paarungen für das Finale und das Spiel um Platz 3. Der Endstand ergibt sich aus dem Finale und den drei Platzierungsspielen.
+Nach Abschluss einer Gruppe werden eindeutig entschiedene Plätze den weiteren Partien zugeordnet. Bei geteilten Rängen bleiben die betroffenen Plätze offen. Die Halbfinals liefern die Paarungen für das Finale und das Spiel um Platz 3. Der Endstand ergibt sich aus dem Finale, den drei Platzierungsspielen und dem Fünften der Gruppe A auf Platz 9.
 
 In der Gruppenphase der WM 2027 bringt jeder Sieg drei Punkte und jede Niederlage null. Die Gruppentabellen zeigen wie bei der WM 2026 die Siege ohne eigene Punktespalte. Die Migration `dart_group_win_points` (Version `20261230103237`) verwendet die Punktewertung auch bei der serverseitigen Besetzung der Finalrunde. Bei Punktgleichheit zählen zuerst die Legdifferenz und dann die gewonnenen Legs. Bei vollständigem Gleichstand teilen sich die Spieler den Rang. Der Folgeplatz wird übersprungen. Die weitere Entscheidung bei Gleichstand um einen Qualifikationsplatz und die Ausspielregel sind noch offen.
 
@@ -152,8 +152,8 @@ In der Gruppenphase der WM 2027 bringt jeder Sieg drei Punkte und jede Niederlag
 Im Supabase-Projekt `xorbetoycdlxmilyqqvj` ist die Migration `kapuziner_dart_wm` unter Version `20261225005118` eingerichtet. Der Erstimport ist mit `tests/check-kapuziner.sql` gegen die lokalen Daten geprüft. Für 2026 bleibt die nicht dokumentierte Startpunktzahl leer.
 
 - `tournaments` trennt Ausgaben und Startpunktzahlen. `players` enthält die Spieler.
-- `tournament_slots` verknüpft Gruppenplätze mit Teilnehmern, Vorrundenrang und Endplatz. Die Migration `dart_2027_slot_labels` (Version `20261225005512`) ergänzt `placeholder_name`. Vor der Auslosung sind die Plätze A1 bis A4 mit „Spieler 1“ bis „Spieler 4“ und B1 bis B4 mit „Spieler 5“ bis „Spieler 8“ beschriftet. Beim Zuweisen eines echten Spielers wird der Platzhalter im selben Schritt entfernt.
-- `matches` enthält Paarungen, Gewinnziele und Legergebnisse. In der Finalrunde bezeichnet `rank:A:1` den Ersten der Gruppe A. `winner:13` und `loser:13` stehen für den Sieger und den Verlierer der Partie 13 derselben Ausgabe. Die Nummern sind keine Zeitplanung.
+- `tournament_slots` verknüpft Gruppenplätze mit Teilnehmern, Vorrundenrang und Endplatz. Die Migration `dart_2027_slot_labels` (Version `20261225005512`) ergänzt `placeholder_name`. Vor der Auslosung tragen die Plätze fortlaufende Platzhalter wie „Spieler 1“. Beim Zuweisen eines echten Spielers wird der Platzhalter im selben Schritt entfernt.
+- `matches` enthält Paarungen, Gewinnziele und Legergebnisse. In der Finalrunde bezeichnet `rank:A:1` den Ersten der Gruppe A. `winner:17` und `loser:17` stehen für den Sieger und den Verlierer der Partie 17 derselben Ausgabe. Die Nummern geben die Spielreihenfolge an und sind keine Zeitplanung.
 
 Die Turniertabellen haben aktivierte Zeilensicherheit und sind für direkte Browserzugriffe gesperrt. Der Spielplan von 2026 folgt dem geprüften Datenstand in `js/seasons.js`. Die Migration `dart_prediction_login` (Version `20261228011130`) legt gehashte Spieler-Codes, widerrufbare Browsersitzungen und gemeinsame Tipps im privaten Schema `dart_predictions` an. `dart_2027_roster` (Version `20261228012906`) ergänzt die Meldeliste unabhängig von der Gruppenauslosung. Das Tippspiel verwendet die vier freigegebenen Funktionen für Anmeldung, Abmeldung, Anzeige und Tippabgabe.
 
@@ -165,7 +165,9 @@ Das Publikum sieht den verzögerten laufenden Stand und das bestätigte Legergeb
 
 Die Migration `dart_live_delay` (Version `20261229210139`) setzt die Freigabeverzögerung für den gemeinsamen Livestand auf zehn Sekunden. Die vorbereitete Migration `20261230142901_dart_live_delay_five_seconds.sql` verkürzt diese Frist auf fünf Sekunden und wartet auf Freigabe.
 
-Die Migration `dart_trial_draw` (Version `20261229203747`) richtete eine vorübergehende WM 2027-Auslosung ein und entfernte die fiktiven Partien 91 bis 93 samt zugehörigen Daten. Nach dem Test stellte `dart_reset_trial_draw` (Version `20261231010105`) die acht freien Gruppenplätze mit ihren Platzhaltern wieder her. Die 18 regulären Partien stehen als Spielplan für die spätere Auslosung bereit. Tipps, Spielverläufe mit Wurfstatistiken, Ergebnisse, Tippschlusszeiten und Zuordnungen in der Finalrunde wurden aus dem gemeinsamen WM 2027-Datenstand entfernt.
+Die Migration `dart_trial_draw` (Version `20261229203747`) richtete eine vorübergehende WM 2027-Auslosung ein und entfernte die fiktiven Partien 91 bis 93 samt zugehörigen Daten. Nach dem Test stellte `dart_reset_trial_draw` (Version `20261231010105`) die acht freien Gruppenplätze mit ihren Platzhaltern wieder her. Tipps, Spielverläufe mit Wurfstatistiken, Ergebnisse, Tippschlusszeiten und Zuordnungen in der Finalrunde wurden aus dem gemeinsamen WM 2027-Datenstand entfernt.
+
+Die vorbereitete Migration `20270101220000_dart_2027_nine_players.sql` stellt WM 2027 auf neun Spieler um und wartet auf Freigabe. Sie meldet Niggl an, ergänzt den Gruppenplatz A5, beschriftet A1 bis A5 mit „Spieler 1“ bis „Spieler 5“ und B1 bis B4 mit „Spieler 6“ bis „Spieler 9“ und legt die 22 Partien in Spielreihenfolge neu an. Die Plätze der Finalrunde werden danach unabhängig von der Gruppengröße besetzt, sobald alle Partien der Gruppe ein Ergebnis haben. Sobald eine Auslosung, Ergebnisse, Tipps oder Spielverläufe vorliegen, bricht die Migration ohne Änderung ab. Migration und neuer Websitestand gehören zusammen und sollten vor der Auslosung kurz nacheinander live gehen.
 
 Die Migration `dart_statistics` (Version `20261228125053`) ist eingerichtet. Sie berechnet bei der Ergebnisübernahme Kennzahlen pro Leg und Partie aus dem gespeicherten Aufnahmeverlauf. Die Migration ergänzt die Werte vorhandener bestätigter Partien und liefert die Kennzahlen für die gemeinsame Statistikansicht. `verify-live` bestätigt die Statistikspalte und die gesperrten direkten Leserechte auf die Aufnahmetabelle.
 

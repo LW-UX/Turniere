@@ -44,22 +44,18 @@ function latestPredictionResult(matches) {
 }
 
 function onlinePredictionMatches(localMatches, remoteMatches, players) {
-  // Supabase nummeriert die Gruppenblöcke A und B getrennt. Das Raster folgt dem Spielplan.
-  const order = [1, 7, 6, 12, 2, 8, 5, 11, 3, 9, 4, 10, 13, 14, 15, 16, 17, 18];
   const fixtures = new Map(remoteMatches.map(match => [match.id, match]));
   const names = new Map(players.map(player => [player.id, player.name]));
-  const local = new Map(localMatches.map(match => [match.number, match]));
-  return order.flatMap((id, index) => {
-    const match = fixtures.get(id);
+  return localMatches.flatMap(scheduled => {
+    const { number } = scheduled;
+    const match = fixtures.get(number);
     if (!match) return [];
-    const number = index + 1;
-    const scheduled = local.get(number);
-    const teams = match.players.map((player, side) => names.get(player) ?? scheduled?.pairing[side] ?? 'Offen');
+    const teams = match.players.map((player, side) => names.get(player) ?? scheduled.pairing[side] ?? 'Offen');
     const pairing = [...teams, ...(match.legs ?? [])];
-    const dart = scheduled?.dart;
-    const sameResult = match.legs && pairing.every((value, i) => value === scheduled?.pairing[i]);
+    const dart = scheduled.dart;
+    const sameResult = match.legs && pairing.every((value, i) => value === scheduled.pairing[i]);
     const resultTimestamp = (sameResult ? dart?.session.finishedAt : undefined) ?? 0;
-    return [{ ...match, number, label: scheduled?.label, pairing, closed: match.closed || scheduled?.closed, dart, resultTimestamp }];
+    return [{ ...match, number, label: scheduled.label, pairing, closed: match.closed || scheduled.closed, dart, resultTimestamp }];
   });
 }
 

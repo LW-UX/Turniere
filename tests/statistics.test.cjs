@@ -38,7 +38,7 @@ test('Offene Partien, fehlende Quoten und Platzhalter erzeugen keine Rekorde', (
   const plan = tournamentStats(upcoming);
   assert.equal(plan.played, 0);
   assert.equal(leaders(plan.players, 'wins').length, 0);
-  const event = { ...upcoming, results: { 1: [2,0], 2: [1,1], 13: [2,1] } };
+  const event = { ...upcoming, results: { 1: [2,0], 2: [1,1], 17: [2,1] } };
   const partial = tournamentStats(event);
   assert.equal(partial.played, 1);
   assert.equal(partial.players[0].shutouts, 1);

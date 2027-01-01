@@ -8,7 +8,8 @@ const dartNicknames = new Map([
   ['Leon', 'The Cleaver'],
   ['Paul', 'Mr. 3:1'],
   ['Nick', 'The Punisher'],
-  ['Ele', 'The Triple Taco']
+  ['Ele', 'The Triple Taco'],
+  ['Niggl', 'The Tabledancer']
 ]);
 
 // Reihenfolge und Ergebnisse laut Spielzettel. Die beiden Rangfolgen sind getrennt festgehalten.
@@ -62,12 +63,15 @@ const upcoming = {
   dartOut: 'double',
   predictionScoring: { exact: 4, winner: 2, automaticOwnMatches: true },
   groups: [
-    { code: 'A', placeholders: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4'] },
-    { code: 'B', placeholders: ['Spieler 5', 'Spieler 6', 'Spieler 7', 'Spieler 8'] }
+    { code: 'A', placeholders: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4', 'Spieler 5'] },
+    { code: 'B', placeholders: ['Spieler 6', 'Spieler 7', 'Spieler 8', 'Spieler 9'] }
   ],
   groupWinsNeeded: 2,
-  // Je zwei Paarungen ergeben einen Durchgang ohne doppelte Einsätze.
-  groupPairings: [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]],
+  // Spielreihenfolge über beide Gruppen. Zwischen zwei Einsätzen hat jeder mindestens zwei Partien Pause.
+  groupSchedule: [
+    ['A', 0, 1], ['B', 0, 1], ['A', 2, 3], ['B', 2, 3], ['A', 0, 4], ['A', 1, 2], ['B', 0, 2], ['A', 3, 4],
+    ['B', 1, 3], ['A', 0, 2], ['A', 1, 3], ['B', 0, 3], ['A', 2, 4], ['B', 1, 2], ['A', 0, 3], ['A', 1, 4]
+  ],
   playoffs: [
     { phase: 'semifinal', title: 'Halbfinale 1', winsNeeded: 3, pairing: ['Erster A', 'Zweiter B'] },
     { phase: 'semifinal', title: 'Halbfinale 2', winsNeeded: 3, pairing: ['Erster B', 'Zweiter A'] },
@@ -103,7 +107,7 @@ function dartTestMatches(event) {
   }));
 }
 
-// Lokaler Plan für 2027. Die Supabase-Nummern der Gruppenphase sind noch gruppenweise vergeben.
+// Lokaler Plan für 2027. Die Partienummern entsprechen denen in Supabase.
 function scheduleFor(event) {
   let number = 0;
   if (event.rounds) {
@@ -115,15 +119,16 @@ function scheduleFor(event) {
       }))
     }));
   }
-  const rounds = event.groups.map(({ code, placeholders }, groupIndex) => {
-    const matches = event.groupPairings.map(([a, b], index) => ({
-      number: index * event.groups.length + groupIndex + 1,
+  const rounds = event.groups.map(({ code, placeholders }) => {
+    const matches = event.groupSchedule.map((game, index) => [index + 1, ...game])
+      .filter(([, group]) => group === code).map(([number, , a, b]) => ({
+      number,
       winsNeeded: event.groupWinsNeeded, pairing: [placeholders[a], placeholders[b]], group: code,
       fixture: event.dartOnline?.fixtures.find(game => game.slots[0] === code + (a + 1) && game.slots[1] === code + (b + 1))
     }));
     return { phase: 'group', title: 'Gruppe ' + code, names: placeholders, matches };
   });
-  number = event.groupPairings.length * event.groups.length;
+  number = event.groupSchedule.length;
   const titles = { semifinal: 'Halbfinale', placement: 'Platzierungsspiele', final: 'Finale' };
   for (const { phase, title, winsNeeded, pairing } of event.playoffs) {
     if (rounds.at(-1).phase !== phase) rounds.push({ phase, title: titles[phase], winsNeeded, matches: [] });
@@ -155,7 +160,7 @@ function resolvePlayoffs(rounds, applyDarts) {
     if (!group.matches.every(isPlayed)) continue;
     const rows = groupStandings(group);
     const code = group.matches[0].group;
-    const places = ['Erster', 'Zweiter', 'Dritter', 'Vierter'];
+    const places = ['Erster', 'Zweiter', 'Dritter', 'Vierter', 'Fünfter'];
     for (const row of rows) {
       if (rows.filter(other => other.rank === row.rank).length === 1) {
         slots.set(places[row.rank - 1] + ' ' + code, row.name);
@@ -183,7 +188,9 @@ function finalOrderFor(event, rounds) {
   // Spielnummern laufen von Platz 7 über 5 und 3 bis zum Finale.
   const order = matchesInOrder(rounds.filter(round => ['final', 'placement'].includes(round.phase)))
     .reverse().flatMap(resultOrder);
-  if (order.length === names.length && names.every(name => order.includes(name))) return order;
+  if (!order.every(name => names.includes(name))) return;
+  // Der Fünfte der Fünfergruppe hat kein Platzierungsspiel und wird Neunter.
+  return [...order, ...names.filter(name => !order.includes(name))];
 }
 
 function isLegScore(winsNeeded, a, b) {

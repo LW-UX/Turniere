@@ -303,15 +303,15 @@ test('Der Partiestart schließt Tipps vor der ersten Aufnahme und erst die Best�
 });
 
 test('Eine gestartete andere Partie steht vor offenen Spielen im Banner', () => {
-  const fixture = { id: 7, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
-  const event = dartEvent(upcoming, { slots: { B1: 'Ele', B2: 'Ludwig' }, fixtures: [fixture], live: { id: 7 } });
+  const fixture = { id: 2, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
+  const event = dartEvent(upcoming, { slots: { B1: 'Ele', B2: 'Ludwig' }, fixtures: [fixture], live: { id: 2 } });
   const slots = matchWindow(scheduleFor(event));
   assert.equal(slots.find(slot => slot.current).match.number, 2);
   assert.equal(slots.find(slot => slot.current).title, 'Läuft');
 });
 
 test('Eine zurückgesetzte Partie ist offen für einen Neustart und für Tipps geschlossen', () => {
-  const fixture = { id: 7, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
+  const fixture = { id: 2, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
   const event = dartEvent(upcoming, { slots: { B1: 'Ele', B2: 'Ludwig' }, fixtures: [fixture] });
   const rounds = scheduleFor(event);
   const match = matchesInOrder(rounds)[1];

@@ -36,7 +36,7 @@ test('Bisherige Sprungmarken und lokale Dateilinks öffnen die richtige Ansicht'
 });
 
 test('Jede Partie der WM 2027 hat eine eigene Adresse und eine Unterseite', () => {
-  for (let match = 1; match <= 18; match++) {
+  for (let match = 1; match <= 22; match++) {
     const url = dartPageUrl(base, { page: 'spielplan', archived: false, match }, new URL('?seite=spielplan&partie=' + match, base));
     assert.equal(url.href, base.href + 'partie-' + match);
     for (const address of [url, new URL(url.href + '/'), new URL('index.html?partie=' + match, base)]) {

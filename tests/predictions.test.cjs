@@ -38,14 +38,14 @@ test('Die Wertung unterscheidet exakte Tipps, richtige Sieger und falsche Sieger
   }
 });
 
-test('Gemeinsame Tipps behalten beim Wechsel zur chronologischen Anzeige die Supabase-Partie', () => {
+test('Gemeinsame Tipps behalten die Supabase-Partie und die Spielreihenfolge', () => {
   const scheduled = matchesInOrder(scheduleFor(upcoming));
-  const remote = Array.from({ length: 18 }, (_, i) => ({
-    id: i + 1, winsNeeded: 2, players: ['a', 'b'], legs: i === 6 ? [2, 1] : null
+  const remote = Array.from({ length: 22 }, (_, i) => ({
+    id: i + 1, winsNeeded: 2, players: ['a', 'b'], legs: i === 1 ? [2, 1] : null
   }));
   const players = [{ id: 'a', name: 'Spieler A' }, { id: 'b', name: 'Spieler B' }];
   const matches = onlinePredictionMatches(scheduled, remote, players);
-  assert.deepEqual(Array.from(matches.slice(0, 4), match => [match.number, match.id]), [[1, 1], [2, 7], [3, 6], [4, 12]]);
+  assert.deepEqual(Array.from(matches.slice(0, 4), match => [match.number, match.id]), [[1, 1], [2, 2], [3, 3], [4, 4]]);
   assert.deepEqual(Array.from(matches[1].pairing), ['Spieler A', 'Spieler B', 2, 1]);
   assert.equal(matches.at(-1).label, 'Finale');
 });
