@@ -715,6 +715,7 @@
   });
 
   function renderStatistics() {
+    statsToggle.querySelector('[data-statistics-mode="season"]').textContent = selected.title;
     for (const button of statsToggle.querySelectorAll('button')) {
       const active = button.dataset.statisticsMode === statisticsMode;
       button.classList.toggle('active', active);
