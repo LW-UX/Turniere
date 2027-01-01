@@ -123,8 +123,8 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
     heading.id = 'dart-settings-title';
     const modeSection = element('section', undefined, 'dart-setting-group');
     modeSection.append(element('h4', 'Eingabemodus'), switcher('Eingabemodus', [
-      ['Aufnahmesumme', () => changeMode('sum'), mode === 'sum', 'mode-sum'],
-      ['Einzeldart', () => changeMode('single'), mode === 'single', 'mode-single']
+      ['Einzeldart', () => changeMode('single'), mode === 'single', 'mode-single'],
+      ['Gesamtscore', () => changeMode('sum'), mode === 'sum', 'mode-sum']
     ]));
     settings.append(heading, modeSection);
     if (session && !session.visits.length) {
