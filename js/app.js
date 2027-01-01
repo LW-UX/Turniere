@@ -12,8 +12,9 @@
   const initialRoute = dartRoute(base);
   let page = initialRoute.page;
   let selected = initialRoute.archived ? archive : upcoming;
-  // Partie aus der Adresse, bis der Spielplan geladen ist, und Partie im geöffneten Detailfenster.
+  // Partie oder Profil aus der Adresse, bis der Spielplan geladen ist, und Inhalt der geöffneten Fenster.
   let requestedMatch = initialRoute.match, openMatch = null;
+  let requestedPlayer = initialRoute.player, openPlayer = null;
   const statsToggle = document.querySelector('#statistics-mode-toggle');
   const predictionNav = document.querySelector('#prediction-nav');
   const predictionLinks = [...predictionNav.querySelectorAll('a')];
@@ -128,12 +129,31 @@
     darts.open(event, match, trigger, true);
     if (event.id !== upcoming.id || match.test) return;
     openMatch = match.number;
-    const url = dartPageUrl(base, { page: 'spielplan', archived: false, match: match.number });
-    if (url.href !== location.href) history.pushState({ matchDetails: true }, '', url.href);
+    addDetailsUrl({ match: match.number });
   }
 
-  function openRequestedMatch() {
-    if (!requestedMatch || !liveData || modals.some(modal => modal.open)) return;
+  function addDetailsUrl(details, replace = false) {
+    const url = dartPageUrl(base, { page: 'spielplan', archived: false, ...details });
+    if (url.href === location.href) return;
+    if (replace) history.replaceState(history.state, '', url.href);
+    else history.pushState({ details: true }, '', url.href);
+  }
+
+  function leaveDetailsUrl() {
+    if (history.state?.details) history.back();
+    else normalizeRoute({ page: 'spielplan', archived: false });
+  }
+
+  function openRequestedDetails() {
+    if (modals.some(modal => modal.open)) return;
+    if (requestedPlayer && (liveData !== undefined || liveWarning)) {
+      const name = dartProfiles.get(requestedPlayer);
+      requestedPlayer = null;
+      if (name) statistics.profile(readSeason(upcoming), name);
+      else normalizeRoute({ page: 'spielplan', archived: false });
+      return;
+    }
+    if (!requestedMatch || !liveData) return;
     const event = readSeason(upcoming);
     const match = matchesInOrder(displayRounds(event)).find(game => game.number === requestedMatch);
     requestedMatch = null;
@@ -199,6 +219,10 @@
     profileIdentity.querySelector('h2').textContent = name;
     showPlayerIdentity(profileIdentity, name);
     profile.replaceChildren(body);
+    const switching = dialog.open && !!openPlayer;
+    const player = name.toLowerCase();
+    openPlayer = dartProfiles.has(player) ? player : null;
+    if (openPlayer) addDetailsUrl({ player }, switching);
     if (!dialog.open) dialog.showModal();
     else dialog.querySelector('.modal-close-button').focus({ preventScroll: true });
     dialog.scrollTop = 0;
@@ -776,17 +800,26 @@
       openMatch = null;
       counterDialog.close();
     }
-    showRoute(route);
+    if (openPlayer && openPlayer !== route.player) {
+      openPlayer = null;
+      dialog.close();
+    }
+    // Solange ein Fenster offen bleibt, bleibt auch die Ansicht darunter stehen.
+    if (!openMatch && !openPlayer) showRoute(route);
     requestedMatch = openMatch ? null : route.match;
-    openRequestedMatch();
+    requestedPlayer = openPlayer ? null : route.player;
+    openRequestedDetails();
   }
 
   counterDialog.addEventListener('close', () => {
     if (!openMatch || counterDialog.open) return;
     openMatch = null;
-    if (!dartRoute(base).match) return;
-    if (history.state?.matchDetails) history.back();
-    else normalizeRoute({ page: 'spielplan', archived: false });
+    if (dartRoute(base).match) leaveDetailsUrl();
+  });
+  dialog.addEventListener('close', () => {
+    if (!openPlayer || dialog.open) return;
+    openPlayer = null;
+    if (dartRoute(base).player) leaveDetailsUrl();
   });
 
   window.addEventListener('popstate', readLocation);
@@ -843,7 +876,7 @@
     if (data && selected === upcoming) darts.refreshDetails(readSeason(selected));
     flushDartRender();
     drawLiveScore();
-    openRequestedMatch();
+    openRequestedDetails();
   }, () => accountApi?.tokenFor(upcoming.id) ?? null);
   normalizeRoute(initialRoute);
   render();

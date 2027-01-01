@@ -21,32 +21,38 @@ function dartRoute(base, url = new URL(location.href)) {
     : Object.hasOwn(dartPagePaths, requested) ? requested
     : Object.keys(dartPagePaths).find(key => dartPagePaths[key].replace(/\/$/, '') === section) ?? 'spielplan';
   const archived = archivePath || url.searchParams.get('saison') === '2026';
-  const match = page === 'spielplan' && !archived
+  const player = archived ? null : section.match(/^profil\/([^/]+)$/)?.[1]
+    ?? (page === 'profil' ? url.searchParams.get('spieler') : null);
+  const match = page === 'spielplan' && !archived && !player
     ? Number(section.match(/^partie-(\d+)$/)?.[1] ?? url.searchParams.get('partie')) || null : null;
-  return { page, archived, match };
+  // Spielerprofile und Partiedetails liegen als Fenster über dem Spielplan.
+  return { page: player ? 'spielplan' : page, archived, match, player };
 }
 
-function dartPageUrl(base, { page, archived, match }, current = new URL(location.href)) {
+function dartPageUrl(base, { page, archived, match, player }, current = new URL(location.href)) {
   const local = base.protocol === 'file:';
-  const path = match ? 'partie-' + match : dartPagePaths[page];
+  const path = player ? 'profil/' + player : match ? 'partie-' + match : dartPagePaths[page];
   const url = local ? new URL(base) : new URL(archived ? 'wm26/' + path.replace(/\/$/, '') : path, base);
   url.search = current.search;
   url.searchParams.delete('seite');
   url.searchParams.delete('saison');
   url.searchParams.delete('partie');
-  if (local && page !== 'spielplan') url.searchParams.set('seite', page);
+  url.searchParams.delete('spieler');
+  if (local && (player || page !== 'spielplan')) url.searchParams.set('seite', player ? 'profil' : page);
   if (local && archived) url.searchParams.set('saison', '2026');
   if (local && match) url.searchParams.set('partie', match);
+  if (local && player) url.searchParams.set('spieler', player);
   return url;
 }
 
 // Die statischen Unterseiten laden die gemeinsame Turnierseite auch nach einem Neuladen.
-function openDartPage(page, archived = false, match = null) {
-  const home = archived && page !== 'spielplan' ? '../../index.html' : '../index.html';
+function openDartPage(page, archived = false, { match, player } = {}) {
+  const home = player || archived && page !== 'spielplan' ? '../../index.html' : '../index.html';
   const url = new URL(home, location.href);
   url.search = location.search;
   url.searchParams.set('seite', page);
   if (archived) url.searchParams.set('saison', '2026');
   if (match) url.searchParams.set('partie', match);
+  if (player) url.searchParams.set('spieler', player);
   location.replace(url.href);
 }

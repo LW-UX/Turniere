@@ -51,6 +51,10 @@ const archive = {
   ]
 };
 
+// Spieler mit eigener Profiladresse. Zu jedem Eintrag gehört ein Ordner unter kapuziner-dart-wm/profil/.
+const dartProfiles = new Map([...new Set([...dartNicknames.keys(), ...archive.finalOrder])]
+  .map(name => [name.toLowerCase(), name]));
+
 const upcoming = {
   id: 'dart-2027',
   title: 'WM 2027',
