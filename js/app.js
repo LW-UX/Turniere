@@ -12,6 +12,8 @@
   const initialRoute = dartRoute(base);
   let page = initialRoute.page;
   let selected = initialRoute.archived ? archive : upcoming;
+  // Partie aus der Adresse, bis der Spielplan geladen ist, und Partie im geöffneten Detailfenster.
+  let requestedMatch = initialRoute.match, openMatch = null;
   const statsToggle = document.querySelector('#statistics-mode-toggle');
   const predictionNav = document.querySelector('#prediction-nav');
   const predictionLinks = [...predictionNav.querySelectorAll('a')];
@@ -101,9 +103,12 @@
     return control;
   }
 
+  function hasMatchDetails(event, match) {
+    return event.dartOut === 'double' && (isPlayed(match) || !!match.fixture?.players.every(Boolean));
+  }
+
   function matchStatisticsButton(event, match, score, className) {
-    const paired = match.fixture?.players.every(Boolean);
-    if (event.dartOut !== 'double' || !isPlayed(match) && !paired) return element('span', score, className);
+    if (!hasMatchDetails(event, match)) return element('span', score, className);
     const control = element('button', score, className + ' dart-statistics-action');
     return bindDartAction(control, event, match, 'Partiedetails', true);
   }
@@ -115,8 +120,25 @@
     control.setAttribute('aria-haspopup', 'dialog');
     const description = label + ' · ' + matchLabel(match);
     control.setAttribute('aria-label', details ? description + ' · ' + match.pairing.slice(0, 2).join(' gegen ') : description);
-    control.onclick = () => darts.open(event, match, control, details);
+    control.onclick = () => details ? showMatchDetails(event, match, control) : darts.open(event, match, control);
     return control;
+  }
+
+  function showMatchDetails(event, match, trigger) {
+    darts.open(event, match, trigger, true);
+    if (event.id !== upcoming.id || match.test) return;
+    openMatch = match.number;
+    const url = dartPageUrl(base, { page: 'spielplan', archived: false, match: match.number });
+    if (url.href !== location.href) history.pushState({ matchDetails: true }, '', url.href);
+  }
+
+  function openRequestedMatch() {
+    if (!requestedMatch || !liveData || modals.some(modal => modal.open)) return;
+    const event = readSeason(upcoming);
+    const match = matchesInOrder(displayRounds(event)).find(game => game.number === requestedMatch);
+    requestedMatch = null;
+    if (match && hasMatchDetails(event, match)) showMatchDetails(event, match);
+    else normalizeRoute({ page: 'spielplan', archived: false });
   }
 
   function duel(event, match, current, layout = 'list') {
@@ -750,8 +772,22 @@
   function readLocation() {
     const route = dartRoute(base);
     normalizeRoute(route);
+    if (openMatch && openMatch !== route.match) {
+      openMatch = null;
+      counterDialog.close();
+    }
     showRoute(route);
+    requestedMatch = openMatch ? null : route.match;
+    openRequestedMatch();
   }
+
+  counterDialog.addEventListener('close', () => {
+    if (!openMatch || counterDialog.open) return;
+    openMatch = null;
+    if (!dartRoute(base).match) return;
+    if (history.state?.matchDetails) history.back();
+    else normalizeRoute({ page: 'spielplan', archived: false });
+  });
 
   window.addEventListener('popstate', readLocation);
   window.addEventListener('hashchange', readLocation);
@@ -807,6 +843,7 @@
     if (data && selected === upcoming) darts.refreshDetails(readSeason(selected));
     flushDartRender();
     drawLiveScore();
+    openRequestedMatch();
   }, () => accountApi?.tokenFor(upcoming.id) ?? null);
   normalizeRoute(initialRoute);
   render();
