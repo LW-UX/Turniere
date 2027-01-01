@@ -98,7 +98,7 @@ function playerAccountView({ element, api, tournament, profileContent, setPageTi
       const players = data.players.filter(player => player.canLogin);
       target.replaceChildren(players.length ? loginForm(players, () => {
         if (target.isConnected) return load(target);
-      }) : element('p', 'Die Spieler-Codes für diese Saison sind noch nicht eingerichtet.', 'hint'));
+      }) : element('p', 'Die Spieler-Codes für die ' + tournament.title + ' sind noch nicht eingerichtet.', 'hint'));
     }
   }
 

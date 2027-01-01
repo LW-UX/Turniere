@@ -334,7 +334,7 @@ function predictionView({ element, participant, linkTo, api }) {
   function localEntryPage(event, matches, current, names, activeName) {
     const page = element('section', undefined, 'prediction-page');
     if (!current) {
-      page.append(element('p', 'Die Tippabgabe für diese Saison ist abgeschlossen.', 'hint'));
+      page.append(element('p', 'Die Tippabgabe für die ' + event.title + ' ist abgeschlossen.', 'hint'));
       return page;
     }
     const toolbar = element('div', undefined, 'prediction-toolbar');
@@ -477,7 +477,7 @@ function predictionView({ element, participant, linkTo, api }) {
     else {
       const page = element('section', undefined, 'prediction-page');
       const scoring = event.predictionScoring;
-      if (!scoring) page.append(element('p', 'Für diese Saison sind keine Tipps erfasst.', 'hint'));
+      if (!scoring) page.append(element('p', 'Für die ' + event.title + ' sind keine Tipps erfasst.', 'hint'));
       const players = names.map(name => ({ id: name, name }));
       page.append(matrix(event, matches, current, players, activeName, (name, match) => {
         if (isOwnPrediction(scoring, match, name)) {

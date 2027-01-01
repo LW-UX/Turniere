@@ -293,7 +293,7 @@ function statisticsView({
       ['Halbfinalteilnahmen', row.semifinals], ['Finalteilnahmen', row.finals],
       ['Podestplätze', row.podiums], ['Bester Platz', places.length ? Math.min(...places) : null],
       ['Ø Platz', places.length ? decimal(places.reduce((sum, n) => sum + n, 0) / places.length) : null]
-    ]), widget('Saisonprofile', history));
+    ]), widget('WM-Teilnahmen', history));
     grid.classList.add('dart-summary');
     return grid;
   }
