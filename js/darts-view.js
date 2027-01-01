@@ -583,14 +583,17 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
     return live && live.id === match.fixture?.id ? live : null;
   }
 
+  const restCounter = dartRestCounter();
+
   function renderMatchup(stand) {
     matchup.hidden = !!state?.leg && !detailsOnly && settings.hidden && !confirmation?.reset;
     if (matchup.hidden) return;
     const names = session?.names ?? match.pairing.slice(0, 2);
+    if (!dialog.open) restCounter.reset();
     if (stand) {
       const status = element('h3', undefined, 'dart-live-status');
       status.append(dartLiveLabel(stand), ' · Leg ' + stand.leg);
-      matchup.replaceChildren(status, dartLiveMatchup(stand, names, element, true));
+      matchup.replaceChildren(status, dartLiveMatchup(stand, names, element, restCounter, true));
       return;
     }
 

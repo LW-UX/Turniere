@@ -40,6 +40,7 @@
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileContent: statistics.profileContent,
     setPageTitle });
+  const restCounter = dartRestCounter();
   let liveData, liveWarning, updatePlaybillScore, pendingDartRender = false;
   const localFile = location.protocol === 'file:';
   const darts = dartsView({
@@ -497,13 +498,12 @@
           }
           ribbon.replaceChildren(dartLiveLabel(stand), '  /  ' + label);
           scores.forEach(({ rest, turn }, i) => {
-            rest.textContent = stand.rest[i];
-            rest.setAttribute('aria-label', stand.rest[i] + ' Restpunkte');
             const count = String(stand.legs[i]);
             if (legCounts[i].textContent !== count) legCounts[i].textContent = count;
             turn.classList.toggle('arena-turn--active', stand.active === i);
             rest.classList.toggle('arena-rest--active', stand.active === i);
           });
+          restCounter.show(scores.map(({ rest }) => rest), stand);
           const confirm = !stand.finished && stand.active == null && match.dart?.state.finished;
           const captionLabel = 'Leg ' + stand.leg + (confirm ? '  ·  Ergebnis bestätigen' : '');
           if (captionText.textContent !== captionLabel) captionText.textContent = captionLabel;
@@ -770,7 +770,8 @@
   }
 
   function drawLiveScore() {
-    updatePlaybillScore?.();
+    if (updatePlaybillScore) updatePlaybillScore();
+    else restCounter.reset();
   }
 
   function render(scroll = true) {
