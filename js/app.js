@@ -45,7 +45,8 @@
   const darts = dartsView({
     element,
     saveShared: (...args) => liveConnection.save(...args),
-    onChange: () => void liveConnection.refresh()
+    onChange: () => void liveConnection.refresh(),
+    counterAction: detailsCounterAction
   });
   const dartActionIcon = document.querySelector('#dart-action-icon');
 
@@ -85,6 +86,13 @@
     return placeholder;
   }
 
+  // Solange eine Partie läuft, lässt sich keine andere starten.
+  function withRunningMatch(event, rounds, tests) {
+    const dartMatchRunning = tests.some(match => match.onlineLive)
+      || matchesInOrder(rounds).some(match => (match.dart || match.onlineLive) && !isPlayed(match));
+    return { ...event, dartMatchRunning };
+  }
+
   function dartAction(event, match, prominent = false) {
     if (event.dartOut !== 'double') return null;
     const played = isPlayed(match);
@@ -100,6 +108,23 @@
     if (needsLogin) {
       control.removeAttribute('aria-haspopup');
       control.onclick = () => navigate('profil');
+    }
+    return control;
+  }
+
+  // Derselbe Einstieg wie im Spielplan, in den Partiedetails über die ganze Breite und mit Beschriftung.
+  function detailsCounterAction(event, match) {
+    const control = dartAction(withRunningMatch(event, displayRounds(event), dartTestMatches(event)), match, true);
+    if (!control) return null;
+    control.classList.replace('dart-match-action', 'dart-details-action');
+    control.append(element('span', control.title));
+    if (event.dartOnline && !event.dartOnline.canWrite) {
+      control.onclick = () => {
+        openMatch = openPlayer = null;
+        counterDialog.close();
+        dialog.close();
+        navigate('profil');
+      };
     }
     return control;
   }
@@ -585,7 +610,7 @@
     const shared = event.dartOnline?.live;
     const liveMatch = shared && [...matchesInOrder(rounds), ...tests].find(match => match.fixture?.id === shared.id);
     const featured = liveMatch ? { match: liveMatch, title: shared.finished ? 'Endstand' : 'Live' } : active;
-    if (active?.match.dart || active?.match.onlineLive || activeTest) event = { ...event, dartMatchRunning: true };
+    event = withRunningMatch(event, rounds, tests);
     const groups = rounds.filter(round => round.phase === 'group')
       .map(round => groupSection(event, round, active?.match));
     const finals = finalSection(event, rounds, active?.match);

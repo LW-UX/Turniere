@@ -6,7 +6,7 @@ const formatDartPercent = value => value == null ? '–'
 const formatDartCheckoutRate = stats => stats.checkoutRate == null ? '–'
   : formatDartPercent(stats.checkoutRate) + ' (' + stats.checkouts + '/' + stats.doubleAttempts + ')';
 
-function dartsView({ element, onChange, saveShared }) {
+function dartsView({ element, onChange, saveShared, counterAction }) {
   const dialog = document.querySelector('#dart-counter');
   const body = dialog.querySelector('.dart-body');
   const settings = dialog.querySelector('#dart-settings');
@@ -167,8 +167,9 @@ function dartsView({ element, onChange, saveShared }) {
   }
 
   function open(tournament, game, trigger, details = false) {
+    const switching = dialog.open;
     event = tournament;
-    opener = trigger;
+    if (!switching) opener = trigger;
     detailsOnly = details;
     detailsSignature = undefined;
     loadMatch(game);
@@ -186,7 +187,8 @@ function dartsView({ element, onChange, saveShared }) {
     meta.textContent = [tournament.title, tournament.startPoints && tournament.startPoints + ' Double Out',
       'Best of ' + (game.winsNeeded * 2 - 1)].filter(Boolean).join(' · ');
     redraw();
-    dialog.showModal();
+    if (switching) closeButton.focus({ preventScroll: true });
+    else dialog.showModal();
     dialog.scrollTop = 0;
   }
 
@@ -200,7 +202,8 @@ function dartsView({ element, onChange, saveShared }) {
     const priorGames = isPlayed(game) || stand || game.dart ? null
       : games.filter(item => isPlayed(item) && item.pairing.slice(0, 2).some(name => game.pairing.slice(0, 2).includes(name)))
         .map(item => [item.pairing, item.fixture?.statistics, item.dart?.session]);
-    const signature = JSON.stringify([game.pairing, game.dart?.session, game.fixture?.statistics, stand, priorGames]);
+    const signature = JSON.stringify([game.pairing, game.dart?.session, game.fixture?.statistics, stand, priorGames,
+      tournament.dartOnline?.canWrite, live?.id]);
     if (signature === detailsSignature) return;
     detailsSignature = signature;
     event = tournament;
@@ -634,6 +637,9 @@ function dartsView({ element, onChange, saveShared }) {
 
   function renderMatchDetails(stand) {
     const names = match.pairing.slice(0, 2);
+    const action = counterAction(event, match);
+    const running = !!(stand || match.dart || match.onlineLive);
+    if (action && !running) body.append(action);
     if (stand) {
       const stats = stand.statistics?.match?.map(side => side ? combineDartStats([side]) : null);
       const statistics = stats?.some(Boolean) ? matchStats(names, stats)
@@ -646,6 +652,7 @@ function dartsView({ element, onChange, saveShared }) {
       if (!stats.some(Boolean)) body.append(element('p', 'Für diese Spieler liegen noch keine Wurfstatistiken vor.', 'hint'));
       body.append(...matchStats(names, stats));
     }
+    if (action && running) body.append(action);
   }
 
   function statComparison(names, stats, title, metrics) {

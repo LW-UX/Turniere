@@ -582,6 +582,14 @@ span.dart-result-value { color: var(--dim); }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.dart-details-action.secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 44px;
+}
 .has-dart-statistics { cursor: var(--cursor-pointer); }
 .has-dart-statistics:is(:hover, :focus-within) .dart-statistics-action {
   text-decoration: underline;
