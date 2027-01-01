@@ -176,8 +176,8 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
     summaryTab = 'statistics';
     pendingRunId = null;
     starter = session?.starter ?? 0;
-    mode = 'sum';
-    try { if (localStorage.getItem(inputModeKey) === 'single') mode = 'single'; }
+    mode = 'single';
+    try { if (localStorage.getItem(inputModeKey) === 'sum') mode = 'sum'; }
     catch { /* Use the default mode when browser storage is unavailable. */ }
     settings.hidden = true;
     busy = false;
