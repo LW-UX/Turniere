@@ -114,18 +114,11 @@
 
   // Derselbe Einstieg wie im Spielplan, in den Partiedetails über die ganze Breite und mit Beschriftung.
   function detailsCounterAction(event, match) {
+    if (event.dartOnline && !event.dartOnline.canWrite) return null;
     const control = dartAction(withRunningMatch(event, displayRounds(event), dartTestMatches(event)), match, true);
     if (!control) return null;
     control.classList.replace('dart-match-action', 'dart-details-action');
     control.append(element('span', control.title));
-    if (event.dartOnline && !event.dartOnline.canWrite) {
-      control.onclick = () => {
-        openMatch = openPlayer = null;
-        counterDialog.close();
-        dialog.close();
-        navigate('profil');
-      };
-    }
     return control;
   }
 
