@@ -31,6 +31,7 @@
 .dart-live-player, .dart-live-legs { display: grid; gap: .2rem; }
 .dart-live-player:last-child { text-align: right; }
 .dart-live-legs { text-align: center; padding-inline: .5rem; border-inline: 1px solid var(--border); }
+.dart-live-leg { display: inline-block; }
 .dart-live-rest { font-size: 2rem; letter-spacing: normal; }
 .dart-live-player-active :is(.dart-live-rest, .dart-live-turn) { color: var(--accent); }
 .dart-live-turn { min-height: 1.25em; font-size: var(--text-sm); }

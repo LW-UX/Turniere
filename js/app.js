@@ -40,7 +40,7 @@
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileContent: statistics.profileContent,
     setPageTitle });
-  const restCounter = dartRestCounter();
+  const scoreMotion = dartScoreMotion();
   let liveData, liveWarning, updatePlaybillScore, pendingDartRender = false;
   const localFile = location.protocol === 'file:';
   const darts = dartsView({
@@ -439,6 +439,11 @@
     versus.replaceChildren(element('span', 'vs.'));
     const legScore = element('div', undefined, 'arena-leg-score');
     const legCounts = [element('span', undefined, 'score'), element('span', undefined, 'score')];
+    const legDigits = legCounts.map(count => {
+      const digit = element('span', undefined, 'dart-live-leg');
+      count.append(digit);
+      return digit;
+    });
     if (showScore) {
       legScore.setAttribute('role', 'group');
       legScore.setAttribute('aria-label', 'Legstand');
@@ -498,12 +503,10 @@
           }
           ribbon.replaceChildren(dartLiveLabel(stand), '  /  ' + label);
           scores.forEach(({ rest, turn }, i) => {
-            const count = String(stand.legs[i]);
-            if (legCounts[i].textContent !== count) legCounts[i].textContent = count;
             turn.classList.toggle('arena-turn--active', stand.active === i);
             rest.classList.toggle('arena-rest--active', stand.active === i);
           });
-          restCounter.show(scores.map(({ rest }) => rest), stand);
+          scoreMotion.show(scores.map(({ rest }) => rest), legDigits, stand);
           const confirm = !stand.finished && stand.active == null && match.dart?.state.finished;
           const captionLabel = 'Leg ' + stand.leg + (confirm ? '  ·  Ergebnis bestätigen' : '');
           if (captionText.textContent !== captionLabel) captionText.textContent = captionLabel;
@@ -771,7 +774,7 @@
 
   function drawLiveScore() {
     if (updatePlaybillScore) updatePlaybillScore();
-    else restCounter.reset();
+    else scoreMotion.reset();
   }
 
   function render(scroll = true) {

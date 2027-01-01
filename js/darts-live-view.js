@@ -18,11 +18,12 @@ function dartStarterMarker(element) {
   return marker;
 }
 
-// Zählt die Restpunkte nach einer Aufnahme sichtbar herunter. Der Stand bleibt über neu aufgebaute Ansichten erhalten.
-function dartRestCounter() {
+// Zählt die Restpunkte herunter und dreht beim Leggewinn die Legzahl einmal um. Der Stand bleibt über neu aufgebaute Ansichten erhalten.
+function dartScoreMotion() {
   const duration = 900;
+  const flipDuration = 700;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let leg, sides = [], frame;
+  let match, leg, sides = [], legs = [], frame;
 
   function draw(now) {
     let running = false;
@@ -32,15 +33,33 @@ function dartRestCounter() {
       side.digits.textContent = side.value;
       if (progress < 1) running = true;
     }
+    for (const { node, from, to, start } of legs) {
+      const progress = Math.min(1, Math.max(0, (now - start) / flipDuration));
+      const angle = 90 * (1 - Math.cos(Math.PI * progress));
+      // Auf der Kante wechselt die Zahl, damit die Rückseite nicht gespiegelt erscheint.
+      const text = String(angle < 90 ? from : to);
+      if (node.textContent !== text) node.textContent = text;
+      node.style.transform = progress < 1 ? `perspective(4em) rotateY(${angle < 90 ? angle : angle - 180}deg)` : '';
+      if (progress < 1) running = true;
+    }
     frame = running ? requestAnimationFrame(draw) : undefined;
   }
 
-  function show(nodes, stand) {
+  function show(nodes, legNodes, stand) {
     cancelAnimationFrame(frame);
     const now = performance.now();
     const currentLeg = JSON.stringify([stand.id, stand.leg]);
     const previous = leg === currentLeg ? sides : [];
     leg = currentLeg;
+    const previousLegs = match === stand.id ? legs : [];
+    match = stand.id;
+    legs = legNodes.map((node, i) => {
+      const to = stand.legs[i];
+      const side = previousLegs[i];
+      if (side?.to === to) return { ...side, node };
+      const flips = side && to > side.to && !reducedMotion.matches;
+      return { node, from: flips ? side.to : to, to, start: flips ? now : -Infinity };
+    });
     sides = nodes.map((node, i) => {
       const to = stand.rest[i];
       let side = previous[i];
@@ -65,18 +84,22 @@ function dartRestCounter() {
 
   function reset() {
     cancelAnimationFrame(frame);
-    leg = undefined;
+    match = leg = undefined;
     sides = [];
+    legs = [];
   }
 
   return { show, reset };
 }
 
-function dartLiveMatchup(stand, names, element, counter, showNicknames = false) {
+function dartLiveMatchup(stand, names, element, motion, showNicknames = false) {
   const starter = showNicknames ? liveLegStarter(stand) : null;
   const score = element('span', undefined, 'dart-live-matchup');
   const legs = element('span', undefined, 'dart-live-legs');
-  legs.append(element('strong', stand.legs.join(':'), 'score'), element('span', 'Legs', 'hint'));
+  const legCounts = stand.legs.map(() => element('span', undefined, 'dart-live-leg'));
+  const legScore = element('strong', undefined, 'score');
+  legScore.append(legCounts[0], ':', legCounts[1]);
+  legs.append(legScore, element('span', 'Legs', 'hint'));
   const rests = [];
   const players = names.map((name, i) => {
     const active = stand.active === i;
@@ -94,13 +117,13 @@ function dartLiveMatchup(stand, names, element, counter, showNicknames = false) 
     return player;
   });
   score.append(players[0], legs, players[1]);
-  counter.show(rests, stand);
+  motion.show(rests, legCounts, stand);
   return score;
 }
 
 function dartLiveView(panel) {
   let previousStand = '';
-  const counter = dartRestCounter();
+  const motion = dartScoreMotion();
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -125,7 +148,7 @@ function dartLiveView(panel) {
       const title = element('strong', undefined, 'dart-live-title');
       title.append(dartLiveLabel(stand), ' · ' + label);
       heading.append(title, element('span', 'Leg ' + stand.leg, 'hint'));
-      panel.replaceChildren(heading, dartLiveMatchup(stand, names, element, counter));
+      panel.replaceChildren(heading, dartLiveMatchup(stand, names, element, motion));
     }
     panel.hidden = false;
   }
