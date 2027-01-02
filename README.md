@@ -165,7 +165,7 @@ Das Publikum sieht den verzögerten laufenden Stand und das bestätigte Legergeb
 
 Die Migration `dart_live_delay` (Version `20261229210139`) setzt die Freigabeverzögerung für den gemeinsamen Livestand auf zehn Sekunden. Die vorbereitete Migration `20261230142901_dart_live_delay_five_seconds.sql` verkürzt diese Frist auf fünf Sekunden und wartet auf Freigabe.
 
-Die vorbereitete Migration `20270102130000_dart_parallel_live.sql` wartet auf Freigabe. Sie erlaubt zwei gleichzeitig laufende Partien für zwei Dartscheiben. Ein Spieler kann nur in einer davon stehen. Jede Partie hat ihren eigenen Aufnahmeverlauf und ihre eigene Freigabefrist. `dart_live_snapshot` liefert beide Stände in `lives`. `live` bleibt für das iPhone-Widget und enthält nur eine Partie. Ohne diese Migration lässt die Website weiterhin nur eine laufende Partie zu.
+Die Migration `dart_parallel_live` ist eingerichtet. Sie erlaubt zwei gleichzeitig laufende Partien für zwei Dartscheiben. Ein Spieler kann nur in einer davon stehen. Jede Partie hat ihren eigenen Aufnahmeverlauf und ihre eigene Freigabefrist. `dart_live_snapshot` liefert beide Stände in `lives`. `live` bleibt für das iPhone-Widget und enthält nur eine Partie.
 
 Die Migration `dart_trial_draw` (Version `20261229203747`) richtete eine vorübergehende WM 2027-Auslosung ein und entfernte die fiktiven Partien 91 bis 93 samt zugehörigen Daten. Nach dem Test stellte `dart_reset_trial_draw` (Version `20261231010105`) die acht freien Gruppenplätze mit ihren Platzhaltern wieder her. Tipps, Spielverläufe mit Wurfstatistiken, Ergebnisse, Tippschlusszeiten und Zuordnungen in der Finalrunde wurden aus dem gemeinsamen WM 2027-Datenstand entfernt.
 
