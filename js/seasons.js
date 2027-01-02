@@ -90,7 +90,7 @@ function applyDartFixture(event, match) {
   match.pairing = match.pairing.map((name, i) => fixture.names[i] ?? name);
   if (fixture.legs) match.pairing = [...match.pairing.slice(0, 2), ...fixture.legs];
   match.closed = fixture.closed;
-  match.onlineLive = fixture.id === event.dartOnline.live?.id && !isPlayed(match);
+  match.onlineLive = dartLives(event.dartOnline).some(stand => stand.id === fixture.id) && !isPlayed(match);
   if (fixture.run) {
     const { id, ...run } = fixture.run;
     const session = { ...run, runId: id, names: fixture.names, startPoints: event.startPoints, winsNeeded: match.winsNeeded };
@@ -202,6 +202,10 @@ function isPlayed({ winsNeeded, pairing: [, , a, b] }) {
   return isLegScore(winsNeeded, a, b);
 }
 
+function isRunning(match) {
+  return !!(match.dart || match.onlineLive) && !isPlayed(match);
+}
+
 // Erst den Fortschritt über alle Gruppen bestimmen, danach für einzelne Ansichten filtern.
 function displayRounds(event) {
   const rounds = scheduleFor(event);
@@ -224,14 +228,15 @@ function matchesInOrder(rounds) {
 function matchWindow(rounds) {
   const games = matchesInOrder(rounds);
   const last = games.filter(isPlayed).at(-1);
-  const live = games.find(match => (match.dart || match.onlineLive) && !isPlayed(match));
-  const open = games.filter(match => !isPlayed(match) && match !== live);
-  if (live) open.unshift(live);
-  const titles = [last ? 'Jetzt dran' : 'Zum Auftakt', 'Als Nächstes', 'Danach'];
+  const live = games.filter(isRunning);
+  const open = [...live, ...games.filter(match => !isPlayed(match) && !live.includes(match))];
+  const first = live.length ? [] : [last ? 'Jetzt dran' : 'Zum Auftakt'];
+  const titles = [...live.map(() => 'Läuft'), ...first, 'Als Nächstes', 'Danach'];
   const slots = open.slice(0, 3).map((match, index) => ({
-    title: match === live ? 'Läuft' : titles[index], match, current: index === 0
+    title: titles[index], match, current: index < Math.max(live.length, 1)
   }));
-  if (last) slots.unshift({ title: 'Zuletzt', match: last, current: false });
+  // Laufen zwei Partien, gehört der Platz der nächsten statt der letzten.
+  if (last && live.length < 2) slots.unshift({ title: 'Zuletzt', match: last, current: false });
   return slots;
 }
 

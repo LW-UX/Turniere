@@ -197,13 +197,13 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
     const games = [...matchesInOrder(displayRounds(tournament)), ...dartTestMatches(tournament)];
     const game = games.find(item => item.number === match.number);
     if (!game || !match.pairing.slice(0, 2).every((name, i) => name === game.pairing[i])) return;
-    const live = tournament.dartOnline?.live;
-    const stand = live?.id === game.fixture?.id ? live : null;
+    const lives = dartLives(tournament.dartOnline);
+    const stand = lives.find(live => live.id === game.fixture?.id) ?? null;
     const priorGames = isPlayed(game) || stand || game.dart ? null
       : games.filter(item => isPlayed(item) && item.pairing.slice(0, 2).some(name => game.pairing.slice(0, 2).includes(name)))
         .map(item => [item.pairing, item.fixture?.statistics, item.dart?.session]);
     const signature = JSON.stringify([game.pairing, game.dart?.session, game.fixture?.statistics, stand, priorGames,
-      tournament.dartOnline?.canWrite, live?.id]);
+      tournament.dartOnline?.canWrite, lives.map(live => live.id)]);
     if (signature === detailsSignature) return;
     detailsSignature = signature;
     event = tournament;
@@ -222,7 +222,8 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
     if (result.saved) return { current: next && { ...next, runId, revision }, state: nextState };
     return { error: ({
       forbidden: 'Bitte mit deinem Spielerzugang im Profil anmelden.',
-      another_live: 'Es läuft bereits eine andere Partie.',
+      another_live: 'Es laufen bereits zwei Partien.',
+      player_busy: 'Einer der Spieler ist noch in einer laufenden Partie.',
       fixture_changed: 'Die Paarung hat sich geändert. Öffne den Dartzähler erneut.',
       conflict: 'Der Stand wurde auf einem anderen Gerät geändert. Öffne den Dartzähler erneut.',
       closed: 'Die Partie ist bereits abgeschlossen.',
@@ -579,8 +580,7 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
   }
 
   function publishedStand() {
-    const live = event.dartOnline?.live;
-    return live && live.id === match.fixture?.id ? live : null;
+    return dartLives(event.dartOnline).find(live => live.id === match.fixture?.id) ?? null;
   }
 
   function renderMatchup(stand) {
@@ -638,7 +638,7 @@ function dartsView({ element, onChange, saveShared, counterAction }) {
   function renderMatchDetails(stand) {
     const names = match.pairing.slice(0, 2);
     const action = counterAction(event, match);
-    const running = !!(stand || match.dart || match.onlineLive);
+    const running = !!stand || isRunning(match);
     if (action && !running) body.append(action);
     if (stand) {
       const stats = stand.statistics?.match?.map(side => side ? combineDartStats([side]) : null);

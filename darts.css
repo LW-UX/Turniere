@@ -5,6 +5,12 @@
   border-top: 1px solid var(--border);
   color: var(--text);
 }
+.dart-live-game { display: block; }
+.dart-live-game + .dart-live-game {
+  margin-top: .85rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--border);
+}
 .tournament-link > span { flex: 1 1 auto; min-width: 0; }
 .mc-score-live { color: var(--negativ); white-space: nowrap; }
 .mc-score-live-dot {
@@ -83,6 +89,16 @@
 .arena-turn { display: block; font-size: var(--text-sm); visibility: hidden; font-weight: 600; }
 .arena-turn--active { visibility: visible; }
 .arena-turn--active, .arena-rest--active { color: var(--accent); }
+/* Zwei laufende Partien untereinander, jede etwas flacher. */
+.arena + .arena { margin-top: .75rem; }
+@media (width > 768px) {
+  .arena:has(+ .arena), .arena + .arena {
+    --arena-name-size: clamp(2.25rem, 5cqi, 3.5rem);
+    min-height: 0;
+    padding-top: .75rem;
+  }
+  :is(.arena:has(+ .arena), .arena + .arena) .duel { padding-block: .35rem; }
+}
 @media (width <= 768px) {
   .arena--live {
     --arena-name-size: clamp(1.65rem, 8cqi, 2.25rem);

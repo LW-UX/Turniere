@@ -298,6 +298,11 @@ function dartMatchFor(event, match, session) {
   return state && (!session.finishedAt || state.finished) ? { session, state } : null;
 }
 
+// Vor der Migration „dart_parallel_live“ liefert der Server nur eine laufende Partie.
+function dartLives(online) {
+  return online?.lives ?? (online?.live ? [online.live] : []);
+}
+
 function liveLegStarter(stand) {
   if (stand.active == null) return null;
   const stats = stand.statistics?.match;

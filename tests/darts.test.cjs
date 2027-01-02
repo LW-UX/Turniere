@@ -310,6 +310,18 @@ test('Eine gestartete andere Partie steht vor offenen Spielen im Banner', () => 
   assert.equal(slots.find(slot => slot.current).title, 'Läuft');
 });
 
+test('Zwei laufende Partien stehen gemeinsam vor der nächsten, erst danach kehrt „Zuletzt“ zurück', () => {
+  const slots = { A1: 'Paul', A2: 'Felix', B1: 'Ele', B2: 'Ludwig', A3: 'Jona', A4: 'Jonas' };
+  const fixtures = [[1, 'A1', 'A2'], [2, 'B1', 'B2'], [3, 'A3', 'A4']].map(([id, a, b]) =>
+    ({ id, slots: [a, b], names: [slots[a], slots[b]], closed: true }));
+  fixtures[0].legs = [2, 0];
+  const view = lives => Array.from(matchWindow(scheduleFor(dartEvent(upcoming, { slots, fixtures, lives }))),
+    slot => [slot.title, slot.match.number, slot.current].join(' '));
+  assert.deepEqual(view([{ id: 2 }, { id: 3 }]), ['Läuft 2 true', 'Läuft 3 true', 'Als Nächstes 4 false']);
+  assert.deepEqual(view([{ id: 3 }]), ['Zuletzt 1 false', 'Läuft 3 true', 'Als Nächstes 2 false', 'Danach 4 false']);
+  assert.deepEqual(view([]), ['Zuletzt 1 false', 'Jetzt dran 2 true', 'Als Nächstes 3 false', 'Danach 4 false']);
+});
+
 test('Eine zurückgesetzte Partie ist offen für einen Neustart und für Tipps geschlossen', () => {
   const fixture = { id: 2, slots: ['B1', 'B2'], names: ['Ele', 'Ludwig'], closed: true };
   const event = dartEvent(upcoming, { slots: { B1: 'Ele', B2: 'Ludwig' }, fixtures: [fixture] });

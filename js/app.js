@@ -40,7 +40,7 @@
   const predictions = predictionView({ element, participant, api: accountApi, linkTo });
   const account = playerAccountView({ element, api: accountApi, tournament: upcoming, profileContent: statistics.profileContent,
     setPageTitle });
-  let liveData, liveWarning, updatePlaybillScore, pendingDartRender = false;
+  let liveData, liveWarning, playbillScores = [], pendingDartRender = false;
   const localFile = location.protocol === 'file:';
   const darts = dartsView({
     element,
@@ -86,18 +86,22 @@
     return placeholder;
   }
 
-  // Solange eine Partie läuft, lässt sich keine andere starten.
+  // An zwei Scheiben laufen höchstens zwei Partien, ein Spieler nur in einer davon.
   function withRunningMatch(event, rounds, tests) {
-    const dartMatchRunning = tests.some(match => match.onlineLive)
-      || matchesInOrder(rounds).some(match => (match.dart || match.onlineLive) && !isPlayed(match));
-    return { ...event, dartMatchRunning };
+    return { ...event, runningMatches: [...matchesInOrder(rounds), ...tests].filter(isRunning) };
+  }
+
+  function canStart(event, match) {
+    const running = event.runningMatches ?? [];
+    return running.length < (event.dartOnline?.lives ? 2 : 1) && !running.some(game =>
+      game.pairing.slice(0, 2).some(name => match.pairing.slice(0, 2).includes(name)));
   }
 
   function dartAction(event, match, prominent = false) {
     if (event.dartOut !== 'double') return null;
     const played = isPlayed(match);
     if (!played && (localFile || !match.fixture?.players.every(Boolean))) return null;
-    if (!played && !match.dart && !match.onlineLive && (event.dartMatchRunning
+    if (!played && !isRunning(match) && (!canStart(event, match)
       || !match.test && !match.pairing.slice(0, 2).every(name => participantKnown(event, name)))) return null;
     const needsLogin = !played && event.dartOnline && !event.dartOnline.canWrite;
     const label = played ? 'Partiedetails' : needsLogin ? 'Zum Zählen anmelden'
@@ -179,15 +183,16 @@
     else normalizeRoute({ page: 'spielplan', archived: false });
   }
 
-  function duel(event, match, current, layout = 'list') {
+  function duel(event, match, current = [], layout = 'list') {
+    const isCurrent = current.includes(match);
     const vertical = layout === 'bracket';
     const played = isPlayed(match);
     const card = element('article', undefined, 'match-card ' + (vertical ? 'tree-card' : 'mc'));
     card.classList.toggle('dart-match-row', !vertical && event.dartOut === 'double');
     card.classList.toggle('is-played', played);
-    card.classList.toggle('is-current', match === current);
-    card.classList.toggle('is-live', !!(match.dart || match.onlineLive) && !played);
-    if (match === current) card.setAttribute('aria-current', 'step');
+    card.classList.toggle('is-current', isCurrent);
+    card.classList.toggle('is-live', isRunning(match));
+    if (isCurrent) card.setAttribute('aria-current', 'step');
     const meta = vertical ? matchStatisticsButton(event, match, matchLabel(match), 'match-meta')
       : element('div', matchLabel(match), 'match-meta');
     const header = vertical ? element('div', undefined, 'tree-card-header') : null;
@@ -429,11 +434,10 @@
 
     const { match, title } = slot;
     const round = rounds.find(round => round.matches.includes(match));
-    const shared = event.dartOnline?.live;
-    const showScore = shared && shared.id === match.fixture?.id;
+    const showScore = dartLives(event.dartOnline).some(stand => stand.id === match.fixture?.id);
     const label = matchLabel(match);
     ribbon.textContent = title + '  /  ' + label;
-    banner.classList.toggle('arena--live', !!showScore);
+    banner.classList.toggle('arena--live', showScore);
     const versus = matchStatisticsButton(event, match, 'vs.', 'versus');
     versus.replaceChildren(element('span', 'vs.'));
     const legScore = element('div', undefined, 'arena-leg-score');
@@ -483,9 +487,9 @@
       });
       captionText.setAttribute('aria-live', 'polite');
       let previousScore;
-      updatePlaybillScore = () => {
-        const stand = liveData?.live;
-        if (!stand || stand.id !== match.fixture.id) return;
+      playbillScores.push(() => {
+        const stand = dartLives(liveData).find(live => live.id === match.fixture.id);
+        if (!stand) return;
         const starter = liveLegStarter(stand);
         const signature = JSON.stringify([stand.rest, stand.legs, stand.leg, stand.active, stand.finished, starter]);
         if (signature !== previousScore) {
@@ -508,7 +512,7 @@
           const captionLabel = 'Leg ' + stand.leg + (confirm ? '  ·  Ergebnis bestätigen' : '');
           if (captionText.textContent !== captionLabel) captionText.textContent = captionLabel;
         }
-      };
+      });
     }
     const action = dartAction(event, match, true);
     if (action) caption.append(action);
@@ -517,7 +521,7 @@
 
   function stage(event, rounds, slots, featured) {
     const block = element('div', undefined, 'stage');
-    block.append(playbill(event, rounds, featured));
+    block.append(...featured.map(slot => playbill(event, rounds, slot)));
     if (!slots.some(slot => slot.current)) return block;
 
     const strip = element('div', undefined, 'queue');
@@ -597,17 +601,19 @@
       return;
     }
     const slots = matchWindow(rounds);
-    const active = slots.find(slot => slot.current);
+    const current = slots.filter(slot => slot.current).map(slot => slot.match);
     const tests = dartTestMatches(event);
-    const activeTest = tests.find(match => match.onlineLive);
-    const shared = event.dartOnline?.live;
-    const liveMatch = shared && [...matchesInOrder(rounds), ...tests].find(match => match.fixture?.id === shared.id);
-    const featured = liveMatch ? { match: liveMatch, title: shared.finished ? 'Endstand' : 'Live' } : active;
+    const games = [...matchesInOrder(rounds), ...tests];
+    const featured = dartLives(event.dartOnline).flatMap(stand => {
+      const match = games.find(game => game.fixture?.id === stand.id);
+      return match ? [{ match, title: stand.finished ? 'Endstand' : 'Live' }] : [];
+    });
+    if (!featured.length) featured.push(slots.find(slot => slot.current));
     event = withRunningMatch(event, rounds, tests);
     const groups = rounds.filter(round => round.phase === 'group')
-      .map(round => groupSection(event, round, active?.match));
-    const finals = finalSection(event, rounds, active?.match);
-    if (tests.length) content.append(section('Testpartien', matchList(event, tests, activeTest)));
+      .map(round => groupSection(event, round, current));
+    const finals = finalSection(event, rounds, current);
+    if (tests.length) content.append(section('Testpartien', matchList(event, tests, tests.filter(isRunning))));
     content.append(stage(event, rounds, slots, featured));
     if (event.dartOut === 'double' && liveWarning) content.append(element('p', liveWarning, 'hint'));
     if (!localFile && event.dartOnline && !event.dartOnline.canWrite
@@ -770,7 +776,7 @@
   }
 
   function drawLiveScore() {
-    updatePlaybillScore?.();
+    for (const update of playbillScores) update();
   }
 
   function render(scroll = true) {
@@ -793,7 +799,7 @@
     const showLocalPlaceholders = localFile && (liveData === null || !!liveWarning);
     const waitingForSchedule = section === 'spielplan' && selected === upcoming && !liveData && !showLocalPlaceholders;
     const rounds = waitingForSchedule ? null : displayRounds(event);
-    updatePlaybillScore = undefined;
+    playbillScores = [];
     renderHeader(event, current, rounds);
     if (section === 'statistik') renderStatistics();
     else if (section === 'profil') account.render(content, event);
@@ -886,8 +892,8 @@
   const liveConnection = dartLiveConnection(upcoming, (data, warning) => {
     if (localFile && data === null && !warning) warning = 'Der gemeinsame Spielplan ist gerade nicht erreichbar.';
     const changed = data === null && liveData === undefined || warning !== liveWarning ||
-      JSON.stringify([data?.slots, data?.fixtures, data?.canWrite, data?.live?.id]) !==
-      JSON.stringify([liveData?.slots, liveData?.fixtures, liveData?.canWrite, liveData?.live?.id]);
+      JSON.stringify([data?.slots, data?.fixtures, data?.canWrite, dartLives(data).map(stand => stand.id)]) !==
+      JSON.stringify([liveData?.slots, liveData?.fixtures, liveData?.canWrite, dartLives(liveData).map(stand => stand.id)]);
     if (liveData?.canWrite && data?.canWrite === false) void refreshViewer();
     liveData = data;
     liveWarning = warning;

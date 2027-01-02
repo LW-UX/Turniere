@@ -49,7 +49,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       const renderLiveScore = dartLiveView(document.querySelector('[data-dart-live-score]'));
-      const connection = dartLiveConnection(upcoming, data => renderLiveScore(data?.live));
+      const connection = dartLiveConnection(upcoming, data => renderLiveScore(dartLives(data)));
       window.addEventListener('pageshow', event => { if (event.persisted) void connection.refresh(); });
     });
   </script>

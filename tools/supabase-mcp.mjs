@@ -192,7 +192,8 @@ if (command === 'provision-dart-pins') {
         strpos(save, 'stand := stand || jsonb_build_object(''statistics''') > 0
           and strpos(save, 'stand := stand || jsonb_build_object(''statistics''') < strpos(save, 'visible := case')
           and strpos(save, 'interval ''5 seconds''') > 0
-          and strpos(snapshot, 'then r.previous_stand else r.stand end') > 0 as statistics_follow_delayed_stand
+          and strpos(snapshot, 'then r.previous_stand else r.stand end') > 0 as statistics_follow_delayed_stand,
+        strpos(save, '''player_busy''') > 0 and strpos(snapshot, '''lives''') > 0 as parallel_live_runs
       from live_functions`;
   const result = await rpc('tools/call', { name: 'execute_sql', arguments: { query } });
   if (result.isError) fail(result.content[0].text);

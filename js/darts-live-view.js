@@ -43,7 +43,7 @@ function dartLiveMatchup(stand, names, element, showNicknames = false) {
 }
 
 function dartLiveView(panel) {
-  let previousStand = '';
+  const games = new Map();
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -52,25 +52,31 @@ function dartLiveView(panel) {
     return node;
   }
 
-  function render(stand) {
-    if (!stand) {
-      panel.hidden = true;
-      return;
+  function render(stands) {
+    for (const id of games.keys()) if (!stands.some(stand => stand.id === id)) games.delete(id);
+    const blocks = stands.map(renderGame);
+    if (blocks.length !== panel.children.length || blocks.some((block, i) => block !== panel.children[i])) {
+      panel.replaceChildren(...blocks);
     }
+    panel.hidden = !stands.length;
+  }
 
+  function renderGame(stand) {
     const names = stand.names;
     const label = stand.group === 'TEST' ? dartTestLabel(stand.id) : stand.group ? 'Gruppe ' + stand.group
       : { semifinal: 'Halbfinale', placement: 'Spiel um Platz ' + stand.placement, final: 'Finale' }[stand.round];
     const signature = JSON.stringify([label, names, stand]);
-    if (signature !== previousStand) {
-      previousStand = signature;
+    if (!games.has(stand.id)) games.set(stand.id, { block: element('span', undefined, 'dart-live-game') });
+    const game = games.get(stand.id);
+    if (signature !== game.signature) {
+      game.signature = signature;
       const heading = element('span', undefined, 'heading-row heading-row--center heading-row--between');
       const title = element('strong', undefined, 'dart-live-title');
       title.append(dartLiveLabel(stand), ' · ' + label);
       heading.append(title, element('span', 'Leg ' + stand.leg, 'hint'));
-      panel.replaceChildren(heading, dartLiveMatchup(stand, names, element));
+      game.block.replaceChildren(heading, dartLiveMatchup(stand, names, element));
     }
-    panel.hidden = false;
+    return game.block;
   }
 
   return render;
